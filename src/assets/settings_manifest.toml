@@ -55,23 +55,7 @@ order = 7
 
 # ═══════════════════════════ 方案 ═══════════════════════════
 # ── 主方案设置 ──
-[[items]]
-key = "schema.primary_codetable"
-group = "schema"
-section = "主方案设置"
-type = "select"
-options_source = "codetableSchemas"               # 选项运行时来自 schema.list（码表类）
-label = "主码表方案"
-hint = "主力码表方案 id（如 wubi86）；拼音方案的反查/编码提示基于此方案的码表"
 
-[[items]]
-key = "schema.primary_pinyin"
-group = "schema"
-section = "主方案设置"
-type = "select"
-options_source = "pinyinSchemas"                                # 选项运行时来自 schema.list（拼音类）
-label = "主拼音方案"
-hint = "临时拼音、快捷输入使用的拼音方案（可选双拼）；留空 = 全拼。混输方案的拼音由方案自身配置决定，不受此项影响"
 
 # ── 上屏行为（码表全局基线；方案可经 schema_overrides 覆盖）──
 [[items]]
@@ -85,23 +69,6 @@ hint = "唯一精确且无更长后继时直接上屏"
 # 档位而不是数字步进器：核心里 `0` 的意思是「等于该方案的全码长」，这层语义在一个写着
 # 0 的数字框里读不出来。下拉能把它写成字，顺带挡住比方案全码长还大的取值——编码永远
 # 够不着门槛，等于把自动上屏整个关掉，而界面上看不出异样。
-[[items]]
-key = "schema.codetable.auto_commit_min_len"
-group = "schema"
-section = "上屏行为"
-type = "number_select"
-label = "自动上屏最短码长"
-hint = "打够这个码长，唯一候选就自动上屏；「满码」= 跟随方案自己的全码长"
-width = 160
-options = [
-  { value = "0", label = "满码（跟随方案）" },
-  { value = "1", label = "1 码" },
-  { value = "2", label = "2 码" },
-  { value = "3", label = "3 码" },
-  { value = "4", label = "4 码" },
-  { value = "5", label = "5 码" },
-]
-enabled_when = "schema.codetable.auto_commit_at_full == true"
 
 [[items]]
 key = "schema.codetable.clear_on_empty_max"
@@ -166,15 +133,6 @@ label = "精确匹配空码补全"
 hint = "精确匹配模式下无候选时，自动从更长编码中取首个候选"
 enabled_when = "schema.codetable.single_code_input == true"
 
-[[items]]
-key = "schema.codetable.z_key_repeat"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "常用功能"
-type = "toggle"
-label = "z 键重复输入"
-hint = "输入z时首选为上一次上屏的内容，快速重复输入"
 
 # z 的两个身份共用一个键，由 core 在运行时裁决：z_key_repeat 开且有上屏历史、
 # 或 z 是本方案的活码前缀时，本项让位（见 core handle_lifecycle.rs 的三重身份裁决）。
@@ -184,34 +142,9 @@ hint = "输入z时首选为上一次上屏的内容，快速重复输入"
 # 默认 `zz*` 短语让首键 z 恒让位，进模式靠 core 的 z 夺取回路（`try_z_fallback`），
 # 生僻字那一臂与本项同批补上，input_flow 的 test_z_key_action_enters_rare_char 钉住。
 # `reverse` 同 `rare_char`：默认 `zz*` 短语下靠 core 的 z 夺取进入。
-[[items]]
-key = "schema.codetable.z_key_action"
-group = "schema"
-section = "上屏行为"
-subsection = "常用功能"
-type = "select"
-label = "z 键引导功能"
-hint = "z 在本方案是死码时（如五笔 86）可借作引导键，空码状态下按 z 进入所选模式；与「z 键重复输入」冲突时后者优先"
-options = [
-  { value = "", label = "不启用（作编码字母）" },
-  { value = "temp_pinyin", label = "临时拼音" },
-  { value = "temp_english", label = "临时英文" },
-  { value = "mix:quick_mix", label = "快捷输入" },
-  { value = "rare_char", label = "生僻字" },
-  { value = "reverse", label = "反查模式" },
-]
 
 # 通配输入（万能键）。首位 / 非首位的让位规则由 core 裁决（wind-coordinator/src/wildcard.rs），
 # 键的合法性（单个字母或 ASCII 符号，数字与空格不可用）也由 core 校验，非法值告警并视为关闭。
-[[items]]
-key = "schema.codetable.wildcard"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "常用功能"
-type = "toggle"
-label = "通配输入"
-hint = "组码时按通配键代替一个拿不准的码元，候选旁显示完整编码；通配结果不自动上屏、不顶字。符号通配键在首键也作通配（临时拼音等全局引导键让位，方案按键绑定仍优先）；字母通配键首键已有功能（z 键引导、z 键重复、活码）时让位；组码中若是选词、翻页、分隔键也让位，满码后照常顶字。五笔拼音混输方案下，首键和超出五笔码长的串按拼音处理，码长内通配结果与拼音候选一起列出"
 
 # 下拉只列三个常用选项，与默认键位的关系各不相同：
 #   z      —— 默认 z 键无绑定，但 z 键重复 / z 键引导开启时首位让位给它们（五笔类以外的方案 z 常是真实码元）；
@@ -219,21 +152,6 @@ hint = "组码时按通配键代替一个拿不准的码元，候选旁显示完
 #   ?      —— 符号键：首位也作通配；组码中途会先于「标点顶屏」被当通配——要打它本身须另想办法。
 # 符号键首位作通配、全局引导键让位、方案级 [key_actions] 显式绑定仍优先，都是 core 的裁决。
 # 配了其它字符的用户由下拉的「保留当前配置」项兜住。
-[[items]]
-key = "schema.codetable.wildcard_key"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "常用功能"
-type = "select"
-label = "通配键"
-hint = "想在第一码就通配请选符号键（首键与组码中都作通配，满码后照常顶字），该符号本身请用快捷输入或短语打出。选 z 时首位可能让给其它功能，第二码起才通配。选了本方案真实用到的码元，该码元会被通配吞掉"
-enabled_when = "schema.codetable.wildcard == true"
-options = [
-  { value = "z", label = "z" },
-  { value = "`", label = "` 反引号" },
-  { value = "?", label = "? 问号" },
-]
 
 # 通配仅单字：行内通配与反查模式都受它管，故不挂 enabled_when（反查模式不看通配主开关）。
 # 单字判据是字素簇（core 的 wind_candidate::single_markable_char）。
@@ -250,21 +168,6 @@ hint = "通配与反查模式的结果只列单字，词组不出。不影响正
 # 档位取「对哪几级简码生效」，故 core 侧判据是「当前码长 > 档位」而非「等于全码长」——
 # 非五笔方案的全码长未必是 4，用码长比较才不必知道方案的最大码长。
 # core 支持 1（仅一简），下拉不列：一简位的字本就只有 25 个，单独成档没有实际用途。
-[[items]]
-key = "schema.codetable.short_code_yield_level"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "常用功能"
-type = "number_select"
-label = "出简让全"
-hint = "有简码的字在更长编码上把首选让给词组，自己排到候选末尾"
-width = 160
-options = [
-  { value = "0", label = "关闭" },
-  { value = "2", label = "一、二级简码" },
-  { value = "3", label = "全部简码" },
-]
 
 # 与上面的「出简让全」同属码表专属、同一 subsection：两者都在回答「这个码位该出什么」。
 # 拼音另有一份（schema.pinyin.single_char），刻意不共享取值——码表开它是为了定长盲打，
@@ -280,265 +183,33 @@ label = "单字输入"
 hint = "只出单字。同码没有词来争首选，满码唯一即可直接上屏，不必看候选窗"
 
 # 词频调整
-[[items]]
-key = "schema.codetable.frequency.enabled"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "学习与扩展"
-opens_dialog = "ct_freq"
-type = "toggle"
-label = "词频调整"
-hint = "根据使用频次动态调整候选排序"
 
-[[items]]
-key = "schema.codetable.frequency.record_always"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "toggle"
-label = "仅记录次数"
-hint = "不调整候选顺序，只记录每个字词的上屏次数，可在词库管理的「词频」中查看和导出。之后若开启词频调整，已记录的次数会立刻参与排序"
-enabled_when = "schema.codetable.frequency.enabled == false"
 
-[[items]]
-key = "schema.codetable.frequency.strategy"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "select"
-label = "调频策略"
-hint = "置顶：用过一次即到首位；步进：按累计次数上升；位次渐进：每次前移一半位次，逐步靠前"
-enabled_when = "schema.codetable.frequency.enabled == true"
-options = [
-  { value = "top", label = "置顶" },
-  { value = "step", label = "步进" },
-  { value = "position", label = "位次渐进" },
-]
 
-[[items]]
-key = "schema.codetable.frequency.promote_prefix"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "select"
-label = "补全词参与调频"
-hint = "仅「位次渐进」策略下生效。英文等以前缀匹配为主的方案建议选「全部」"
-enabled_when = "schema.codetable.frequency.enabled == true && schema.codetable.frequency.strategy == position"
-options = [
-  { value = "none", label = "不参与" },
-  { value = "single", label = "仅单字/单词" },
-  { value = "all", label = "全部" },
-]
 
-[[items]]
-key = "schema.codetable.frequency.half_life"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "number"
-label = "热度衰减半衰期"
-hint = "使用记录衰减到一半所需的时间，仅「位次渐进」策略下生效。0 = 默认 72 小时"
-min = 0
-max = 8760
-step = 12
-unit = "小时"
-enabled_when = "schema.codetable.frequency.enabled == true && schema.codetable.frequency.strategy == position"
 
-[[items]]
-key = "schema.codetable.frequency.protect_top_n_len1"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "number"
-label = "一简位保护前 N 项"
-hint = "只输入 1 个编码时（如五笔一简），词典前 N 项不参与调频。一简每个编码通常只有两个字，误选一次就会永久换掉首选，故默认保护"
-min = 0
-max = 100
-enabled_when = "schema.codetable.frequency.enabled == true"
 
-[[items]]
-key = "schema.codetable.frequency.protect_top_n_len2"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "number"
-label = "二简位保护前 N 项"
-hint = "输入 2 个编码时，词典前 N 项不参与调频（0 = 不保护）"
-min = 0
-max = 100
-enabled_when = "schema.codetable.frequency.enabled == true"
 
-[[items]]
-key = "schema.codetable.frequency.protect_top_n_len3"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "number"
-label = "三简位保护前 N 项"
-hint = "输入 3 个编码时，词典前 N 项不参与调频。默认不保护——三简的固定程度弱于一二简"
-min = 0
-max = 100
-enabled_when = "schema.codetable.frequency.enabled == true"
 
-[[items]]
-key = "schema.codetable.frequency.protect_top_n"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_freq"
-type = "number"
-label = "全码位保护前 N 项"
-hint = "输入 4 个及以上编码时，词典前 N 项不参与调频。默认 0 = 不保护，让调频在全码位正常起作用"
-min = 0
-max = 100
-enabled_when = "schema.codetable.frequency.enabled == true"
 
 # 自动造词
-[[items]]
-key = "schema.codetable.auto_phrase.enabled"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "学习与扩展"
-opens_dialog = "ct_auto_phrase"
-type = "toggle"
-label = "自动造词"
-hint = "打字时自动记下可能的词组，用过一次即存入临时词库"
 
-[[items]]
-key = "schema.codetable.auto_phrase.promote_count"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_auto_phrase"
-type = "number"
-label = "转入用户词库次数"
-hint = "用满几次后永久收录进用户词库；0 = 不收录，一直留在临时词库"
-min = 0
-max = 20
-enabled_when = "schema.codetable.auto_phrase.enabled == true"
 
 # 造词字数上下限（core 有默认 2/10）：隐藏，不对用户开放。
-[[items]]
-key = "schema.codetable.auto_phrase.min_phrase_len"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_auto_phrase"
-type = "number"
-label = "最短造词长度"
-hint = "至少连续选几个字才记为词组"
-min = 2
-max = 10
-hidden = true
-enabled_when = "schema.codetable.auto_phrase.enabled == true"
 
-[[items]]
-key = "schema.codetable.auto_phrase.max_phrase_len"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_auto_phrase"
-type = "number"
-label = "最长造词长度"
-hint = "最多记录几个字的词组"
-min = 2
-max = 20
-hidden = true
-enabled_when = "schema.codetable.auto_phrase.enabled == true"
 
 # ── 英文候选：与混输那三项（schema.mix.*）同名同义，只是作用于码表方案 ──
 # 与拼音那份（schema.pinyin.english_merge）取值独立：码表用户常打命令行、变量名，
 # 拼音用户的英文词与拼音串大面积重叠，是否要开是两个判断。
-[[items]]
-key = "schema.codetable.english_merge.enable"
-group = "schema"
-section = "上屏行为"
-on_card = false
-subsection = "学习与扩展"
-opens_dialog = "ct_english"
-type = "toggle"
-label = "英文候选"
-hint = "同时查询英文词库并显示英文候选；整串恰好是一个英文词时给它（打 hello 出 hello），无中文候选时按前缀补全"
 
 # 最小触发长度：只约束「中文侧有候选」那一路，见 hint。
-[[items]]
-key = "schema.codetable.english_merge.min_length"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "number"
-label = "英文最小触发长度"
-hint = "有中文候选时，编码达到此长度才查英文（0 = 默认 3）；中文候选为空时不受本项约束，2 码起就给英文补全"
-min = 0
-max = 10
-enabled_when = "schema.codetable.english_merge.enable == true"
 
 # 以下各项码表与混输（schema.mix.english_*）同口径，见核心 `english_merge::select`。
-[[items]]
-key = "schema.codetable.english_merge.complete_min_length"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "number"
-label = "英文补全最小码长"
-hint = "有中文候选时，编码达到此长度也按前缀补全英文（如设 4，打 gith 出 github）；0 = 只在没有中文候选时补全"
-min = 0
-max = 10
-enabled_when = "schema.codetable.english_merge.enable == true"
 
-[[items]]
-key = "schema.codetable.english_merge.exact_position"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "number"
-label = "英文单词最前位置"
-hint = "整串恰好是英文单词时，英文最靠前排在第几位；仍先让过开头的完整匹配中文，只会更靠后（1 = 不另加限制）"
-min = 1
-max = 10
-enabled_when = "schema.codetable.english_merge.enable == true"
 
-[[items]]
-key = "schema.codetable.english_merge.complete_position"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "number"
-label = "英文补全最前位置"
-hint = "按前缀补全出来的英文最靠前排在第几位；仍先让过开头的完整匹配中文，且总在英文单词之后"
-min = 1
-max = 10
-enabled_when = "schema.codetable.english_merge.enable == true"
 
-[[items]]
-key = "schema.codetable.english_merge.max_count"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "number"
-label = "英文最多条数"
-hint = "有中文候选时英文最多显示几条（完整单词优先，再补前缀补全）；没有中文候选时不受此限"
-min = 1
-max = 10
-enabled_when = "schema.codetable.english_merge.enable == true"
 
-[[items]]
-key = "schema.codetable.english_merge.block_commit"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "toggle"
-label = "有英文候选时否决上屏"
-hint = "满码自动上屏与顶码上屏前，只要有英文词以当前编码开头就不自动上屏（打 gith 时 github 还没出现也算）；关掉的话打 github 到第 4 键就被顶出中文。开启时已涵盖下一项"
-enabled_when = "schema.codetable.english_merge.enable == true"
 
-[[items]]
-key = "schema.codetable.english_merge.block_commit_on_word"
-group = "schema"
-section = "上屏行为"
-dialog_group = "ct_english"
-type = "toggle"
-label = "整串是英文单词时否决上屏"
-hint = "整串恰好是一个英文单词时不自动上屏、不顶码，保留英文供选择；只是英文词开头的编码照常上屏。上一项开启时本项无需单独开"
-enabled_when = "schema.codetable.english_merge.enable == true"
 
 # ── 候选行为（拼音全局基线；方案可经 schema_overrides 覆盖）──
 [[items]]
@@ -549,56 +220,10 @@ type = "comment_code_current"
 label = "编码提示"
 hint = "这张卡所绑全拼方案的候选旁显示哪种编码；在 外观 › 候选注释 里统一设置"
 
-[[items]]
-key = "schema.pinyin.use_smart_compose"
-group = "schema"
-section = "候选行为"
-shuangpin_card = true
-opens_dialog = "py_compose"
-type = "toggle"
-label = "智能组词"
-hint = "根据上下文智能拼接候选"
 
-[[items]]
-key = "schema.pinyin.sentence_uses_user_words"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_compose"
-type = "toggle"
-label = "组词时使用自造词"
-hint = "智能组词时把你造过的词也算进去。关闭时整句只用系统词库，自造的词打整句时不认"
-enabled_when = "schema.pinyin.use_smart_compose == true"
 
-[[items]]
-key = "schema.pinyin.sentence_count"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_compose"
-type = "number"
-label = "智能组词显示条数"
-hint = "候选里同时列出几种整句解读。1 = 只出一条；调大后次优的整句也会排在最前面，便于比较"
-min = 1
-max = 8
 
-[[items]]
-key = "schema.pinyin.sentence_max_count"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_compose"
-type = "number"
-label = "智能组词备选条数"
-hint = "一共算几种整句解读，供整句切换键轮换。少于显示条数时按显示条数算"
-min = 1
-max = 8
 
-[[items]]
-key = "schema.pinyin.sentence_cycle_key"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_compose"
-type = "select"
-label = "智能组词切换键"
-hint = "打拼音时按它在几种整句解读间轮换，需把「智能组词备选条数」调到 2 以上。只在算出两条以上整句时占用这个键；它若是当前的音节分隔符（全拼下反引号常是）或被方案按键绑定，则让位不生效"
 # ⚠️ value 必须与核心 `wind_keys::keymap` 的键名**逐字相同**（跨仓无校验，写错静默失效）。
 # 核心按 `session_key_name_to_vk` 解析：tab 在会话功能键表、backtick 在符号键表。
 [[items.options]]
@@ -614,63 +239,18 @@ label = "反引号 `"
 # 分隔符是所有拼音方案共用的通用项，必须留在本 section 的**无 subsection 区**（即所有
 # subsection 标题之前）。对话框渲染遇 subsection=None 不插标题、只是继续排在上一个
 # 分组末尾，所以它一旦排到某个 subsection 之后，看起来就成了那个分组的成员。
-[[items]]
-key = "schema.pinyin.separator"
-group = "schema"
-section = "候选行为"
-on_card = false
-type = "select"
-label = "拼音分隔符"
-hint = "拼音模式下用于消歧的分隔符，如输入 xi'an 得到「西安」；自动模式默认用 '，当 ' 被选择键占用时改用 `"
-options = [
-  { value = "auto", label = "自动 ( ' / ` )" },
-  { value = "quote", label = "单引号 ( ' )" },
-  { value = "backtick", label = "反引号 ( ` )" },
-  { value = "none", label = "不使用" },
-]
 
 # 词频调整
 # 与码表那份（schema.codetable.single_char）是两件独立的事，互不影响。
-[[items]]
-key = "schema.pinyin.single_char"
-group = "schema"
-section = "候选行为"
-on_card = false
-type = "toggle"
-label = "单字输入"
-hint = "只出单字，用来找某个字；拼音没有定长码，日常不必开"
 
 # 简拼（GH#180）
-[[items]]
-key = "schema.pinyin.abbrev.enabled"
-group = "schema"
-section = "候选行为"
-shuangpin_card = true
-type = "toggle"
-label = "启用简拼"
-hint = "只打声母也能出词，如 nh → 你好、bzd → 不知道，也可与全拼混打（nhao）"
 
 # 整句语法模型：随包的 wanxiang-mini.gram（5.3 MB）给整句里词与词的搭配打分。
 # 开关只写 enabled；weight / model 默认已备好（core 的 data/config.toml），所以勾上即用，
 # 这两项本身不进清单（见 capabilities.rs ⑲）。
-[[items]]
-key = "schema.pinyin.grammar.enabled"
-group = "schema"
-section = "候选行为"
-on_card = false
-type = "toggle"
-label = "整句语法模型"
-hint = "按上下文搭配给整句挑更通顺的结果，如 womenzaigongyuanjianmian 出「我们在公园见面」而非「公元」；实测整句首选约 +5 个点，单次转换多约 2 ms"
 
 # 双拼：单独一张卡，排在拼音之后。allow_full_pinyin 只对双拼方案有意义，但 enabled_when 无法表达
 # 「当前方案是双拼」（它只能比较配置键），故常驻可见，由 hint 说明适用范围。
-[[items]]
-key = "schema.pinyin.shuangpin.allow_full_pinyin"
-group = "schema"
-section = "双拼"
-type = "toggle"
-label = "双拼时允许全拼输入"
-hint = "双拼方案下也能按全拼打字，如 zaijian → 再见。对全拼方案无影响"
 
 [[items]]
 key = "local.comment_code_shuangpin"
@@ -680,373 +260,59 @@ type = "comment_code_current"
 label = "编码提示"
 hint = "这张卡所绑双拼方案的候选旁显示哪种编码；在 外观 › 候选注释 里统一设置"
 
-[[items]]
-key = "schema.pinyin.frequency.enabled"
-group = "schema"
-section = "候选行为"
-shuangpin_card = true
-subsection = "学习与扩展"
-opens_dialog = "py_freq"
-type = "toggle"
-label = "词频调整"
-hint = "根据使用频次动态调整候选排序"
 
-[[items]]
-key = "schema.pinyin.frequency.record_always"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_freq"
-type = "toggle"
-label = "仅记录次数"
-hint = "不调整候选顺序，只记录每个字词的上屏次数，可在词库管理的「词频」中查看和导出。之后若开启词频调整，已记录的次数会立刻参与排序"
-enabled_when = "schema.pinyin.frequency.enabled == false"
 
-[[items]]
-key = "schema.pinyin.frequency.promote_prefix"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_freq"
-type = "select"
-label = "补全词参与调频"
-hint = "只打半个音时（如 d），补全出的候选是否也参与调频。「仅单字」让「的/得」这类单字上浮，但不让「东西」这类词组跑到单字前面"
-enabled_when = "schema.pinyin.frequency.enabled == true"
-options = [
-  { value = "none", label = "不参与" },
-  { value = "single", label = "仅单字/单词" },
-  { value = "all", label = "全部" },
-]
 
-[[items]]
-key = "schema.pinyin.frequency.half_life"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_freq"
-type = "number"
-label = "热度衰减半衰期"
-hint = "使用记录衰减到一半所需的时间。0 = 默认 72 小时"
-min = 0
-max = 8760
-step = 12
-unit = "小时"
-enabled_when = "schema.pinyin.frequency.enabled == true"
 
 # 自动学习
-[[items]]
-key = "schema.pinyin.auto_learn.enabled"
-group = "schema"
-section = "候选行为"
-shuangpin_card = true
-subsection = "学习与扩展"
-opens_dialog = "py_auto_learn"
-type = "toggle"
-label = "自动学习"
-hint = "连续选词后自动组词，存入临时词库（立即可用）"
 
 # 与码表侧 schema.codetable.auto_phrase.promote_count 同语义（两边共用 core 的同一套晋升
 # 判定），⚠️ 但**默认值自 2026-09-22 起不同**：码表侧 3，本项仍是 0。分叉的是影响面不是
 # 语义——码表侧默认关闭（只触及主动开启的人），本项默认就开着（全体用户）。
 # 此前只有码表侧暴露，拼音侧学到的词于是永远停在临时词库，而上面那句 hint 还写着
 # 「加入用户词库」——用户不手改 config.toml 就没有出路。
-[[items]]
-key = "schema.pinyin.auto_learn.promote_count"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_auto_learn"
-type = "number"
-label = "转入用户词库次数"
-hint = "用满几次后永久收录进用户词库；0 = 不收录，一直留在临时词库"
-min = 0
-max = 20
-enabled_when = "schema.pinyin.auto_learn.enabled == true"
 
-[[items]]
-key = "schema.pinyin.auto_learn.min_word_length"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_auto_learn"
-type = "number"
-label = "最短学习词长"
-hint = "至少几个字的词组才记录"
-min = 2
-max = 10
-enabled_when = "schema.pinyin.auto_learn.enabled == true"
 
-[[items]]
-key = "schema.pinyin.auto_learn.max_word_length"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_auto_learn"
-type = "number"
-label = "最长学习词长"
-hint = "超过这个字数就不记录；智能组句的长句主要受它约束"
-min = 2
-max = 20
-enabled_when = "schema.pinyin.auto_learn.enabled == true"
 
 # 辅助码：与「双拼」同理常驻可见——enabled_when 只能比较配置键，表达不出「当前方案是
 # 哪种」，而这里的 enabled 本就是**全局基线**，方案段 [engine.aux_code] 的 tri-state 覆盖
 # 才是那个方案的真开关（「双拼开、全拼关」正是靠它表达）。
-[[items]]
-key = "schema.pinyin.aux_code.enabled"
-group = "schema"
-section = "候选行为"
-on_card = false
-subsection = "学习与扩展"
-opens_dialog = "py_aux"
-type = "toggle"
-label = "辅助码"
-hint = "打出候选后按触发键，用字形码进一步筛选；触发键需在按键设置里另配"
 
-[[items]]
-key = "schema.pinyin.aux_code.max_phrase_len"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_aux"
-type = "number"
-label = "参与筛选的最大词长"
-hint = "超过这个字数的词组不参与筛选；0 = 不限。单字始终参与"
-min = 0
-max = 20
-enabled_when = "schema.pinyin.aux_code.enabled == true"
 
 # 直接辅助码：同「启用辅助码」常驻可见——只对双拼生效这件事 enabled_when 表达不了
 # （它比较不了「当前方案是哪种」），由 hint 说清；方案段的三态覆盖只在双拼方案里给。
-[[items]]
-key = "schema.pinyin.aux_code.direct"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_aux"
-type = "toggle"
-label = "直接辅助码"
-hint = "仅双拼：任一音节后直接敲字形码定字，长句中间也可以，不按引导键（如 go 后敲 k 再打 qk → 国情）。全拼方案不生效"
-enabled_when = "schema.pinyin.aux_code.enabled == true"
 
-[[items]]
-key = "schema.pinyin.aux_code.continuous"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_aux"
-type = "toggle"
-label = "连续辅助码"
-hint = "开：字形码可打在任一音节后，适合长句；关：只在整串末尾敲 1～2 位，词组任一字命中，适合单次打词组（uidu 后敲 pl → 释读）。需先开直接辅助码"
-enabled_when = "schema.pinyin.aux_code.direct == true"
 
 # ── 英文候选：与混输/码表同名同义，只是作用于拼音方案 ──
 # 本段没有「不自动上屏」一项：那一项否决的是满码上屏/顶码，拼音方案两者都没有。
-[[items]]
-key = "schema.pinyin.english_merge.enable"
-group = "schema"
-section = "候选行为"
-shuangpin_card = true
-subsection = "学习与扩展"
-opens_dialog = "py_english"
-type = "toggle"
-label = "英文候选"
-hint = "同时查询英文词库并显示英文候选；整串恰好是一个英文词时给它（打 hello 出 hello），无中文候选时按前缀补全"
 
 # 最小触发长度：只约束「中文侧有候选」那一路，见 hint。
-[[items]]
-key = "schema.pinyin.english_merge.min_length"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_english"
-type = "number"
-label = "英文最小触发长度"
-hint = "有中文候选时，编码达到此长度才查英文（0 = 默认 3）；中文候选为空时不受本项约束，2 码起就给英文补全"
-min = 0
-max = 10
-enabled_when = "schema.pinyin.english_merge.enable == true"
 
 # 以下各项与码表 / 混输同口径（码长 → 位置 → 条数），见核心 `english_merge::select`。
 # 补全另叠一条拼音判据（核心 `english_merge::prefix_complete_applies`），hint 写的就是它；
 # 双拼不生效同理由核心排除（判据按全拼音节定义）。
-[[items]]
-key = "schema.pinyin.english_merge.complete_min_length"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_english"
-type = "number"
-label = "英文补全最小码长"
-hint = "有中文候选时，输入达到此长度也按前缀补全英文（建议 5），但只在打的不是完整拼音时补：怎么切都切不成完整拼音（templa 补 template，shang 不补）；0 = 只在没有中文候选时补全。双拼方案不生效"
-min = 0
-max = 10
-enabled_when = "schema.pinyin.english_merge.enable == true"
 
-[[items]]
-key = "schema.pinyin.english_merge.exact_position"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_english"
-type = "number"
-label = "英文单词最前位置"
-hint = "整串恰好是英文单词时，英文最靠前排在第几位；默认全拼 1、双拼 2。仍先让过开头的完整匹配中文，只会更靠后"
-min = 1
-max = 10
-enabled_when = "schema.pinyin.english_merge.enable == true"
 
-[[items]]
-key = "schema.pinyin.english_merge.complete_position"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_english"
-type = "number"
-label = "英文补全最前位置"
-hint = "按前缀补全出来的英文最靠前排在第几位；仍先让过开头的完整匹配中文，且总在英文单词之后"
-min = 1
-max = 10
-enabled_when = "schema.pinyin.english_merge.enable == true"
 
-[[items]]
-key = "schema.pinyin.english_merge.max_count"
-group = "schema"
-section = "候选行为"
-dialog_group = "py_english"
-type = "number"
-label = "英文最多条数"
-hint = "有中文候选时英文最多显示几条（完整单词优先，再补前缀补全）；没有中文候选时不受此限"
-min = 1
-max = 10
-enabled_when = "schema.pinyin.english_merge.enable == true"
 
 # 词组补全
-[[items]]
-key = "schema.pinyin.completion.min_syllables"
-group = "schema"
-section = "候选行为"
-on_card = false
-subsection = "词组补全"
-type = "number"
-label = "最少音节数"
-hint = "输入达到几个音节才给出词组候选。1 = 不限制，单个字母也给"
-min = 1
-# 上限 6：默认值已是 4（对齐 librime/fcitx5 的预测门槛），旧上限 4 会让这个滑块
-# 只能往下调、无法比默认更保守。
-max = 6
-unit = "个音节"
 
-[[items]]
-key = "schema.pinyin.completion.max_extra_syllables"
-group = "schema"
-section = "候选行为"
-on_card = false
-subsection = "词组补全"
-type = "number"
-label = "最多超出音节数"
-hint = "词组最多比已输入的内容多几个音节。数值越小，候选越贴近已打的字"
-min = 0
-# 上限 10：与「最少音节数」配合决定召回上限（started + 本项）。默认 4 + 5 = 9 音节，
-# 够多数长成语；要召回更长的用户词（如 11 音节的完整句式）需要调到 7 以上，
-# 旧上限 6 够不着。
-max = 10
-unit = "个音节"
 
 # ── 模糊音（拼音对话框内由自定义紧凑网格渲染；列于此供「恢复本页」与覆盖守护）──
-[[items]]
-key = "input.fuzzy.enabled"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "模糊音"
-hint = "勾选下方拼音对，使其互不区分"
 
-[[items]]
-key = "input.fuzzy.zh_z"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "zh ↔ z"
 
-[[items]]
-key = "input.fuzzy.ch_c"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "ch ↔ c"
 
-[[items]]
-key = "input.fuzzy.sh_s"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "sh ↔ s"
 
-[[items]]
-key = "input.fuzzy.n_l"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "n ↔ l"
 
-[[items]]
-key = "input.fuzzy.r_l"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "r ↔ l"
 
-[[items]]
-key = "input.fuzzy.f_h"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "f ↔ h"
 
-[[items]]
-key = "input.fuzzy.an_ang"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "an ↔ ang"
 
-[[items]]
-key = "input.fuzzy.en_eng"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "en ↔ eng"
 
-[[items]]
-key = "input.fuzzy.in_ing"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "in ↔ ing"
 
-[[items]]
-key = "input.fuzzy.ian_iang"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "ian ↔ iang"
 
-[[items]]
-key = "input.fuzzy.uan_uang"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "uan ↔ uang"
 
-[[items]]
-key = "input.fuzzy.un_ong"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "un ↔ ong"
 
-[[items]]
-key = "input.fuzzy.eng_ong"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "eng ↔ ong"
 
-[[items]]
-key = "input.fuzzy.equal_rank"
-group = "schema"
-section = "模糊音"
-type = "toggle"
-label = "与精确拼音统一词频排序"
-hint = "模糊命中不再降权，与精确拼音按原词频竞争；关闭则精确优先"
 
 # ── 混输行为（混输全局配置；全局唯一，无方案级 override）──
 #
@@ -1054,147 +320,23 @@ hint = "模糊命中不再降权，与精确拼音按原词频竞争；关闭则
 # subsection 变化且非 None 时插标题）⇒ **无 subsection 的通用项必须全部声明在下面
 # 两个 subsection 之前**，否则会被静默吸附成上一个分组的成员。
 # hidden 项在渲染前就被跳过、不影响游标，但仍按语义就位——将来取消 hidden 才落在对的组里。
-[[items]]
-key = "schema.mix.show_source_hint"
-group = "schema"
-section = "混输行为"
-type = "toggle"
-label = "显示候选来源标记"
-hint = "混输模式下在候选旁显示来源标识（码表/拼音）"
 
-[[items]]
-key = "schema.mix.enable_english"
-group = "schema"
-section = "混输行为"
-opens_dialog = "mix_english"
-type = "toggle"
-label = "启用英文候选"
-hint = "混输模式下同时查询英文词库并显示英文候选"
 
 # 英文最小触发长度：预留配置，暂不对用户开放（默认 3，即 2 字符以内不查英文）。
-[[items]]
-key = "schema.mix.min_english_length"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "number"
-label = "英文最小触发长度"
-hint = "编码达到此长度才开始查英文候选（0 表示跟随默认值 3，即 2 字符以内不查）"
-min = 0
-max = 10
-hidden = true
 
 # 以下三项与码表 schema.codetable.english_merge 的同名项同口径。
-[[items]]
-key = "schema.mix.english_complete_min_length"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "number"
-label = "英文补全最小码长"
-hint = "有中文候选时，编码达到此长度也按前缀补全英文（如设 4，打 gith 出 github）；0 = 只在没有中文候选时补全"
-min = 0
-max = 10
-enabled_when = "schema.mix.enable_english == true"
 
-[[items]]
-key = "schema.mix.english_exact_position"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "number"
-label = "英文单词最前位置"
-hint = "整串恰好是英文单词时，英文最靠前排在第几位；仍先让过开头的完整匹配中文，只会更靠后（1 = 不另加限制）"
-min = 1
-max = 10
-enabled_when = "schema.mix.enable_english == true"
 
-[[items]]
-key = "schema.mix.english_complete_position"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "number"
-label = "英文补全最前位置"
-hint = "按前缀补全出来的英文最靠前排在第几位；仍先让过开头的完整匹配中文，且总在英文单词之后"
-min = 1
-max = 10
-enabled_when = "schema.mix.enable_english == true"
 
-[[items]]
-key = "schema.mix.english_max_count"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "number"
-label = "英文最多条数"
-hint = "有中文候选时英文最多显示几条（完整单词优先，再补前缀补全）；没有中文候选时不受此限"
-min = 1
-max = 10
-enabled_when = "schema.mix.enable_english == true"
 
 # 与码表 ct_english 里的 block_commit 同位：收进英文候选对话框。
-[[items]]
-key = "schema.mix.auto_commit_block_on_english"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "toggle"
-label = "有英文候选时否决上屏"
-hint = "满码自动上屏与顶码上屏前，只要有英文词以当前编码开头就不自动上屏（打 gith 时 github 还没出现也算）。开启时已涵盖下一项"
-enabled_when = "schema.mix.enable_english == true"
 
-[[items]]
-key = "schema.mix.block_commit_on_english_word"
-group = "schema"
-section = "混输行为"
-dialog_group = "mix_english"
-type = "toggle"
-label = "整串是英文单词时否决上屏"
-hint = "整串恰好是一个英文单词时不自动上屏、不顶码，保留英文供选择；只是英文词开头的编码照常上屏。上一项开启时本项无需单独开"
-enabled_when = "schema.mix.enable_english == true"
 
 # ── 拼音相关：拼音候选的范围有多宽 ──
 # 项序即渲染序：先「从第几码开始查拼音」，再「查出来的候选放多宽」。
-[[items]]
-key = "schema.mix.min_pinyin_length"
-group = "schema"
-section = "混输行为"
-subsection = "拼音相关"
-type = "number"
-label = "拼音最小触发长度"
-hint = "编码达到此长度才开始查拼音候选（0 表示跟随方案默认值 2）"
-min = 0
-max = 10
 
-[[items]]
-key = "schema.mix.enable_pinyin_abbrev"
-group = "schema"
-section = "混输行为"
-subsection = "拼音相关"
-type = "toggle"
-label = "启用拼音简拼"
-hint = "拼音支持声母简拼（nh→你好）；关闭则只认全拼、候选更精简，且满码后继续输入才会顶码上屏码表词"
 
-[[items]]
-key = "schema.mix.pinyin_partial_candidates"
-group = "schema"
-section = "混输行为"
-on_card = false
-subsection = "拼音相关"
-type = "toggle"
-label = "显示拼音前缀匹配"
-hint = "只有编码开头能读成拼音时（gedw 的 ge），显示这些读不完整的候选"
 
-[[items]]
-key = "schema.mix.pinyin_partial_candidates_overflow"
-group = "schema"
-section = "混输行为"
-on_card = false
-subsection = "拼音相关"
-type = "toggle"
-label = "超码长时显示拼音前缀匹配"
-hint = "编码超过最大码长后同上；开着可先选前半段上屏，剩余接着打"
 
 [[items]]
 key = "local.comment_code_mix"
@@ -1206,108 +348,18 @@ label = "拼音候选显示编码"
 hint = "这张卡所绑混输方案的候选旁显示哪种编码；在 外观 › 候选注释 里统一设置"
 
 # 超码长仅查拼音（core 默认 true，主流混输行为）：隐藏，不对用户开放。
-[[items]]
-key = "schema.mix.pinyin_only_overflow"
-group = "schema"
-section = "混输行为"
-subsection = "拼音相关"
-type = "toggle"
-label = "超码长时仅查拼音"
-hint = "编码超过最大码长时只显示拼音候选，不再查码表"
-hidden = true
 
 # ── 上屏设置：什么情况下不自动上屏码表词 ──
-[[items]]
-key = "schema.mix.auto_commit_block_on_pinyin"
-group = "schema"
-section = "混输行为"
-on_card = false
-subsection = "上屏设置"
-type = "toggle"
-label = "有拼音候选时否决上屏"
-hint = "满码自动上屏与顶码上屏前，若整串仍能查出拼音候选则不自动上屏（不看拼音是否成词）；「顶码优先」开启时无视本项。本项同时管「满码无候选清空」：开启时有拼音候选或拼音还没打完都不清空，关闭则满码无匹配即清空"
 
-[[items]]
-key = "schema.mix.block_commit_on_pinyin_word"
-group = "schema"
-section = "混输行为"
-on_card = false
-subsection = "上屏设置"
-type = "toggle"
-label = "整串是拼音词时否决上屏"
-hint = "整串是完整拼音且拼音首选为真实词（如 wangba→网吧）时，不自动/顶码上屏五笔，保留拼音词供选择；aipu→落实 等无强词的仍正常上屏"
 
 # 拼音词强度权重阈值：预留配置，默认 0（仅结构判据：拼音首选须≥2汉字且消费整串）。
-[[items]]
-key = "schema.mix.pinyin_word_min_weight"
-group = "schema"
-section = "混输行为"
-on_card = false
-subsection = "上屏设置"
-type = "number"
-label = "拼音词强度阈值"
-hint = "拼音歧义拦截的词权重下限（0 表示仅用结构判据，不设权重门槛；真机误拦时可上调收紧）"
-min = 0
-max = 100000000
-hidden = true
 
 # 顶码歧义裁决（core 默认 false，保护拼音）：隐藏，不对用户开放。
-[[items]]
-key = "schema.mix.top_code_override_pinyin"
-group = "schema"
-section = "混输行为"
-subsection = "上屏设置"
-type = "toggle"
-label = "顶码优先（覆盖拼音）"
-hint = "顶码上屏时优先选择码表词条而非拼音候选"
-hidden = true
 
-[[items]]
-key = "schema.english.raw_candidate"
-group = "schema"
-section = "英文行为"
-type = "select"
-label = "首候选为输入原文"
-hint = "「仅词库词」= 只有输入的字母串本身就是词库里的词时才作首候选：打 hel 不再多出一条占位的 hel，而打 hell 时它恒排第一、不被用得更多的 hello 顶下去。注意打 usa 会出词库里的 USA（想要小写按回车上屏）"
-options = [
-  { value = "always", label = "总是" },
-  { value = "in_dict", label = "仅词库词" },
-  { value = "off", label = "不显示" },
-]
 
-[[items]]
-key = "schema.english.case_variants"
-group = "schema"
-section = "英文行为"
-on_card = false
-type = "toggle"
-label = "生成大小写变形候选"
-hint = "补出全小写、首字母大写、全大写三种形态。它们各占一个候选位；临时英文的同名开关另设"
 
-[[items]]
-key = "schema.english.case_follow_input"
-group = "schema"
-section = "英文行为"
-type = "toggle"
-label = "候选跟随输入的大小写"
-hint = "打 Hi 出 Hill，打 WoW 出 WoWed；只跟大写，打小写时 China、iPhone 这类词保持词库原样"
 
-[[items]]
-key = "schema.english.phrase_seg"
-group = "schema"
-section = "英文行为"
-on_card = false
-type = "toggle"
-label = "用 ' 分词打英文词组"
-hint = "各段只打前缀：bue'air 出 Buenos Aires，ip'max 出 iPhone 15 Pro Max。可跳词，ip'pro 也能打出 iPhone 15 Pro。开启后 ' 不再是第三候选键，改用数字 3。只管英文方案；临时英文与快捷输入里的英文另设"
 
-[[items]]
-key = "schema.english.commit_space"
-group = "schema"
-section = "英文行为"
-type = "toggle"
-label = "上屏后自动加空格"
-hint = "上屏英文词后补一个空格，连续打词不必手动按；回车上屏不补"
 
 # ── 英文行为（英文方案的全局配置；方案页「英文」卡）──
 # 英文现在是可切换方案，core 侧也有了自己的 [schema.english] 段，不再共用码表那套
@@ -1316,150 +368,21 @@ hint = "上屏英文词后补一个空格，连续打词不必手动按；回车
 # 临时英文那批（大小写变形 / 符号数字 / 空格作为输入）**刻意不搬**：它们的 key 是
 # input.temp_english.*，只在临英 overlay 里被读取，英文方案走主输入路径根本不经过
 # 那段逻辑。搬过来会让用户以为改的是英文方案，实际改的是另一个模式。
-[[items]]
-key = "schema.english.frequency.enabled"
-group = "schema"
-section = "英文行为"
-on_card = false
-subsection = "调频与造词"
-opens_dialog = "en_freq"
-type = "toggle"
-label = "词频调整"
-hint = "按使用频率调整英文候选顺序"
 
-[[items]]
-key = "schema.english.frequency.record_always"
-group = "schema"
-section = "英文行为"
-dialog_group = "en_freq"
-type = "toggle"
-label = "仅记录次数"
-hint = "不调整候选顺序，只记录每个字词的上屏次数，可在词库管理的「词频」中查看和导出。之后若开启词频调整，已记录的次数会立刻参与排序"
-enabled_when = "schema.english.frequency.enabled == false"
 
-[[items]]
-key = "schema.english.frequency.strategy"
-group = "schema"
-section = "英文行为"
-dialog_group = "en_freq"
-type = "select"
-label = "调频策略"
-hint = "位次渐进：每用一次前移一半，久不用回落；一次到顶 / 逐次提升：用过即排到未用过的之前"
-width = 210
-enabled_when = "schema.english.frequency.enabled == true"
-options = [
-  { value = "position", label = "位次渐进" },
-  { value = "top", label = "一次到顶" },
-  { value = "step", label = "逐次提升" },
-]
 
-[[items]]
-key = "schema.english.frequency.promote_prefix"
-group = "schema"
-section = "英文行为"
-dialog_group = "en_freq"
-type = "select"
-label = "补全词参与调频"
-hint = "打 hel 选中 hello 这类前缀补全的候选是否参与调频，仅「位次渐进」策略下生效"
-width = 210
-enabled_when = "schema.english.frequency.enabled == true && schema.english.frequency.strategy == position"
-options = [
-  { value = "all", label = "全部" },
-  { value = "single", label = "仅单词" },
-  { value = "none", label = "不参与" },
-]
 
-[[items]]
-key = "schema.english.frequency.half_life"
-group = "schema"
-section = "英文行为"
-dialog_group = "en_freq"
-type = "number"
-label = "热度衰减半衰期"
-hint = "使用记录衰减到一半所需的时间，仅「位次渐进」策略下生效。0 = 默认 72 小时"
-min = 0
-max = 8760
-step = 12
-unit = "小时"
-enabled_when = "schema.english.frequency.enabled == true && schema.english.frequency.strategy == position"
 
-[[items]]
-key = "schema.english.frequency.code_scope"
-group = "schema"
-section = "英文行为"
-dialog_group = "en_freq"
-type = "select"
-label = "调频记账方式"
-hint = "按整词：打 hel 选过 hello 后，打 he 也受益；按编码：各前缀独立学习"
-width = 210
-enabled_when = "schema.english.frequency.enabled == true"
-options = [
-  { value = "candidate", label = "按整词" },
-  { value = "input", label = "按编码" },
-]
 
 # 英文自动造词（core 的 [schema.english.auto_learn]）。**一个开关管英文方案与临时英文两处**：
 # 两者共用英文词库，临时英文不另设开关——同临时拼音跟随拼音方案的 auto_learn。
 # 快捷输入里的英文不走这条，那边有自己的「快捷输入历史」。
 # temp_max_entries（临时词库容量）是内部字段，不开放，见 capabilities.rs 的 UNCOVERED_BY_DESIGN。
-[[items]]
-key = "schema.english.auto_learn.enabled"
-group = "schema"
-section = "英文行为"
-on_card = false
-subsection = "调频与造词"
-opens_dialog = "en_auto_learn"
-type = "toggle"
-label = "自动造词"
-hint = "上屏了词库里没有的原文就记下来（选中原文候选、回车或空格上屏原码、标点顶屏原文都算），先存入临时词库，用够次数再转入用户词库。英文方案与临时英文共用此开关；快捷输入里的英文不在此列（那里有快捷输入历史）"
 
-[[items]]
-key = "schema.english.auto_learn.promote_count"
-group = "schema"
-section = "英文行为"
-dialog_group = "en_auto_learn"
-type = "number"
-label = "转入用户词库次数"
-hint = "用满几次后永久收录进用户词库（含记下的那一次）；0 = 不收录，一直留在临时词库"
-min = 0
-max = 20
-enabled_when = "schema.english.auto_learn.enabled == true"
 
 # ── 临时拼音 / 临时英文（方案页，排在主方案设置之后）──
 # ── 临时拼音 ──
-[[items]]
-key = "input.temp_pinyin.trigger_keys"
-group = "schema"
-section = "临时拼音"
-type = "dialog_button_key_action"
-verb = "temp_pinyin"
-label = "临时拼音触发键"
-hint = "码表模式下按触发键临时切换拼音输入；可多选。只能选符号键——字母键请到方案页的「z 键引导功能」配"
-options = [
-  { value = "backtick", label = "反引号 ( ` )" },
-  { value = "semicolon", label = "分号 ( ; )" },
-  { value = "quote", label = "单引号 ( ' )" },
-  { value = "comma", label = "逗号 ( , )" },
-  { value = "period", label = "句号 ( . )" },
-  { value = "slash", label = "斜杠 ( / )" },
-  { value = "backslash", label = "反斜杠 ( \\ )" },
-  { value = "lbracket", label = "左方括号 ( [ )" },
-  { value = "rbracket", label = "右方括号 ( ] )" },
-]
 
-[[items]]
-key = "input.temp_pinyin.candidate_layout"
-group = "schema"
-section = "临时拼音"
-type = "select"
-label = "候选窗布局"
-hint = "临时拼音期间候选窗的排列方向；退出后自动恢复。跟随全局 = 用外观页的候选布局设置"
-width = 210
-options = [
-  { value = "follow", label = "跟随全局" },
-  { value = "vertical", label = "强制竖排" },
-  { value = "horizontal", label = "强制横排" },
-]
 
 [[items]]
 key = "local.comment_code_temp_pinyin"
@@ -1527,19 +450,6 @@ type = "toggle"
 label = "显示英文候选"
 hint = "临时英文模式下查询英文词库显示候选词"
 
-[[items]]
-key = "input.temp_english.raw_candidate"
-group = "schema"
-section = "临时英文"
-dialog_group = "te_cand"
-type = "select"
-label = "首候选为输入原文"
-hint = "「仅词库词」= 只有输入的字母串本身就是词库里的词时才作首候选。语义同英文方案那份，两边各配各的：临时英文常用来在中文里插一个专名或缩写（词库里多半没有），故这一侧「总是」往往仍是合适的。快捷输入里的英文一并生效（排在英文候选的最前，不抢拼音的位置）"
-options = [
-  { value = "always", label = "总是" },
-  { value = "in_dict", label = "仅词库词" },
-  { value = "off", label = "不显示" },
-]
 
 [[items]]
 key = "input.temp_english.case_variants"
@@ -1587,14 +497,6 @@ hint = "符号与数字直接进入输入缓冲，而非上屏退出或选词，
 
 # 字符集专属于上面这个开关（不像英文符号字符集要服务两个场景），故用硬 gate：
 # 开关关闭时集合无意义，置灰是对的。
-[[items]]
-key = "input.temp_english.symbol_chars"
-group = "schema"
-section = "临时英文"
-type = "dialog_button"
-label = "可输入的字符集"
-hint = "逐字符填写，一个字符就是一个字符（不支持 a-z 这类范围写法）。未列入的字符保持原有职责：符号上屏退出、分号与单引号选第 2/3 候选、减号等号方括号逗号句号翻页、数字键选词。留空则一个都不放行"
-gate_key = "input.temp_english.allow_symbols"
 
 [[items]]
 key = "input.temp_english.space_as_input"
@@ -1650,53 +552,9 @@ label = "Tab"
 #   末尾 联想 / 词频 是候选的后处理与统计口径，两块都不常改。
 # 按键行为、候选无效按键在「按键」页（键按下去做什么集中在一页）；临时拼音、临时英文在
 # 「方案」页（临时换一套方案打字，触发键、候选形态都是方案级的概念）。
-[[items]]
-key = "input.filter_mode"
-group = "input"
-section = "字符与标点"
-type = "select"
-label = "候选检索范围"
-hint = "过滤候选词中的生僻字；「智能」档可在扩展设置里配置临时放宽"
-opens_dialog = "scope_relax"
-options = [
-  { value = "smart", label = "智能" },
-  { value = "general", label = "常用字" },
-  { value = "gb18030", label = "全部字符" },
-]
 
-[[items]]
-key = "input.rare_phrase"
-group = "input"
-section = "字符与标点"
-type = "select"
-indent = false
-label = "含生僻字的词组"
-hint = "词里只要有一个字不在常用字表内，整词就被上面的检索范围滤掉。「保留」＝ 词一律不滤（含手动标为生僻的字），过滤只管单字"
-options = [
-  { value = "keep", label = "保留" },
-  { value = "filter", label = "按检索范围过滤" },
-]
-enabled_when = "input.filter_mode != gb18030"
 
-[[items]]
-key = "input.scope_relax.page_end_key"
-group = "input"
-section = "字符与标点"
-type = "toggle"
-label = "翻到底临时放宽范围"
-hint = "候选翻到最后一页后再按一次向后翻页键，本次输入临时显示全部字符，上屏后自动恢复；用于打出被同码常用字挡住的生僻字。仅「智能」档生效"
-enabled_when = "input.filter_mode == smart"
-dialog_group = "scope_relax"
 
-[[items]]
-key = "input.scope_relax.prefix"
-group = "input"
-section = "字符与标点"
-type = "string"
-label = "放宽候选标记"
-hint = "临时放宽后多出来的候选加的前缀，用于与正常候选区分；留空则不加标记"
-enabled_when = "input.filter_mode == smart && input.scope_relax.page_end_key == true"
-dialog_group = "scope_relax"
 
 [[items]]
 key = "input.punct.smart_after_digit"
@@ -1769,13 +627,6 @@ gate_key = "input.punct.custom_enabled"
 # （只改中文两列，英文标点状态下 `/` 仍是 `/`），并顺手打开自定义标点映射总开关。
 # 视图 key（`<配置路径>#<视图名>`）——同一配置路径的第二个清单项，`Manifest.items` 按 key
 # 索引，直接用同一个 key 会静默挤掉表格那项。
-[[items]]
-key = "input.punct.custom_mappings#slash_dun"
-group = "input"
-section = "字符与标点"
-type = "toggle_slash_dun"
-label = "/ 键输出顿号"
-hint = "中文标点状态下按 / 输出「、」；英文标点状态不变，仍是 /。开启会一并启用上面的自定义标点映射"
 
 # ── 智能符号 ──
 # 三个开关各管一种场景、互相独立，都默认关。上屏方案与时限**不挂 enabled_when**：
@@ -2143,40 +994,9 @@ unit = "条"
 # ── 生僻字 ──
 # 没有「启用」开关：不绑触发键就进不去，那已经是关闭态，再加个开关就是两个真相源
 # （core 的 RareCharConfig 刻意没有 enabled 字段，理由同）。
-[[items]]
-key = "input.rare_char.trigger_keys"
-group = "input"
-section = "生僻字模式"
-type = "dialog_button_key_action"
-verb = "rare_char"
-label = "生僻字触发键"
-hint = "空码时按触发键进入，用当前方案的编码打生僻字，只出单字；默认不绑任何键。只能选符号键——字母键请到方案页的「z 键引导功能」配"
-options = [
-  { value = "backtick", label = "反引号 ( ` )" },
-  { value = "semicolon", label = "分号 ( ; )" },
-  { value = "quote", label = "单引号 ( ' )" },
-  { value = "comma", label = "逗号 ( , )" },
-  { value = "period", label = "句号 ( . )" },
-  { value = "slash", label = "斜杠 ( / )" },
-  { value = "backslash", label = "反斜杠 ( \\ )" },
-  { value = "lbracket", label = "左方括号 ( [ )" },
-  { value = "rbracket", label = "右方括号 ( ] )" },
-]
 
 # 值域开放：区块表 50 项，这里只列常用的几组，配置里其余的区块名原样保留
 # （dialog_button_open_pairs 的写回只增删自己列出的项）。
-[[items]]
-key = "input.rare_char.include_blocks"
-group = "input"
-section = "生僻字模式"
-type = "dialog_button_open_pairs"
-label = "生僻字范围"
-hint = "默认只出生僻汉字。emoji、符号这些既不算常用也不算生僻，要它们出现就在这里勾上"
-options = [
-  { value = "emoji", label = "emoji", hint = "表情、旗帜与各类图形符号（😀 ⚽ ✅ ⌚ 🇨🇳）" },
-  { value = "符号", label = "符号", hint = "标点、数学、箭头、图形、带圈数字、全角形式（— ∞ → ① ￥ ⿰）" },
-  { value = "其它", label = "其它", hint = "新版 Unicode 新增的、本程序还不认识的区块。区块表是逐块列举的，漏掉的都归这一档" },
-]
 
 # ── 反查模式 ──
 # 进入方式不在这里：绑键走「全局自定义按键」（动词 reverse）或方案页「z 键引导功能」。没有总开关——不绑键就是不启用。
@@ -2214,7 +1034,6 @@ section = "简繁转换"
 type = "toggle"
 label = "启用简入繁出"
 hint = "候选与上屏均输出繁体（基于 OpenCC 词典）。开启会自动关闭「繁入简出」"
-exclusive_with = "input.t2s.enabled"
 
 [[items]]
 key = "input.s2t.variant"
@@ -2232,223 +1051,36 @@ options = [
   { value = "s2hk", label = "香港繁体" },
 ]
 
-[[items]]
-key = "input.t2s.enabled"
-group = "input"
-section = "简繁转换"
-type = "toggle"
-label = "启用繁入简出"
-hint = "词库和候选是繁体时，上屏转成简体。开启会自动关闭「简入繁出」"
-exclusive_with = "input.s2t.enabled"
 
 # ── Emoji/OpenCC ──
 # 按候选文字查表，与编码无关，所有方案通用。词表随程序附带（data/emoji/），首次开启时
 # 在本机建立索引缓存。
-[[items]]
-key = "input.emoji.enabled"
-group = "input"
-section = "Emoji/OpenCC"
-opens_dialog = "emoji"
-type = "toggle"
-label = "启用 Emoji/OpenCC 候选"
-hint = "打出词语后，在候选中追加对应的 emoji（如「开心」→ 😄）。首次开启时建立索引，稍候片刻"
 
 # 不列 comment（只在注释区显示）：注释区目前没有上屏入口，选了等于什么都看不到。
 # core 侧保留该取值，待注释上屏功能落地后加回选项即可（见 capabilities.rs 的
 # NARROWED_ON_PURPOSE）。
-[[items]]
-key = "input.emoji.show_as"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "select"
-label = "显示位置"
-hint = "紧随词后：插在对应词之后，其后候选的序号顺延；列表末尾：追加在常用候选之后，原有序号不变"
-enabled_when = "input.emoji.enabled == true"
-options = [
-  { value = "after", label = "紧随词后" },
-  { value = "tail", label = "列表末尾" },
-]
 
-[[items]]
-key = "input.emoji.scope"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "select"
-label = "适用范围"
-hint = "仅完整词：只为完整匹配的词追加；全部候选：补全与部分匹配的候选也追加"
-enabled_when = "input.emoji.enabled == true"
-options = [
-  { value = "exact", label = "仅完整词" },
-  { value = "all", label = "全部候选" },
-  { value = "off", label = "不追加" },
-]
 
-[[items]]
-key = "input.emoji.max_hosts"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "number"
-label = "追加范围"
-hint = "只为列表前 N 个候选追加 emoji。1 = 仅首选"
-min = 0
-max = 20
-enabled_when = "input.emoji.enabled == true"
 
-[[items]]
-key = "input.emoji.max_per_word"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "number"
-label = "每词上限"
-hint = "一个词最多追加的 emoji 个数"
-min = 1
-max = 10
-enabled_when = "input.emoji.enabled == true"
 
-[[items]]
-key = "input.emoji.min_word_chars"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "number"
-label = "最少字数"
-hint = "候选少于此字数时不追加。默认 2，即不为单字追加"
-min = 1
-max = 8
-enabled_when = "input.emoji.enabled == true"
 
-[[items]]
-key = "input.emoji.categories"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "toggle"
-label = "启用分类词"
-hint = "「动物」「水果」等分类词会带出整组 emoji，数量受每词上限约束"
-enabled_when = "input.emoji.enabled == true"
 
-[[items]]
-key = "input.emoji.block_auto_commit"
-group = "input"
-section = "Emoji/OpenCC"
-dialog_group = "emoji"
-type = "toggle"
-label = "有追加时不自动上屏"
-hint = "全码唯一自动上屏时，若候选追加了 emoji 或附加模块的符号（如「提手旁」→ 扌），不自动上屏，留出选择的机会"
-enabled_when = "input.emoji.enabled == true"
 
 # 附加模块（core 的 EMOJI_MODULES + 用户放进用户目录 emoji\ 的 OpenCC 表）：条数不定，走对话框，
 # 整张 input.emoji.modules 表读写。
-[[items]]
-key = "input.emoji.modules"
-group = "input"
-section = "Emoji/OpenCC"
-type = "dialog_button_emoji_modules"
-indent = false
-label = "附加模块"
-hint = "按模块加挂 emoji 与符号表（偏旁、希腊字母、单位等）；同样只为前 N 个候选追加，见「追加范围」。也可在用户目录 emoji\\ 下放 OpenCC 格式的 .txt 自行扩充"
-enabled_when = "input.emoji.enabled == true"
 
 # ── 网址/邮箱输入 ──
 # 两个模式合成一个分区：它们共用同一个补全候选源（core 的 mode_completion.rs），
 # 开关、触发条件、候选行为逐条对位，用户学一次即可。历史与后缀的「查看/清空」入口
 # 都在词库页（那里有现成的列表 + 逐条删 + 清空确认），本分区的 hint 里指路过去。
-[[items]]
-key = "input.url.enabled"
-group = "input"
-section = "网址/邮箱输入"
-opens_dialog = "url"
-type = "toggle"
-label = "网址输入模式"
-hint = "打出完整前缀（如 http、www.）即进入网址输入模式，可自由输入网址，空格或回车上屏"
 
-[[items]]
-key = "input.url.prefixes"
-group = "input"
-section = "网址/邮箱输入"
-dialog_group = "url"
-type = "strlist_text"
-label = "触发前缀"
-hint = "识别为网址的前缀（如 www. http https ftp.），按空格分隔"
 
-[[items]]
-key = "input.url.history_enabled"
-group = "input"
-section = "网址/邮箱输入"
-dialog_group = "url"
-type = "toggle"
-label = "记住输入过的网址"
-hint = "把上屏过的网址记下来，下次打前几个字符即可补全。记录可在「词库 → 网址历史」查看和清空"
-enabled_when = "input.url.enabled == true"
 
-[[items]]
-key = "input.url.history_max"
-group = "input"
-section = "网址/邮箱输入"
-dialog_group = "url"
-type = "number"
-label = "历史条数上限"
-hint = "超出后按「用得少、用得旧」自动清理。0 = 不限"
-min = 0
-max = 10000
-step = 50
-unit = "条"
-enabled_when = "input.url.enabled == true && input.url.history_enabled == true"
 
 # 网址模式开始产出候选（历史补全）后，这一项才有可观察的效果，故此前的 hidden 已删。
-[[items]]
-key = "input.url.candidate_layout"
-group = "input"
-section = "网址/邮箱输入"
-dialog_group = "url"
-type = "select"
-label = "网址候选窗布局"
-hint = "网址输入期间候选窗的排列方向；退出后自动恢复。跟随全局 = 用外观页的候选布局设置"
-width = 210
-enabled_when = "input.url.enabled == true"
-options = [
-  { value = "follow", label = "跟随全局" },
-  { value = "vertical", label = "强制竖排" },
-  { value = "horizontal", label = "强制横排" },
-]
 
-[[items]]
-key = "input.email.enabled"
-group = "input"
-section = "网址/邮箱输入"
-opens_dialog = "email"
-type = "toggle"
-label = "邮箱输入模式"
-hint = "打了字之后按 @ 即进入，候选给出常用后缀拼成的完整邮箱。空缓冲按 @ 不触发，照常出标点"
 
-[[items]]
-key = "input.email.suffixes"
-group = "input"
-section = "网址/邮箱输入"
-dialog_group = "email"
-type = "strlist_text"
-label = "邮箱后缀"
-hint = "预置的后缀列表（写 @ 之后的部分，如 qq.com gmail.com），按空格分隔。表外的后缀也能直接打，用过一次就会被记住并排到前面"
 
-[[items]]
-key = "input.email.candidate_layout"
-group = "input"
-section = "网址/邮箱输入"
-dialog_group = "email"
-type = "select"
-label = "邮箱候选窗布局"
-hint = "邮箱输入期间候选窗的排列方向；退出后自动恢复。跟随全局 = 用外观页的候选布局设置"
-width = 210
-enabled_when = "input.email.enabled == true"
-options = [
-  { value = "follow", label = "跟随全局" },
-  { value = "vertical", label = "强制竖排" },
-  { value = "horizontal", label = "强制横排" },
-]
 
 # ── Unicode 输入 ──
 # 与网址输入同属「前缀夺取式」模式（core 侧 docs/design/prefix-hijack-modes.md），
@@ -2494,105 +1126,15 @@ options = [
 #     UNCOVERED_BY_DESIGN ⑱。
 # 注：本段对应 core 的 [input.association]，那是**桌面基线**；移动端取值在 core 的
 #     [mobile.association] 里，本程序只在桌面端运行故不涉及（已登记 ⑳）。
-[[items]]
-key = "input.association.kind"
-group = "input"
-section = "联想输入"
-opens_dialog = "assoc"
-type = "select"
-label = "联想类型"
-hint = "从词库里找以刚上屏内容开头的更长的词：输入「中」提示「中国」「中间」，选中只补出多出来的部分"
-width = 210
-# ⚠️ **不列 smart（智能联想）**：它设计上有四个来源，已实现的只有词库前缀与标点，而标点
-#    在桌面默认关 ⇒ 桌面上选 smart 拿到的与 word 完全相同。摆一个和隔壁没区别的选项，
-#    用户只会反复试。等 history/bigram 落地、两档真正分开了再放出来。
-#    core 侧值域仍有 smart（移动端默认就是它），手改 config.toml 照样能启用；
-#    已配 smart 的用户打开设置页会看到「smart（当前配置）」——select_index_for 的兜底，
-#    不会在「打开设置页、点一次保存」之间被静默换成 word。
-options = [{ value = "off", label = "关闭" }, { value = "word", label = "词语联想" }]
 
-[[items]]
-key = "input.association.mode"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "select"
-label = "连续联想"
-hint = "持续联想 = 选中联想词后拿它当新的上文接着给（「中」→「中国」→ 以「中国」开头的词）；一次性 = 只出一次，任何非选词动作即退出"
-width = 210
-enabled_when = "input.association.kind != off"
-options = [
-  { value = "one_shot", label = "一次性" },
-  { value = "continuous", label = "持续联想" },
-]
 
-[[items]]
-key = "input.association.max_count"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "number"
-label = "候选条数上限"
-hint = "联想候选最多显示几条"
-min = 1
-max = 20
-enabled_when = "input.association.kind != off"
 
-[[items]]
-key = "input.association.space_commits"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "toggle"
-label = "空格上屏联想候选"
-hint = "空格上屏当前高亮的联想词，多数输入法如此。关掉则空格照常出空格，联想窗同时收起"
-enabled_when = "input.association.kind != off"
 
-[[items]]
-key = "input.association.select_keys_commit"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "toggle"
-label = "二三候选键选联想"
-hint = "开启（默认）时 ; ' 等二三候选键照常选第 2、3 条联想词。关掉则联想窗出来后按这些键不选联想：联想窗收起，该键照常输入（如出分号；若它另是快捷输入等模式的引导键，则照常进该模式）"
-enabled_when = "input.association.kind != off"
 
 # 回车与退格的默认值**相反**（回车透传、退格吃键）：回车的透传是把正事办了，退格的透传
 # 是删掉刚上屏的字、不可逆。core 侧理由见 AssociationConfig 两个字段的文档。
-[[items]]
-key = "input.association.enter_cancels_only"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "toggle"
-label = "回车仅取消联想"
-hint = "开启后回车只收起联想窗，要再按一次才换行或发送。关闭（默认）则收窗的同时回车照常生效"
-enabled_when = "input.association.kind != off"
 
-[[items]]
-key = "input.association.backspace_cancels_only"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "toggle"
-label = "退格仅取消联想"
-hint = "开启（默认）后退格只收起联想窗，要再按一次才删字。关闭则收窗的同时直接删掉前一个字"
-enabled_when = "input.association.kind != off"
 
-[[items]]
-key = "input.association.hide_after_ms"
-group = "input"
-section = "联想输入"
-dialog_group = "assoc"
-type = "number"
-label = "自动隐藏"
-hint = "联想窗显示多久后自动收起。0 = 不自动隐藏；联想候选几乎一直挂着，久留会挡住正文"
-min = 0
-max = 60000
-step = 500
-unit = "毫秒"
-enabled_when = "input.association.kind != off"
 
 # 注：input.association.hint（编码栏标识）不在此暴露，见 capabilities.rs 的
 #     UNCOVERED_BY_DESIGN ㉑。
@@ -2602,176 +1144,28 @@ enabled_when = "input.association.kind != off"
 # [schema.frequency] 段），不属于任何单个引擎的方案配置，放进码表/拼音/英文任一段
 # 都是在说一件不成立的事。group 与 key 前缀本就不必一致（schema.mix_modes#members
 # 同样在 input 页）。
-[[items]]
-key = "schema.frequency.exclude_blocks"
-group = "input"
-section = "词频"
-type = "dialog_button_open_pairs"
-label = "不参与词频的字符"
-hint = "这些字符选中后不记录、也不受已有记录影响。emoji 多是一次性点缀，让它参与调频会把常用字挤下去"
-options = [
-  { value = "emoji", label = "emoji", hint = "表情、旗帜与各类图形符号（😀 ⚽ ✅ ⌚ 🇨🇳）" },
-  { value = "符号", label = "符号", hint = "标点、数学、箭头、图形、带圈数字、全角形式（— ∞ → ① ￥ ⿰）" },
-  { value = "其它", label = "其它", hint = "新版 Unicode 新增的、本程序还不认识的区块" },
-]
 
 # ── 纠错与提示 ──
 # 「拼写纠错」一行与「提示来源」一行是手写的（`correction_ui`）：前者是总开关 + 扩展设置，
 # 对话框里 8 条内置规则排成紧凑网格（仿模糊音），下接自定义规则列表；后者把三个来源勾选
 # 挤在一行。各键仍逐项登记在此，供搜索、覆盖守护与「恢复默认」。
 # 规则的 label / hint 与 `correction_ui::RULES` 逐项一致（hint = 冲突说明），由测试守住。
-[[items]]
-key = "input.correction.enabled"
-group = "input"
-section = "纠错与提示"
-opens_dialog = "correction"
-type = "toggle"
-label = "拼写纠错"
-hint = "打错的拼音按纠正后的拼写也出候选，如漏了 g 的 gonping 出「公平」"
 
-[[items]]
-key = "input.correction.rules.gn_ng"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "ng 打成 gn（ogn→ong）"
-hint = "冲突：简拼下 xign 也可是 xi+g+n"
 
-[[items]]
-key = "input.correction.rules.on_ong"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "漏 g：on→ong"
-hint = "冲突：lone 也可是 lo+ne"
 
-[[items]]
-key = "input.correction.rules.vowel_swap"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "韵母字母颠倒"
-hint = "无已知冲突"
 
-[[items]]
-key = "input.correction.rules.legacy_spelling"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "旧式拼写 uei/iou/uen"
-hint = "冲突：liou 也可是 li+ou"
 
-[[items]]
-key = "input.correction.rules.h_misplaced"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "h 错位（hz→zh、zih→zhi）"
-hint = "冲突：h+zi 是简拼"
 
-[[items]]
-key = "input.correction.rules.mg_ng"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "ng 打成 mg"
-hint = "冲突：m 是简拼首字母"
 
-[[items]]
-key = "input.correction.rules.n_before_g"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "ng 打成 nag 类"
-hint = "冲突：nage 也可是 na+ge"
 
-[[items]]
-key = "input.correction.rules.ai_ia"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "toggle"
-label = "简拼冲突类"
-hint = "冲突：x'ai 喜爱 会被纠成 xia"
 
-[[items]]
-key = "input.correction.custom"
-group = "input"
-section = "纠错与提示"
-dialog_group = "correction"
-type = "strlist_text"
-label = "自定义规则"
-hint = "每条「错误=正确」，如 uen=un；作用于单个音节内的片段"
 
-[[items]]
-key = "input.correction.marker"
-group = "input"
-section = "纠错与提示"
-type = "string"
-enabled_when = "input.correction.enabled == true"
-label = "纠错候选标记"
-hint = "加在只经纠错才得到的候选前，如「*公平」；留空不加"
 
-[[items]]
-key = "input.correction.hint.enabled"
-group = "input"
-section = "纠错与提示"
-type = "toggle"
-label = "显示正确拼音"
-hint = "带提示的候选在正文里内嵌正确拼音并着色，如「苹(ping)果」；上屏不受影响"
 
-[[items]]
-key = "input.correction.hint.fuzzy"
-group = "input"
-section = "纠错与提示"
-type = "toggle"
-label = "模糊音提示"
-hint = "提示来源：靠模糊音匹配上的字提示正确拼音（模糊音开着才有）"
 
-[[items]]
-key = "input.correction.hint.misread"
-group = "input"
-section = "纠错与提示"
-type = "toggle"
-label = "误读提示"
-hint = "提示来源：易读错的词提示正确拼音，并在打出错误读音时带出该词，如 tiaoyan 带出「调(diao)研」"
 
-[[items]]
-key = "input.correction.hint.correction"
-group = "input"
-section = "纠错与提示"
-type = "toggle"
-label = "纠错提示"
-hint = "提示来源：经拼写纠错得到的候选提示正确拼音（拼写纠错开着才有）"
 
-[[items]]
-key = "input.correction.hint.scope"
-group = "input"
-section = "纠错与提示"
-type = "select"
-label = "提示范围"
-hint = "只标第一个带提示的候选，或每个带提示的候选都标"
-enabled_when = "input.correction.hint.enabled == true"
-width = 180
-options = [
-  { value = "first", label = "首个带提示的候选" },
-  { value = "all", label = "全部带提示的候选" },
-]
 
-[[items]]
-key = "input.correction.hint.tone"
-group = "input"
-section = "纠错与提示"
-type = "toggle"
-label = "提示带声调"
-hint = "作用于正文提示与注释变量 ${correct_pinyin}：正确拼音带声调，如「苹(píng)果」；同音异调的字取最常用读音"
 
 [[items]]
 key = "local.misread_table"
@@ -3187,23 +1581,9 @@ type = "dialog_button"
 label = "全局自定义输入中按键"
 hint = "指定按键在输入中的功能，如翻页、选择候选"
 
-[[items]]
-key = "local.common_keys"
-group = "keys"
-section = "自定义按键"
-type = "dialog_button_common_keys"
-label = "常用按键功能"
-hint = "一键开启撤销上屏、Tab 清空编码等常见需求，开启后会写进上面两项自定义按键"
 
 # ── 功能快捷键（hotkey 控件：修饰键+主键编辑对话框；部分支持「全局」）──
 # 注：全局开关汇总写入 keys.global_hotkeys（strlist），不再有独立「全局热键」项。
-[[items]]
-key = "keys.switch_engine"
-group = "keys"
-section = "功能快捷键"
-type = "hotkey"
-label = "切换输入方案"
-hint = "在已启用的输入方案间循环切换"
 
 [[items]]
 key = "keys.toggle_full_width"
@@ -3229,13 +1609,6 @@ type = "hotkey"
 label = "切换简入繁出"
 hint = "开关简体输入→繁体输出（变体在「输入 → 简入繁出」中选择）"
 
-[[items]]
-key = "keys.toggle_t2s"
-group = "keys"
-section = "功能快捷键"
-type = "hotkey"
-label = "切换繁入简出"
-hint = "开关繁体输入→简体输出。默认不绑，点开设置一个组合键即可用"
 
 [[items]]
 key = "keys.toggle_toolbar"
@@ -3643,19 +2016,6 @@ options = [
   { value = "candidate_inline", label = "候选窗首单元内联" },
 ]
 
-[[items]]
-key = "ui.candidate.syllable_separator"
-group = "ui"
-section = "候选排版"
-type = "select"
-label = "拼音音节分隔符"
-hint = "拼音编码里音节之间显示的符号（xiao'peng'you）。只改显示，不影响输入。Unreal Engine 等对名称校验严格、不接受单引号的程序，选「不显示」即可"
-options = [
-  { value = "'", label = "单引号 ( ' )" },
-  { value = " ", label = "空格" },
-  { value = "·", label = "间隔号 ( · )" },
-  { value = "", label = "不显示" },
-]
 
 [[items]]
 key = "ui.candidate.layout"
@@ -3761,15 +2121,6 @@ label = "翻页键跳过带序号的行"
 hint = "展开后用 -= 等逐行翻页键时，一次越过已带数字序号的行，直接到第一行没序号的候选；带号行数随「序号顺延」，只编高亮行时仍逐行"
 enabled_when = "ui.candidate.grid_expand == true"
 
-[[items]]
-key = "ui.candidate.grid_categories"
-group = "ui"
-section = "候选排版"
-dialog_group = "grid"
-type = "checkbox_group"
-label = "分类标签"
-hint = "展开后在候选下方（与翻页箭头同一行）显示的分类，按 Tab / Shift+Tab 或点击切换；只有当前候选里有这一类时才出现，「生僻」按常用字表划分；勾选不足两个时不显示标签栏"
-enabled_when = "ui.candidate.grid_expand == true"
 [[items.options]]
 value = "all"
 label = "全部"
@@ -4328,146 +2679,31 @@ dialog_group = "status"
 # 让用户手填屏幕绝对坐标既不直观、又与拖动结果互相覆盖。配置键本身仍在 config.toml 中保留。
 
 # ── 工具栏 ──
-[[items]]
-key = "ui.toolbar.visible"
-group = "ui"
-section = "工具栏"
-type = "toggle"
-label = "显示工具栏"
-# 文案刻意写成平台中立：本项在 Windows 上控制可拖动的浮动工具栏，在 macOS 上控制
-# 菜单栏指示器——两者形态不同但语义一致（“输入法的常驻状态显示”），故不提“可拖动”
-# 之类只在一边成立的描述。清单当前不支持分平台文案，写通用的即可。
-hint = "常驻显示输入法当前状态（中英、全半角、标点、方案）"
 
-[[items]]
-key = "ui.toolbar.vertical"
-group = "ui"
-section = "工具栏"
-type = "toggle"
-label = "纵向排列"
-hint = "工具栏竖着摆放；适合把它靠在屏幕左右两侧"
-platform = "windows, linux"
 
 # 带 platform = "windows, linux" 的几项：macOS 用菜单栏指示器，既不是浮动窗口也无法排列/自动隐藏。
 # （ui.toolbar.visible 不在此列——它在 macOS 上控制指示器的显示与否，是有落点的。）
 # fullscreen_watch 仍只限 windows：它开关的是 Windows 的定时轮询，Linux 没有对应机制。
-[[items]]
-key = "ui.toolbar.hide_in_fullscreen"
-group = "ui"
-section = "工具栏"
-dialog_hint = "全屏时、英文状态时或闲置一段时间后隐藏工具栏"
-dialog_title = "自动隐藏"
-type = "toggle"
-label = "全屏时隐藏工具栏"
-hint = "当前台应用进入全屏（游戏、视频、演示等）时自动隐藏工具栏。Linux 的 Wayland 会话拿不到前台全屏状态，只是把工具栏放在全屏应用之下，效果是近似的"
-platform = "windows, linux"
 
 # 受 hide_in_fullscreen 门控：那项关着时「怎么发现全屏」无从谈起。引用同卡片内的 key，
 # 渲染上自动成为它的从属行。
-[[items]]
-key = "ui.toolbar.fullscreen_watch"
-group = "ui"
-section = "工具栏"
-dialog_extra_for = "ui.toolbar.hide_in_fullscreen"
-type = "toggle"
-label = "主动检测全屏状态"
-hint = "定期主动查询前台是否全屏。关掉后，像在输入框里按 F11 这种不伴随焦点切换的全屏，输入法收不到通知，工具栏不会自动隐藏"
-enabled_when = "ui.toolbar.hide_in_fullscreen == true"
-platform = "windows"
 
 # 论坛 t167。「英文状态」= 中英切到英文；临时英文 / 大写锁定仍算中文态。
-[[items]]
-key = "ui.toolbar.hide_in_english"
-group = "ui"
-section = "工具栏"
-dialog_extra_for = "ui.toolbar.hide_in_fullscreen"
-type = "toggle"
-label = "英文状态时隐藏工具栏"
-hint = "切换到英文时隐藏工具栏，切回中文即重新显示"
-platform = "windows, linux"
 
 # 显示哪些格 + 顺序。用 ordered_pairs 而非 checkbox_group：core 侧**数组顺序即渲染顺序**，
 # 而 checkbox_group 恒按声明序写回，会静默改写用户拖出来的顺序（config-design-rules §R3）。
 # value = core 的条目键，声明序 = 默认顺序，须与主仓 TOOLBAR_ITEM_KEYS 一致。
-[[items]]
-key = "ui.toolbar.items"
-group = "ui"
-section = "工具栏"
-type = "dialog_button_ordered_pairs"
-label = "显示内容"
-hint = "工具栏上显示哪些内容、按什么顺序；按住行首手柄上下拖动即可调整"
-platform = "windows, linux"
-options = [
-  { value = "mode", label = "中英 / 方案", hint = "显示当前是中文还是英文，中文时显示方案标签（拼、五等）；点击切换中英，右键选方案，中键切换到下一个方案" },
-  { value = "punct", label = "标点", hint = "中文标点还是英文标点；点击切换，右键可一并调整全半角与简繁" },
-  { value = "full_width", label = "全 / 半角", hint = "满月＝全角、弯月＝半角；点击切换，右键可一并调整标点与简繁" },
-  { value = "s2t", label = "简 / 繁", hint = "简入繁出的开关，点击切换；默认关着" },
-  { value = "t2s", label = "繁 → 简", hint = "繁入简出的开关，点击切换；格里恒显「简」，亮起表示正在转换。默认关着" },
-  { value = "soft_keyboard", label = "软键盘", hint = "键盘按钮，点击开关软键盘面板；右键可直接选一种键盘" },
-  { value = "settings", label = "设置", hint = "齿轮按钮，点击打开功能菜单。隐藏它也不影响使用——右键工具栏任意位置同样能打开菜单" },
-]
 
-[[items]]
-key = "ui.toolbar.auto_hide"
-group = "ui"
-section = "工具栏"
-dialog_extra_for = "ui.toolbar.hide_in_fullscreen"
-type = "toggle"
-label = "自动隐藏工具栏"
-hint = "工具栏显示一段时间无交互后淡出隐藏；鼠标悬停不隐藏，切换中英等状态变化时重新显示"
-platform = "windows, linux"
 
-[[items]]
-key = "ui.toolbar.auto_hide_delay"
-group = "ui"
-section = "工具栏"
-dialog_extra_for = "ui.toolbar.hide_in_fullscreen"
-type = "number"
-label = "自动隐藏延时"
-hint = "工具栏显示多久后开始淡出（秒）"
-min = 1
-max = 60
-unit = "s"
-enabled_when = "ui.toolbar.auto_hide == true"
-platform = "windows, linux"
 
 # 论坛 t167「假隐藏」：淡出后窗口仍留在原位（几乎透明、可命中），悬停即唤回。
-[[items]]
-key = "ui.toolbar.auto_hide_hover_reveal"
-group = "ui"
-section = "工具栏"
-dialog_extra_for = "ui.toolbar.hide_in_fullscreen"
-type = "toggle"
-label = "悬停原位时重新显示"
-hint = "隐藏后工具栏仍占着原来的位置，鼠标移过去就重新显示、移开后再次淡出；关掉则彻底隐藏，只在切换中英等状态变化时出现"
-enabled_when = "ui.toolbar.auto_hide == true"
-platform = "windows, linux"
 
 # 非中文态的模式主字。中文态的主字不在这里——它是**方案**的属性（方案文件 [schema]
 # icon_label），一个全局项表达不了「每个方案各显示什么」。
 #
 # 默认「英」既给英文半角态、也是英文方案的标签，两者只靠颜色区分，辨识度不高；
 # 把半角态改成 En 之类即可拉开距离（论坛 #154）。
-[[items]]
-key = "ui.labels.english"
-group = "ui"
-section = "工具栏"
-dialog_hint = "英文半角、大写锁定时工具栏上显示的字"
-dialog_title = "状态主字"
-type = "string"
-label = "英文半角主字"
-hint = "左右 Shift 切出的英文半角态，在工具栏（Windows 上还有任务栏图标）显示的字；最多 2 个字符，留空用「英」"
-platform = "windows, linux"
 
-[[items]]
-key = "ui.labels.caps_lock"
-group = "ui"
-section = "工具栏"
-dialog_extra_for = "ui.labels.english"
-type = "string"
-label = "大写锁定主字"
-hint = "大写锁定打开时显示的字；最多 2 个字符，留空用「A」"
-platform = "windows, linux"
 
 # 宿主行 = 角标总开关下拉 + 「设置…」按钮，尺寸与不透明度进分组对话框；
 # 规则表另起一行（它自己就是个带增删的列表，塞不进分组对话框）。
