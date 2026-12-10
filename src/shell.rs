@@ -220,7 +220,11 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         .child(crate::search::hint::build_hint_bar(search_state.hint))
         .child(pages_stack);
     // 二级导航栏 + 它与内容区之间的分隔线：两者同一个显隐条件，见 [`subnav_available`]。
-    let subnav_hidden = app.borrow().manifest.feature_hidden("subnav");
+    // ★ 二级导航恒不出现：即使「显示定制版隐藏的设置」逃生口打开（那时 manifest 不折
+    //   任何 hide），定制版声明的 feature:subnav 也必须继续生效。直接问内嵌精简清单，
+    //   不走随逃生口变化的 manifest。
+    let subnav_hidden = crate::custom_hide::installed().hides_feature("subnav")
+        || app.borrow().manifest.feature_hidden("subnav");
     let show_subnav = subnav_available(&subnavs, tab_sig, subnav_hidden);
     let subnav_col = build_subnav_col(&subnavs, tab_sig, show_subnav.clone());
     let subnav_divider = Element::leaf()
