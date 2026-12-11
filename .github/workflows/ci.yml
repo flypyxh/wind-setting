@@ -58,17 +58,16 @@ jobs:
             FAILED=$(grep -E '^test .* FAILED$' test.log \
               | sed -E 's/^test ([^ ]+) \.\.\. FAILED$/\1/' | paste -sd, -)
             echo "::error::TEST_FAILED| $FAILED"
-            # 完整失败块写进 job summary（公开可读），绕开 annotation 数量上限。
-            awk '/^---- .* stdout ----$/ {on=1} /^failures:$/ {on=0} on {print}' test.log > failures.txt
-            {
-              echo '## cargo test 失败详情'
-              echo '```text'
-              head -c 60000 failures.txt
-              echo
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            grep -E 'panicked at|assertion|left:|right:|test result:' test.log \
-              | tail -8 | while IFS= read -r line; do echo "::error::TEST| $line"; done
+            # 每个失败块摘前 8 行，整体编码成**一条** annotation，
+            # 绕开 GitHub 约 10 条 annotation 的上限，也绕开 job summary 无法公开读取的问题。
+            awk '
+              /^---- .* stdout ----$/ {on=1; n=0; print; next}
+              on && /^failures:$/ {on=0}
+              on && /^note: run with/ {on=0; print "---"; next}
+              on {print; n++; if (n>=8) {on=0; print "---"}}
+            ' test.log > digest.txt
+            DETAILS=$(awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}' digest.txt | head -c 50000)
+            echo "::error::TEST_DETAILS|$DETAILS"
             exit 1
           fi
 

@@ -729,6 +729,19 @@ mod tests {
         "ui.toolbar.items",
         "ui.toolbar.vertical",
         "ui.toolbar.visible",
+        // 快照仍是 core 的完整 429 键镜像（不能删：其中 17 个仍被设置清单引用）。
+        // 以下 11 项是精简 UI 后新落在「未覆盖」里的残余键，补齐双向名单。
+        "input.add_word.candidate_layout",
+        "input.correction.hint.scope",
+        "input.temp_english.raw_candidate",
+        "input.temp_pinyin.candidate_layout",
+        "input.top_commit_mode",
+        "schema.codetable.frequency.promote_prefix",
+        "schema.codetable.frequency.strategy",
+        "schema.english.frequency.code_scope",
+        "schema.english.frequency.promote_prefix",
+        "schema.english.frequency.strategy",
+        "schema.pinyin.frequency.promote_prefix",
     ];
 
     /// 守护（no-silent-caps）：未被设置清单覆盖的 capability key 必须与豁免名单**逐项相等**。
