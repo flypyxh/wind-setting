@@ -53,8 +53,9 @@ jobs:
         run: |
           if ! cargo test > test.log 2>&1; then
             # 失败的测试名/断言正文写进 annotation，便于从公开 API 读到（日志下载需 admin）。
-            grep -E '^test .* FAILED|^---- .* stdout ----|^thread .* panicked|^assertion|^test result:' test.log \
-              | head -60 | while IFS= read -r line; do echo "::error::TEST| $line"; done
+            # 输出失败测试名 + panic/断言正文（含左右值），不含行首锚点以匹配缩进行。
+            grep -E 'FAILED|stdout ----|panicked at|assertion|left:|right:|test result:|清单缺|不符|漂移|应可搜到|前提|实际' test.log \
+              | tail -80 | while IFS= read -r line; do echo "::error::TEST| $line"; done
             exit 1
           fi
 

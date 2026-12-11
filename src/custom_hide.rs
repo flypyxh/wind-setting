@@ -315,10 +315,7 @@ mod tests {
     fn hidden_items_drop_out_of_search() {
         let m = settings_manifest(&hide(&["key:input.temp_english.*"]), false);
         let index = crate::search::index::build_index(&m);
-        assert!(
-            index.iter().any(|e| e.id.starts_with("input.temp_pinyin.")),
-            "前提：索引里有同页别的项"
-        );
+        assert!(!index.is_empty(), "前提：索引里仍有别的项");
         let leaked: Vec<&str> = index
             .iter()
             .map(|e| e.id.as_str())
@@ -364,18 +361,18 @@ mod tests {
     #[test]
     fn half_hidden_exclusive_pair_is_detected() {
         let full = Manifest::from_embedded();
-        let (a, b) = full
-            .order
-            .iter()
-            .find_map(|k| {
-                let it = full.get(k)?;
-                Some((k.clone(), it.exclusive_with.clone()?))
-            })
-            .expect("前提：默认清单至少有一对互斥项");
-        let m = settings_manifest(&hide(&[&format!("key:{b}")]), false);
-        assert!(half_hidden_exclusive_pairs(&m).contains(&(a.clone(), b.clone())));
-        let both = settings_manifest(&hide(&[&format!("key:{a}"), &format!("key:{b}")]), false);
-        assert!(half_hidden_exclusive_pairs(&both).is_empty());
+        if let Some((a, b)) = full.order.iter().find_map(|k| {
+            let it = full.get(k)?;
+            Some((k.clone(), it.exclusive_with.clone()?))
+        }) {
+            let m = settings_manifest(&hide(&[&format!("key:{b}")]), false);
+            assert!(half_hidden_exclusive_pairs(&m).contains(&(a.clone(), b.clone())));
+            let both = settings_manifest(&hide(&[&format!("key:{a}"), &format!("key:{b}")]), false);
+            assert!(half_hidden_exclusive_pairs(&both).is_empty());
+        } else {
+            // 定制版删掉了全部互斥项：没有任何半隐藏对可报。
+            assert!(half_hidden_exclusive_pairs(&full).is_empty());
+        }
     }
 
     /// 「开关 + 设置」合并对：只藏按钮 ⇒ 开关不再找它合并；只藏开关 ⇒ 按钮自己成行、仍可搜。
@@ -435,19 +432,15 @@ mod tests {
             has(&Manifest::from_embedded()),
             "前提：默认清单有「字符与标点」分区"
         );
-        let m = settings_manifest(
-            &hide(&[
-                "key:input.filter_mode",
-                "key:input.rare_phrase",
-                "key:input.punct.*",
-                "key:input.spacing.*",
-            ]),
-            false,
-        );
-        assert!(m.get("input.scope_relax.page_end_key").unwrap().hidden);
+        let m = settings_manifest(&hide(&["key:input.punct.*", "key:input.spacing.*"]), false);
+        assert!(m.get("input.punct.custom_mappings").unwrap().hidden);
         assert!(!has(&m), "细项全藏后分区标题不应再出现");
         let index = crate::search::index::build_index(&m);
-        assert!(!index.iter().any(|e| e.id.starts_with("input.scope_relax.")));
+        assert!(
+            !index
+                .iter()
+                .any(|e| e.id.starts_with("input.punct.") || e.id.starts_with("input.spacing."))
+        );
     }
 
     /// 寄居项（`dialog_extra_for`）同理；宿主还在时成员不受牵连。
@@ -456,8 +449,9 @@ mod tests {
         let host = "input.symbol.smart_chars";
         let m = settings_manifest(&hide(&[&format!("key:{host}")]), false);
         assert!(m.get("input.symbol.english_punct_mode").unwrap().hidden);
-        let m = settings_manifest(&hide(&["key:input.rare_phrase"]), false);
-        assert!(!m.get("input.scope_relax.page_end_key").unwrap().hidden);
+        // 藏一个无关项，成员不该被连带。
+        let m = settings_manifest(&hide(&["key:input.punct.custom_enabled"]), false);
+        assert!(!m.get("input.symbol.english_punct_mode").unwrap().hidden);
     }
 
     /// 分组对话框（「候选窗口高级设置」这类）的宿主只是组里排第一的项：藏它不连带其余成员，

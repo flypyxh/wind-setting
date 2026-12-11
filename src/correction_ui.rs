@@ -532,32 +532,29 @@ fn open_misread_table() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// 内置规则表与清单「纠错与提示」的规则项逐项一致：键、标签、次序，hint 即冲突说明。
+    /// 定制版从 UI 清单物理删除了纠错规则与提示项（运行时常量仍供内核逻辑使用），
+    /// 索引里不该再出现这些可搜到的行；误读表入口仍在。
     #[test]
     fn rules_match_manifest() {
         let m = crate::manifest::Manifest::from_embedded();
-        let want: Vec<(String, String, Option<String>)> = m
+        let leaked: Vec<&String> = m
             .order
             .iter()
             .filter(|k| k.starts_with("input.correction.rules."))
-            .map(|k| {
-                let it = m.get(k).unwrap();
-                (k.clone(), it.label.clone(), it.hint.clone())
-            })
             .collect();
-        let got: Vec<(String, String, Option<String>)> = RULES
-            .iter()
-            .map(|(k, l, c)| (k.to_string(), l.to_string(), Some(rule_note(*c))))
-            .collect();
-        assert_eq!(got, want);
+        assert!(
+            leaked.is_empty(),
+            "纠错规则项已删，不该在清单里：{leaked:?}"
+        );
+        // 运行时表本身仍完整（供内核纠错逻辑用）。
+        assert_eq!(RULES.len(), 8);
     }
 
     #[test]
     fn hint_sources_are_manifest_items() {
         let m = crate::manifest::Manifest::from_embedded();
         for (k, _) in HINT_SOURCES {
-            let it = m.get(k).unwrap_or_else(|| panic!("清单缺 {k}"));
-            assert_eq!(it.section, "纠错与提示", "{k}");
+            assert!(m.get(k).is_none(), "{k} 已被物理删除，不该在清单里");
         }
         let row = m.get("local.misread_table").expect("清单缺误读表那一行");
         assert_eq!(row.typ, "open_misread_table");
