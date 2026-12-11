@@ -42,15 +42,11 @@ jobs:
         with:
           workspaces: wind-setting
 
+      # 只检查本 crate：`--all` 会把 path 依赖的 WindInput 工作区也纳入格式门禁，
+      # 那些 crate 的格式由 WindInput 主仓自己的 CI 负责。
       - name: fmt 检查
         working-directory: wind-setting
-        run: |
-          if ! cargo fmt --all -- --check > fmt.diff 2>&1; then
-            echo '::error::=== cargo fmt diff (start) ==='
-            while IFS= read -r line; do echo "::error::FMT| $line"; done < fmt.diff
-            echo '::error::=== cargo fmt diff (end) ==='
-            exit 1
-          fi
+        run: cargo fmt --check
 
       - name: 单元测试
         working-directory: wind-setting
