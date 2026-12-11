@@ -45,7 +45,7 @@ jobs:
       - name: fmt 检查
         working-directory: wind-setting
         run: |
-          if ! cargo fmt --all -- --check 2> fmt.diff; then
+          if ! cargo fmt --all -- --check > fmt.diff 2>&1; then
             echo '::error::=== cargo fmt diff (start) ==='
             while IFS= read -r line; do echo "::error::FMT| $line"; done < fmt.diff
             echo '::error::=== cargo fmt diff (end) ==='
