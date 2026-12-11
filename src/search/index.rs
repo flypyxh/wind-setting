@@ -264,14 +264,18 @@ fn manifest_entries(manifest: &Manifest) -> Vec<SearchEntry> {
         // 「编码提示」这类原位回显行跟着所在分组走：整节只剩它时 `sections_of` 已不返回
         // 那张卡，界面上没有锚点。索引若还留着，守门测试就会报「点得到却滚不过去」。
         if item.typ == "comment_code_current" {
-            let section_has_rows = manifest.sections_of(&item.group).iter().any(|(s, keys)| {
-                s == &item.section
-                    && keys.iter().any(|k| {
-                        manifest.get(k).is_some_and(|it| {
-                            manifest.renders_row(it) && it.typ != "comment_code_current"
-                        })
-                    })
-            });
+            let section_has_rows =
+                manifest
+                    .sections_of(item.group.as_str())
+                    .iter()
+                    .any(|(s, keys)| {
+                        s == &item.section
+                            && keys.iter().any(|k| {
+                                manifest.get(k).is_some_and(|it| {
+                                    manifest.renders_row(it) && it.typ != "comment_code_current"
+                                })
+                            })
+                    });
             if !section_has_rows {
                 continue;
             }

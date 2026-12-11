@@ -96,4 +96,19 @@ jobs:
 
       - name: clippy
         working-directory: wind-setting
-        run: cargo clippy --all-targets -- -D warnings
+        run: |
+          # clippy 的日志下载同样需要 admin，失败时把前 80 行编码进 annotation，
+          # 公开页面即可读到具体 lint / 文件 / 行号。
+          if ! cargo clippy --all-targets -- -D warnings > clippy.log 2>&1; then
+            HEADS=$(grep -E '^error(\[|:)' clippy.log | paste -sd, -)
+            echo "::error::CLIPPY_FAILED| $HEADS"
+            sed -n '1,80p' clippy.log > digest.txt
+            TOTAL=$(wc -l < digest.txt)
+            for start in $(seq 1 40 "$TOTAL"); do
+              end=$((start + 39))
+              PART=$(sed -n "${start},${end}p" digest.txt \
+                | awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}')
+              echo "::error::CLIPPY_DETAILS_$start|$PART"
+            done
+            exit 1
+          fi
