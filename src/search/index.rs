@@ -801,24 +801,14 @@ mod tests {
         }
     }
 
-    /// 主码表方案：manifest 里的项应落在方案页、直接成行。
+    /// 主码表方案是配置里的方案选择字段，不在 UI 清单里，也不建可搜索行。
     #[test]
     fn primary_codetable_is_a_page_row() {
-        let m = manifest();
-        let idx = build_index(&m);
-        let e = idx
-            .iter()
-            .find(|e| e.id == "schema.primary_codetable")
-            .expect("应索引到主码表方案");
-        assert_eq!(e.title, "主码表方案");
-        assert_eq!(
-            e.target,
-            JumpTarget::Row {
-                tab: crate::cli::page_to_index("schema").unwrap(),
-                anchor: "schema.primary_codetable".into(),
-            }
+        let idx = build_index(&manifest());
+        assert!(
+            !idx.iter().any(|e| e.id == "schema.primary_codetable"),
+            "主码表选择字段不该出现在搜索索引"
         );
-        assert_eq!(e.path, vec!["方案", "主方案设置"]);
     }
 
     /// schema 组的「上屏行为」项落在方案页「码表」那张卡上，一跳到位。
@@ -844,41 +834,19 @@ mod tests {
         assert_eq!(e.path[1], "码表", "面包屑第二段就是卡片标题");
     }
 
-    /// 收进「扩展设置」的引擎参数：先滚到主开关那一行、再开框、再闪框内那一行。
-    /// 当成页面行的话，跳过去只滚到一个不存在的锚点，搜到了却不动。
+    /// 定制版删除了拼音/双拼的扩展设置引擎参数，索引里不该再有这些可搜到的幽灵条目。
     #[test]
     fn scheme_dialog_members_open_their_host_dialog() {
-        let m = manifest();
-        let idx = build_index(&m);
-        let e = idx
-            .iter()
-            .find(|e| e.id == "schema.pinyin.frequency.half_life")
-            .expect("热度半衰期应可搜到");
-        assert_eq!(
-            e.target,
-            JumpTarget::RowInDialog {
-                tab: crate::cli::page_to_index("schema").unwrap(),
-                host_anchor: "schema.pinyin.frequency.enabled".into(),
-                dialog: "schema.pinyin.frequency.enabled".into(),
-                anchor: "schema.pinyin.frequency.half_life#in-dialog".into(),
-            }
-        );
-        assert_eq!(e.path, vec!["方案", "全拼", "词频调整 · 扩展设置"]);
-        // 双拼卡上的镜像同样开它自己的框。
-        let e = idx
-            .iter()
-            .find(|e| e.id == "schema.shuangpin.frequency.half_life")
-            .expect("双拼卡的镜像应可搜到");
-        assert_eq!(
-            e.target,
-            JumpTarget::RowInDialog {
-                tab: crate::cli::page_to_index("schema").unwrap(),
-                host_anchor: "schema.shuangpin.frequency.enabled".into(),
-                dialog: "schema.shuangpin.frequency.enabled".into(),
-                anchor: "schema.shuangpin.frequency.half_life#in-dialog".into(),
-            }
-        );
-        assert_eq!(e.path, vec!["方案", "双拼", "词频调整 · 扩展设置"]);
+        let idx = build_index(&manifest());
+        for id in [
+            "schema.pinyin.frequency.half_life",
+            "schema.shuangpin.frequency.half_life",
+        ] {
+            assert!(
+                !idx.iter().any(|e| e.id == id),
+                "{id} 已被物理删除，不应出现在索引"
+            );
+        }
     }
 
     /// 不上卡的项（及收在不上卡主开关里的参数）：打开那张卡所绑方案的方案对话框。
