@@ -6759,9 +6759,12 @@ mod tests {
             hidden_local(&["key:ui.tooltip.*"]),
             "分区藏光，local 项也藏"
         );
+        // `local.tooltip_key` 寄居在 ui.tooltip.enabled 的对话框里，藏宿主会按
+        // 「对话框孤儿」规则连带藏掉它；这里藏同分区的另一个配置键，验证 local 项
+        // 不会仅仅因为「藏了一项」就跟着消失。
         assert!(
-            !hidden_local(&["key:ui.tooltip.enabled"]),
-            "只藏一项，local 项留着"
+            !hidden_local(&["key:ui.tooltip.hover"]),
+            "只藏一个非宿主配置项，local 项留着"
         );
         let m = Manifest::from_embedded();
         assert!(
@@ -7622,18 +7625,18 @@ mod tests {
         );
     }
 
-    /// Linux 有浮动工具栏与软键盘：这批项在三个平台都可见；仅 Windows 的细项见
-    /// `windows_only_items_hidden_elsewhere`，仅 Windows+Linux 的细项在 macOS 隐藏
-    /// （菜单栏指示器无从排列/淡出）。
+    /// 小鹤音形QF 定制版删掉了整张工具栏外观卡片，只保留浮动工具栏与软键盘的
+    /// 快捷键：这两项在三个平台都可见；原来按平台门控的 `ui.toolbar.*` /
+    /// `ui.labels.*` 细项已不在清单里。
     #[test]
     fn linux_shows_toolbar_section() {
         let m = Manifest::from_embedded();
-        let all = [
+        for k in ["keys.toggle_toolbar", "keys.softkeyboard"] {
+            let item = m.items.get(k).unwrap_or_else(|| panic!("清单缺 {k}"));
+            assert!(!item.hidden, "{k} 应在所有平台可见");
+        }
+        for k in [
             "ui.toolbar.visible",
-            "keys.toggle_toolbar",
-            "keys.softkeyboard",
-        ];
-        let not_mac = [
             "ui.toolbar.hide_in_fullscreen",
             "ui.toolbar.hide_in_english",
             "ui.toolbar.vertical",
@@ -7643,18 +7646,8 @@ mod tests {
             "ui.toolbar.auto_hide_hover_reveal",
             "ui.labels.english",
             "ui.labels.caps_lock",
-        ];
-        for k in all {
-            let item = m.items.get(k).unwrap_or_else(|| panic!("清单缺 {k}"));
-            assert!(!item.hidden, "{k} 应在所有平台可见");
-        }
-        for k in not_mac {
-            let item = m.items.get(k).unwrap_or_else(|| panic!("清单缺 {k}"));
-            assert_eq!(
-                item.hidden,
-                cfg!(target_os = "macos"),
-                "{k} 应在 Windows 与 Linux 可见、macOS 隐藏"
-            );
+        ] {
+            assert!(m.items.get(k).is_none(), "{k} 已删，不该在清单里");
         }
     }
 
@@ -7708,7 +7701,7 @@ mod tests {
         );
     }
 
-    /// 「混输行为」对话框的分组结构必须是**可渲染的形状**，且四个拼音项对用户可见。
+    /// 仍保留 subsection 的分区必须渲染出**可渲染的形状**。
     ///
     /// ★ 守三个静默失效方向，`capabilities` 那几道守门测试一个都查不出来（它们只问
     /// 「key 有没有登记」）：
@@ -7721,21 +7714,30 @@ mod tests {
     /// 3. **`hidden`（或写错的 `platform`）让项连行都不渲染**，而 key 仍在清单里登记着，
     ///    覆盖率检查照样绿——用户视角就是「设置页没有这个开关」。
     ///
-    /// 前两条是对整个 section 的结构断言，比钉死具体位置更耐改：日后往这张卡片加项、调序
-    /// 都不会误报，只有排出「渲染不出预期形状」的顺序才红。
+    /// 小鹤音形QF 定制版把 mix 引擎参数从 UI 清单物理删除，「混输行为」只剩一条原位编码
+    /// 注释，按 `sections_of` 的规则整卡不返回；这组通用不变量改由仍有分组的「上屏行为」
+    /// 承载，不再对着空卡断言。
     #[test]
     fn mix_section_subsections_render_as_declared() {
         let m = Manifest::from_embedded();
+
+        let mix = m
+            .sections_of("schema")
+            .into_iter()
+            .find(|(s, _)| s == "混输行为");
+        if let Some((_, keys)) = mix {
+            assert!(
+                keys.iter().all(|k| m.items[k].typ == "comment_code_current"),
+                "「混输行为」只剩原位编码注释，不该再渲染出设置行：{keys:?}"
+            );
+        }
+
         let keys = m
             .sections_of("schema")
             .into_iter()
-            .find(|(s, _)| s == "混输行为")
+            .find(|(s, _)| s == "上屏行为")
             .map(|(_, k)| k)
-            .expect("清单缺「混输行为」卡片");
-
-        // 定制版把 mix 引擎参数从 UI 清单物理删除，该 section 只剩注释码一项，
-        // 原 subsection 分组（拼音相关/上屏设置/英文守护）已不存在。
-        // 仍守「 subsection 连续」这条通用不变量：有分组的项必须排在无分组项之后。
+            .expect("清单缺「上屏行为」卡片");
         if let Some(first_grouped) = keys.iter().position(|k| m.items[k].subsection.is_some()) {
             for k in &keys[first_grouped..] {
                 assert!(
@@ -8350,11 +8352,13 @@ mod tests {
         }
     }
 
-    /// 守护：三个引导键控件都声明了 `verb`。
+    /// 守护：保留下来的引导键控件都声明了 `verb`。
     ///
     /// `dialog_button_key_action` 的写入路径由 `verb` 决定，缺了它控件会直接跳过——
     /// 表现是「那个对话框点开能勾，保存后什么也没发生」。清单里漏写不会有编译错误，
     /// 故在此拦一道。
+    ///
+    /// 小鹤音形QF 定制版删掉了临时拼音的引导键项，只剩临时英文与快捷输入两项。
     #[test]
     fn key_action_items_declare_verb() {
         let m = Manifest::from_embedded();
@@ -8368,8 +8372,8 @@ mod tests {
             }
         }
         assert!(
-            found >= 3,
-            "应至少有临拼/临英/快捷输入三个引导键控件，实际 {found}"
+            found >= 2,
+            "应保留临英/快捷输入两个引导键控件，实际 {found}"
         );
     }
 
