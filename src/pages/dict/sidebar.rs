@@ -18,7 +18,7 @@ use windui::prelude::*;
 
 use crate::dialogs::schema_manager::engine_label;
 
-use super::state::{DictManagerState, DOMAIN_COMMON, DOMAIN_COMPLETION, GLOBAL_DOMAINS};
+use super::state::{DOMAIN_COMMON, DOMAIN_COMPLETION, DictManagerState, GLOBAL_DOMAINS};
 
 /// 左栏总宽。180 放不下「五笔86」+「码表」徽章（徽章会被挤到省略号），220 又让表格
 /// 在最小窗宽下开始丢列，200 是两边都不难受的点。
