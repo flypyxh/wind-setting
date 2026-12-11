@@ -733,7 +733,7 @@ pub(crate) fn build_titlebar(subtitle: &str) -> Element {
                         .cross(Align::Center)
                         .spacing(4)
                         .child(
-                            Element::label("清风输入法")
+                            Element::label("小鹤音形")
                                 .font_size(13.0)
                                 .font_weight(600)
                                 .fg_role(Role::Text),

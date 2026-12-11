@@ -18,7 +18,7 @@ use windui::prelude::*;
 
 use crate::dialogs::schema_manager::engine_label;
 
-use super::state::{DictManagerState, GLOBAL_DOMAINS};
+use super::state::{DictManagerState, DOMAIN_COMMON, DOMAIN_COMPLETION, GLOBAL_DOMAINS};
 
 /// 左栏总宽。180 放不下「五笔86」+「码表」徽章（徽章会被挤到省略号），220 又让表格
 /// 在最小窗宽下开始丢列，200 是两边都不难受的点。
@@ -139,6 +139,12 @@ pub fn sidebar_entries(mgr: &DictManagerState) -> Vec<SidebarEntry> {
 
     let labels = mgr.domain_labels();
     for (i, label) in labels.iter().take(GLOBAL_DOMAINS).enumerate() {
+        // 小鹤音形定制：隐藏「字符集」「输入补全」两个全局域，只从侧栏移除入口。
+        // 注意 i 仍是原始域下标，方案域仍从 GLOBAL_DOMAINS 起算——不做下标重排，
+        // 否则会踩中本文件开头警告的「条目与数据域错位一格」陷阱。
+        if i == DOMAIN_COMMON || i == DOMAIN_COMPLETION {
+            continue;
+        }
         out.push(SidebarEntry {
             domain: i,
             name: label.clone(),
@@ -394,10 +400,11 @@ mod tests {
         let entries = sidebar_entries(&fixture());
 
         let globals: Vec<&SidebarEntry> = entries.iter().filter(|e| !e.in_schema_group).collect();
+        // 小鹤音形定制：隐藏了「字符集」「输入补全」，故全局组只剩 2 项。
         assert_eq!(
             globals.len(),
-            GLOBAL_DOMAINS,
-            "全局组条目数必须等于 GLOBAL_DOMAINS，多一条少一条都会让其后的方案域整体错位"
+            GLOBAL_DOMAINS - 2,
+            "隐藏两个全局域后，全局组应只剩 2 项；方案域下标仍从 GLOBAL_DOMAINS 起算"
         );
         assert_eq!(domain_slot(globals[0].domain), DomainSlot::Phrase);
         assert_eq!(domain_slot(globals[1].domain), DomainSlot::QuickFormat);
@@ -444,7 +451,8 @@ mod tests {
     fn no_schema_group_when_no_schemas() {
         let entries = sidebar_entries(&DictManagerState::new());
 
-        assert_eq!(entries.len(), GLOBAL_DOMAINS);
+        // 小鹤音形定制：无方案时全局组只剩「命令短语」「快捷输入」2 项。
+        assert_eq!(entries.len(), GLOBAL_DOMAINS - 2);
         assert!(entries.iter().all(|e| !e.in_schema_group));
     }
 

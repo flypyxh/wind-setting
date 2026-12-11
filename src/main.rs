@@ -227,7 +227,7 @@ pub(crate) fn open_main_window(ctx: &mut EventCtx, app: &Rc<RefCell<state::AppSt
     // 标志还写着"已关闭"，下一次二次实例会再重建一个。
     app.borrow().main_window_closed.set(false);
     ctx.open_window(
-        Window::new("清风输入法设置", MAIN_W, MAIN_H)
+        Window::new("小鹤音形设置", MAIN_W, MAIN_H)
             .single(MAIN_SINGLE_KEY)
             .frameless(true)
             .centered(true)
@@ -462,7 +462,7 @@ fn main() {
             (DICT_MIN_W, DICT_MIN_H),
         )
     } else {
-        ("清风输入法设置", (MAIN_W, MAIN_H), (MAIN_MIN_W, MAIN_MIN_H))
+        ("小鹤音形设置", (MAIN_W, MAIN_H), (MAIN_MIN_W, MAIN_MIN_H))
     };
     memstat::mark("[App::new 前]");
     let app = App::new(title, win_w, win_h)

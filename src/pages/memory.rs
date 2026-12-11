@@ -367,7 +367,7 @@ pub(crate) fn dict_cache_text(v: &Value) -> Option<String> {
     })
 }
 
-const HEADER: &str = "[清风输入法 内存诊断]";
+const HEADER: &str = "[小鹤音形 内存诊断]";
 
 /// 对话框正文 = 「复制」的全文。只含方案 id 与数字，不含用户内容。
 ///
