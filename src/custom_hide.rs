@@ -47,7 +47,7 @@ const BUILTIN_SETTINGS_HIDE: &[&str] = &[
     "key:schema.mix.*",
     "key:schema.primary_codetable",
     "key:schema.primary_pinyin",
-    "section:schema/双拼",
+    "key:local.comment_code_shuangpin",
     "feature:shuangpin_layout",
     "key:input.fuzzy.*",
     "key:input.filter_mode",
