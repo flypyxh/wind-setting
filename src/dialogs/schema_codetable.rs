@@ -947,14 +947,17 @@ mod tests {
                 .find(|g| g.keys.iter().any(|x| x == k))
                 .map(|g| g.title.clone())
         };
-        // 定制版精简后只剩「上屏行为」一个分组，直属项都落在这里。
+        // 定制版把直属项留在「上屏行为」，另把 5 个常用项收进「常用功能」子分组。
         for k in [
             "schema.codetable.top_code_commit",
             "schema.codetable.punct_commit",
-            "schema.codetable.single_code_input",
         ] {
             assert_eq!(group_of_key(k).as_deref(), Some(CT_SECTION), "{k}");
         }
+        assert_eq!(
+            group_of_key("schema.codetable.single_code_input").as_deref(),
+            Some("常用功能")
+        );
         let total: usize = groups.iter().map(|g| g.keys.len()).sum();
         assert_eq!(
             total,
@@ -972,6 +975,7 @@ mod tests {
         f.seed(&m, &seed);
         let groups = f.plan();
         let g0 = &groups[0].title;
+        f.refresh_group_summaries();
         assert_eq!(f.group_summary(g0).get(), "全部默认");
 
         set_bool(&f, "schema.codetable.top_code_commit", true);
@@ -981,6 +985,7 @@ mod tests {
         assert_eq!(f.group_summary("不存在的组").get(), "全部默认");
 
         f.seed(&m, &seed);
+        f.refresh_group_summaries();
         assert_eq!(
             f.group_summary(g0).get(),
             "全部默认",
@@ -1137,23 +1142,19 @@ mod tests {
     #[test]
     fn presets_list_scheme_file_values_with_builtin() {
         let m = manifest();
+        let key = "schema.codetable.top_code_commit";
         let mut seed = ct_seed(
             &m,
             json!({}),
-            json!({ "schema.codetable.z_key_repeat": false }),
+            json!({ "schema.codetable.top_code_commit": false }),
         );
-        seed.builtin
-            .insert("schema.codetable.z_key_repeat".into(), json!(true));
+        seed.builtin.insert(key.into(), json!(true));
         let f = CtFields::default();
         f.seed(&m, &seed);
         assert_eq!(
             f.presets(),
             vec![CtPreset {
-                label: m
-                    .get("schema.codetable.z_key_repeat")
-                    .unwrap()
-                    .label
-                    .clone(),
+                label: m.get(key).unwrap().label.clone(),
                 value: "关".into(),
                 builtin: "开".into(),
             }]

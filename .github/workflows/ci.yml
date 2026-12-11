@@ -47,15 +47,16 @@ jobs:
 
       # 一次性维护步骤：core 注册表/默认值漂移后，用仓库自带入口重建检入快照。
       # 生成完直接提交回 main；此步在快照重建后会被移除。
-      - name: 重新生成 capabilities 快照
+      - name: 重新生成 capabilities / mock 快照
         working-directory: wind-setting
         run: |
           cargo test regenerate_capabilities_snapshot -- --ignored
+          cargo test regenerate_mock_config -- --ignored
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/assets/capabilities.snapshot.json
+          git add src/assets/capabilities.snapshot.json src/mockdata/config.json
           if ! git diff --cached --quiet; then
-            git commit -m "chore: 重新生成 core capabilities 快照"
+            git commit -m "chore: 重新生成 core 对齐快照"
             git push origin HEAD:main
           fi
 
@@ -75,16 +76,21 @@ jobs:
             FAILED=$(grep -E '^test .* FAILED$' test.log \
               | sed -E 's/^test ([^ ]+) \.\.\. FAILED$/\1/' | paste -sd, -)
             echo "::error::TEST_FAILED| $FAILED"
-            # 每个失败块摘前 8 行，整体编码成**一条** annotation，
-            # 绕开 GitHub 约 10 条 annotation 的上限，也绕开 job summary 无法公开读取的问题。
+            # 每个失败块摘前 8 行，按 60 行切成若干条 annotation：
+            # 单条太长会被截断，总条数又要压在 GitHub 约 10 条的上限内。
             awk '
               /^---- .* stdout ----$/ {on=1; n=0; print; next}
               on && /^failures:$/ {on=0}
               on && /^note: run with/ {on=0; print "---"; next}
               on {print; n++; if (n>=8) {on=0; print "---"}}
             ' test.log > digest.txt
-            DETAILS=$(awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}' digest.txt | head -c 50000)
-            echo "::error::TEST_DETAILS|$DETAILS"
+            TOTAL=$(wc -l < digest.txt)
+            for start in $(seq 1 60 "$TOTAL"); do
+              end=$((start + 59))
+              PART=$(sed -n "${start},${end}p" digest.txt \
+                | awk '{gsub(/%/,"%25"); gsub(/\r/,"%0D"); printf "%s%%0A", $0}')
+              echo "::error::TEST_DETAILS_$start|$PART"
+            done
             exit 1
           fi
 

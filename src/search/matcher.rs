@@ -172,21 +172,47 @@ mod tests {
         assert!(search(&e, "   ", DEFAULT_LIMIT).is_empty());
     }
 
-    /// 汉字子串：搜「码表」应命中主码表方案。
+    /// 定制版把「主码表方案」从搜索索引删除（见 index.rs::primary_codetable_is_a_page_row），
+    /// 但汉字子串匹配本身仍要守住：用同形状的合成条目验证打分逻辑。
+    fn ghost_primary_codetable() -> SearchEntry {
+        SearchEntry {
+            id: "schema.primary_codetable".into(),
+            title: "主码表方案".into(),
+            keywords: Vec::new(),
+            path: Vec::new(),
+            target: crate::search::JumpTarget::Card {
+                tab: 0,
+                anchor: "ghost".into(),
+            },
+            feature: "".into(),
+        }
+    }
+
+    /// 汉字子串：搜「码表」应命中标题含这两个字的条目。
     #[test]
     fn han_substring_hits() {
-        let e = idx();
-        let hits = search(&e, "码表", DEFAULT_LIMIT);
-        let t = titles(&e, &hits);
+        let real = idx();
+        let real_titles = titles(&real, &search(&real, "码表", DEFAULT_LIMIT));
+        assert!(
+            !real_titles.iter().any(|x| x == "主码表方案"),
+            "主码表条目已删，不该还能搜到：{real_titles:?}"
+        );
+        let e = vec![ghost_primary_codetable()];
+        let t = titles(&e, &search(&e, "码表", DEFAULT_LIMIT));
         assert!(t.iter().any(|x| x == "主码表方案"), "实际结果：{t:?}");
     }
 
-    /// 拼音首字母：`mbfa` 应命中主码表方案。
+    /// 拼音首字母：`mbfa` 应命中主码表方案（合成条目）。
     #[test]
     fn initials_hit_primary_codetable() {
-        let e = idx();
-        let hits = search(&e, "mbfa", DEFAULT_LIMIT);
-        let t = titles(&e, &hits);
+        let real = idx();
+        let real_titles = titles(&real, &search(&real, "mbfa", DEFAULT_LIMIT));
+        assert!(
+            !real_titles.iter().any(|x| x == "主码表方案"),
+            "主码表条目已删，不该还能按首字母搜到：{real_titles:?}"
+        );
+        let e = vec![ghost_primary_codetable()];
+        let t = titles(&e, &search(&e, "mbfa", DEFAULT_LIMIT));
         assert!(t.iter().any(|x| x == "主码表方案"), "实际结果：{t:?}");
     }
 

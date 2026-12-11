@@ -269,8 +269,9 @@ mod tests {
             !m.sections_of("schema").iter().any(|(s, _)| s == "临时英文"),
             "整节被隐藏后分区不应再返回"
         );
-        // 别的分区不受牵连。
-        assert!(m.sections_of("schema").iter().any(|(s, _)| s == "临时拼音"));
+        // 别的分区不受牵连。临时拼音在定制版里只剩原位编码注释、整卡不返回，
+        // 改用仍有可渲染行的「上屏行为」验证。
+        assert!(m.sections_of("schema").iter().any(|(s, _)| s == "上屏行为"));
     }
 
     #[test]
@@ -335,17 +336,23 @@ mod tests {
                 .into_iter()
                 .find(|(s, _)| s == sec)
                 .map(|(_, keys)| keys.iter().map(|k| format!("key:{k}")).collect())
-                .expect("前提：默认清单有该分区")
+                .unwrap_or_default()
         };
         let mut st = crate::state::AppState::empty();
 
-        st.manifest = settings_manifest(&hide_owned(&selectors_of("混输行为")), false);
-        assert!(scheme_config_section(&st, "混输", "混输行为").is_none());
-        assert!(scheme_config_section(&st, "码表", "上屏行为").is_some());
+        // 定制版只留下「上屏行为」一张有配置行的引擎卡：整卡项藏光后卡片消失。
+        let codetable = selectors_of("上屏行为");
+        assert!(!codetable.is_empty(), "前提：上屏行为仍有可渲染项");
+        st.manifest = settings_manifest(&hide_owned(&codetable), false);
+        assert!(scheme_config_section(&st, "码表", "上屏行为").is_none());
 
-        let pinyin = selectors_of("候选行为");
-        st.manifest = settings_manifest(&hide_owned(&pinyin), false);
+        // 全拼 / 混输的引擎参数已从清单物理删除，只剩原位编码注释，`sections_of`
+        // 按规则不返回空卡——无需额外定制隐藏，卡片本来就不出。
+        st.manifest = settings_manifest(&SettingsHide::default(), false);
+        assert!(selectors_of("候选行为").is_empty());
+        assert!(selectors_of("混输行为").is_empty());
         assert!(scheme_config_section(&st, "全拼", "候选行为").is_none());
+        assert!(scheme_config_section(&st, "混输", "混输行为").is_none());
         // 定制版从 UI 清单物理删除了模糊音总开关，模糊音卡恒不出。
         assert!(crate::manifest::fuzzy_section(&st).is_none());
         st.manifest = settings_manifest(&hide_owned(&["key:input.fuzzy.*".into()]), false);
@@ -656,7 +663,6 @@ mod tests {
                 crate::theme_gallery::SETTINGS_SECTION,
                 "theme_transfer",
             ),
-            ("schema", "schema", "双拼", "shuangpin_layout"),
             (
                 "advanced",
                 "advanced",
@@ -900,9 +906,7 @@ mod user_hide_tests {
             "用户那一份要留标记，页面据此挂运行期判据"
         );
         assert!(
-            m.sections_of("schema")
-                .iter()
-                .any(|(s, _)| s == "主方案设置"),
+            m.sections_of("schema").iter().any(|(s, _)| s == "上屏行为"),
             "别的分区不受牵连"
         );
         assert!(

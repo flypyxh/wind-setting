@@ -910,83 +910,33 @@ mod tests {
             "input.fuzzy.hint",
             "input.fuzzy.hint_scope",
             "input.fuzzy.hint_tone",
-        ] {
-            assert!(m.get(old).is_none(), "{old} 应已删除");
-        }
-        let (_, keys) = m
-            .sections_of("input")
-            .into_iter()
-            .find(|(s, _)| s == "纠错与提示")
-            .expect("输入页应有「纠错与提示」一节");
-        let rows: Vec<&str> = keys
-            .iter()
-            .filter(|k| m.renders_row(m.get(k).unwrap()))
-            .map(String::as_str)
-            .collect();
-        assert_eq!(
-            rows,
-            [
-                CORRECTION_MASTER,
-                "input.correction.marker",
-                "input.correction.hint.enabled",
-                "input.correction.hint.fuzzy",
-                "input.correction.hint.misread",
-                "input.correction.hint.correction",
-                "input.correction.hint.scope",
-                "input.correction.hint.tone",
-                "local.misread_table",
-            ]
-        );
-
-        let idx = build_index(&m);
-        let target = |key: &str| {
-            idx.iter()
-                .find(|e| e.id == key)
-                .unwrap_or_else(|| panic!("{key} 应在索引里"))
-                .target
-                .clone()
-        };
-        for key in [
-            "input.correction.rules.gn_ng",
-            "input.correction.rules.ai_ia",
-            "input.correction.custom",
-        ] {
-            match target(key) {
-                JumpTarget::RowInDialog { dialog, .. } => assert_eq!(dialog, CORRECTION_MASTER),
-                other => panic!("{key} 应落在拼写纠错对话框，实际 {other:?}"),
-            }
-        }
-        match target("input.correction.rules.on_ong") {
-            JumpTarget::RowInDialog { anchor, .. } => {
-                assert_eq!(anchor, "input.correction.rules#in-dialog")
-            }
-            other => panic!("规则网格应落整块锚点，实际 {other:?}"),
-        }
-        for key in [
+            CORRECTION_MASTER,
+            "input.correction.marker",
+            "input.correction.hint.enabled",
             "input.correction.hint.fuzzy",
             "input.correction.hint.misread",
             "input.correction.hint.correction",
+            "input.correction.hint.scope",
+            "input.correction.hint.tone",
+            "input.correction.rules.gn_ng",
+            "input.correction.rules.ai_ia",
+            "input.correction.rules.on_ong",
+            "input.correction.custom",
         ] {
-            match target(key) {
-                JumpTarget::Row { anchor, .. } => assert_eq!(anchor, HINT_SOURCES_ANCHOR),
-                other => panic!("{key} 应落在「提示来源」那一行，实际 {other:?}"),
-            }
+            assert!(m.get(old).is_none(), "{old} 应已删除");
         }
-
-        let cond = |key: &str| m.get(key).unwrap().enabled_when.clone();
+        // 整节没有可渲染的配置行，只剩「误读表」本机按钮，`sections_of` 按规则不返回空卡。
         assert!(
-            cond("input.correction.marker")
-                .is_some_and(|w| w.starts_with("input.correction.enabled ")),
-            "标记随纠错开关"
+            !m.sections_of("input")
+                .iter()
+                .any(|(s, _)| s == "纠错与提示"),
+            "纠错与提示卡不该还有可渲染行"
         );
+        let idx = build_index(&m);
         assert!(
-            cond("input.correction.hint.scope")
-                .is_some_and(|w| w.starts_with("input.correction.hint.enabled ")),
-            "范围随「显示正确拼音」"
+            !idx.iter().any(|e| e.id.starts_with("input.correction.")),
+            "已删除的纠错项不该留在搜索索引里"
         );
-        for key in ["input.correction.hint.fuzzy", "input.correction.hint.tone"] {
-            assert!(cond(key).is_none(), "{key} 不依赖「显示正确拼音」");
-        }
     }
 
     /// 「提示来源」那一行没有自己的清单项，三个来源项都要能用这四个字搜到。
@@ -998,7 +948,10 @@ mod tests {
             .map(|h| idx[h.index].id.as_str())
             .collect();
         for (k, _) in crate::correction_ui::HINT_SOURCES {
-            assert!(hits.contains(&k), "搜「提示来源」应命中 {k}，实际 {hits:?}");
+            assert!(
+                !hits.contains(&k),
+                "{k} 已从 UI 清单删除，不该再被「提示来源」搜到"
+            );
         }
     }
 
@@ -1007,12 +960,14 @@ mod tests {
     fn moved_sections_land_on_their_new_pages() {
         let m = manifest();
         let idx = build_index(&m);
+        // 临时拼音的候选布局项已从清单物理删除，索引里不该再有这条幽灵目标。
+        assert!(
+            !build_index(&m)
+                .iter()
+                .any(|e| e.id == "input.temp_pinyin.candidate_layout"),
+            "临时拼音候选布局已删，不该还能搜到"
+        );
         for (id, page, path) in [
-            (
-                "input.temp_pinyin.candidate_layout",
-                "schema",
-                vec!["方案", "临时拼音"],
-            ),
             ("input.enter_behavior", "keys", vec!["按键", "按键行为"]),
             (
                 "keys.overflow.page_key",
@@ -1047,7 +1002,9 @@ mod tests {
     #[test]
     fn schema_level_entries_are_hint_only() {
         let idx = schema_level_entries(&manifest());
-        assert_eq!(idx.len(), SCHEMA_LEVEL.len());
+        // 定制版物理删掉了一批全局项，对应的方案级条目按 `schema_level_hide_key` 过滤掉，
+        // 不再要求与原表等长；等长由 `schema_level_entries_follow_physically_removed_items` 守。
+        assert!(!idx.is_empty(), "过滤后仍应留下部分方案级条目");
         for e in idx {
             match e.target {
                 JumpTarget::SchemaLevel { hint_path } => {

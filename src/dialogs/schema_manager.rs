@@ -8666,13 +8666,15 @@ mod section_build_tests {
         state.stage_settings_edits();
         let edit = state.pending_edits.borrow()["double_pinyin"].clone();
         assert!(edit.cfg.is_none(), "不该为辅助码写 cfg");
-        // 没有辅助码行时 settings 里不该出现辅助码键。
-        let (sets, _) = edit.settings.clone().expect("走 setSettings");
-        assert!(
-            sets.iter()
-                .all(|(k, _)| !k.starts_with("schema.pinyin.aux_code.")),
-            "辅助码项已删，不该有编辑"
-        );
+        // 没有辅助码行时既可能完全没有 settings 编辑，也可能有别的键的编辑；
+        // 无论哪种，都不该出现辅助码键。
+        if let Some((sets, _)) = edit.settings.clone() {
+            assert!(
+                sets.iter()
+                    .all(|(k, _)| !k.starts_with("schema.pinyin.aux_code.")),
+                "辅助码项已删，不该有编辑"
+            );
+        }
         aux_reset_all(&state);
         assert_eq!(aux_custom_count(&state), 0);
         unsafe { std::env::remove_var("WIND_RPC_MOCK") };
@@ -8760,7 +8762,7 @@ mod section_build_tests {
             .unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("WIND_RPC_MOCK", "1") };
         let state = copy_test_state();
-        let key = "schema.codetable.frequency.enabled";
+        let key = "schema.codetable.top_code_commit";
         state.open_settings_at_id("wubi98");
         let default_on = state.settings_ct_source.borrow().as_ref().unwrap().default[key]
             .as_bool()

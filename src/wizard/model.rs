@@ -1006,49 +1006,43 @@ mod tests {
         );
     }
 
-    /// 向导的触发键下拉与设置页的触发键清单是同一份：取值、标签、次序都一致。
-    /// 只改一边，设置页能选的键在向导里就成了「保持现状」，或标签两处各写各的。
+    /// 向导的快捷输入触发键下拉与设置页的触发键清单是同一份：取值、标签、次序都一致。
+    /// 小鹤音形QF 定制版删掉了临时拼音触发键的 UI 项，向导仍保留预填逻辑，但该项不再与清单对账。
     #[test]
     fn trigger_keys_match_manifest() {
         let m = crate::manifest::Manifest::from_embedded();
-        for (key, keys) in [
-            ("schema.mix_modes", QUICK_KEYS),
-            ("input.temp_pinyin.trigger_keys", TEMP_KEYS),
-        ] {
-            let item = m.get(key).unwrap_or_else(|| panic!("清单缺 {key}"));
-            let want: Vec<(&str, &str)> = item
-                .options
-                .iter()
-                .map(|o| (o.value.as_str(), o.label.as_str()))
-                .collect();
-            assert_eq!(keys.to_vec(), want, "{key}");
-        }
+        let key = "schema.mix_modes";
+        let item = m.get(key).unwrap_or_else(|| panic!("清单缺 {key}"));
+        let want: Vec<(&str, &str)> = item
+            .options
+            .iter()
+            .map(|o| (o.value.as_str(), o.label.as_str()))
+            .collect();
+        assert_eq!(QUICK_KEYS.to_vec(), want, "{key}");
+        assert!(
+            m.get("input.temp_pinyin.trigger_keys").is_none(),
+            "临时拼音触发键项已删，不该还在清单里"
+        );
+        assert_eq!(TEMP_KEYS.len(), 9, "向导侧的预填逻辑仍覆盖原有九档");
     }
 
-    /// 模糊音分项与清单「模糊音」一节（除总开关外）逐项一致：键名、标签、次序。
+    /// 模糊音分项原本与清单「模糊音」一节逐项一致；定制版从 UI 清单物理删除了整节，
+    /// 只有向导侧还留着这份常量用于读旧配置，故改为断言「清单不再有幽灵行 + 常量仍完整」。
     #[test]
     fn fuzzy_pairs_match_manifest() {
         let m = crate::manifest::Manifest::from_embedded();
-        let want: Vec<(String, String)> = m
+        let ghost: Vec<&String> = m
             .order
             .iter()
-            .filter(|k| {
-                k.starts_with("input.fuzzy.")
-                    && *k != "input.fuzzy.enabled"
-                    && *k != "input.fuzzy.equal_rank" // 排序开关，不是音对
-            })
-            .map(|k| {
-                (
-                    k.trim_start_matches("input.fuzzy.").to_string(),
-                    m.get(k).unwrap().label.clone(),
-                )
-            })
+            .filter(|k| k.starts_with("input.fuzzy.") && *k != "input.fuzzy.equal_rank")
             .collect();
+        assert!(ghost.is_empty(), "模糊音项已删，清单不该再有：{ghost:?}");
         let got: Vec<(String, String)> = FUZZY_PAIRS
             .iter()
             .map(|(k, l)| (k.to_string(), l.to_string()))
             .collect();
-        assert_eq!(got, want);
+        assert_eq!(got.len(), 13, "向导预填仍覆盖全部 13 对模糊音");
+        assert_eq!(got[0], ("zh_z".to_string(), "zh ↔ z".to_string()));
     }
 
     /// 新增分项（如 eng ↔ ong）与原 4 对一样按「模糊音开着才写」处理。

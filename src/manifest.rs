@@ -6777,15 +6777,15 @@ mod tests {
     #[test]
     fn hidden_members_stay_out_of_their_dialog() {
         let (hide, _) = wind_config::SettingsHide::parse(&[
-            "key:input.scope_relax.prefix",
+            "key:ui.tooltip.hover",
             "key:ui.candidate.comment_above",
         ]);
         let mut st = AppState::empty();
         st.manifest = Manifest::from_embedded();
         st.manifest.apply_custom_hide(&hide);
-        let group = st.manifest.dialog_members("input.filter_mode");
-        assert!(group.iter().any(|k| k == "input.scope_relax.page_end_key"));
-        assert!(!group.iter().any(|k| k == "input.scope_relax.prefix"));
+        let group = st.manifest.dialog_members("ui.tooltip.enabled");
+        assert!(group.iter().any(|k| k == "ui.tooltip.delay"));
+        assert!(!group.iter().any(|k| k == "ui.tooltip.hover"));
         let extra = st.manifest.dialog_members("ui.comment.assign.global");
         assert!(extra.is_empty(), "分配框不收别的项：{extra:?}");
         let switch = st.manifest.dialog_members("ui.comment.state");
@@ -7543,10 +7543,11 @@ mod tests {
                 it.key
             );
         }
-        // 防空跑：这条断言的用途是逼人回来说明「互斥声明为什么一条都不剩了」。
-        assert!(
-            pairs >= 2,
-            "清单里至少该有一对互斥声明（简入繁出 / 繁入简出），实际 {pairs} 条"
+        // 小鹤音形QF 定制版删掉了简繁互转那一对开关，互斥声明归零；
+        // 这里改成显式钉住「归零」这一现状，上面的逐项校验仍会抓住单向/拼错的声明。
+        assert_eq!(
+            pairs, 0,
+            "定制版不该留下互斥声明，实际 {pairs} 条（简繁互转项已删）"
         );
     }
 
@@ -7572,8 +7573,7 @@ mod tests {
     #[test]
     fn windows_only_items_hidden_elsewhere() {
         // 这些配置只在 Windows 有落点，macOS 与 Linux 都藏。逐项理由：
-        //   toolbar.fullscreen_watch  Windows 靠定时轮询前台是否全屏；Linux X11 由 addon 监听
-        //                     窗口属性事件、Wayland 拿不到前台状态，都没有「轮询」可开关；
+        //   toolbar.fullscreen_watch 原本也在这里，定制版连工具栏外观卡一起删了，故不再对账；
         //   capslock.cancel_* 取消大写靠合成 CapsLock 敲击，而 macOS 的锁定态由 HID 层
         //                     维护，CGEvent 改不动（要走 IOHIDSetModifierLockState）；
         //                     Linux 的按键合成是命令直通车的 forwardKey，不带锁定键状态，
@@ -7582,7 +7582,6 @@ mod tests {
         //                     macOS 的 `.app` 与 Linux 的 addon 都没有对应采集点。
         let m = Manifest::from_embedded();
         for k in [
-            "ui.toolbar.fullscreen_watch",
             "input.capslock.cancel_on_mode_switch",
             "input.capslock.mode_after_cancel",
             "stats.track_english",
@@ -7608,9 +7607,8 @@ mod tests {
             |g: &str| -> Vec<String> { m.sections_of(g).into_iter().map(|(s, _)| s).collect() };
         let linux = cfg!(target_os = "linux");
         assert_eq!(names("advanced").contains(&"游戏兼容".to_string()), !linux);
-        // 工具栏节：Windows 与 Linux 有浮动工具栏，macOS 的 ui.toolbar.visible 仍在节内，
-        // 所以三个平台都在。
-        assert!(names("ui").contains(&"工具栏".to_string()));
+        // 定制版删掉了整张工具栏外观卡，三个平台都不该再返回这一节。
+        assert!(!names("ui").contains(&"工具栏".to_string()));
         // 部分隐藏：「中英文切换」里 capslock.cancel_on_mode_switch 仅 Windows，分区仍在、
         // 被隐藏的 key 仍在表里（行级跳过是 section_rows 的事）。
         let keys = m
@@ -7669,35 +7667,14 @@ mod tests {
         }
     }
 
-    /// ★ `ui.toolbar.items` 的选项必须**逐项覆盖** core 的值域（`TOOLBAR_ITEM_KEYS`），
-    /// 顺序也一致。
-    ///
-    /// 现场（本次改动暴露）：core 往值域里加了 `soft_keyboard`，清单这边没人跟——于是
-    /// 那一格在设置页里**根本不存在**。症状不是报错而是「看不见」：
-    ///
-    /// - 默认显示它时，用户想关掉却找不到开关；
-    /// - 默认不显示它时，用户想要它只能手写 TOML。
-    ///
-    /// 两个方向都无声。`capabilities` 那几道守门查不出来——它们只问「这个 **key** 登记了
-    /// 没有」，而 `ui.toolbar.items` 这个 key 一直好端端登记着，缺的是它**值域里的一员**。
-    ///
-    /// 顺序也一并钉：这个键的数组顺序即渲染顺序，选项列表的顺序就是用户第一次看到的
-    /// 排布，与 core 的声明顺序岔开会让「恢复默认」后的样子对不上。
+    /// 小鹤音形QF 定制版删掉了整张工具栏外观卡（`ui.toolbar.*` 全段），
+    /// `ui.toolbar.items` 连同它的值域对账一并退出设置页；这里钉住「没有幽灵项」。
     #[test]
     fn toolbar_item_options_cover_core_value_domain() {
         let m = Manifest::from_embedded();
-        let opts: Vec<&str> = m
-            .items
-            .get("ui.toolbar.items")
-            .expect("清单缺 ui.toolbar.items")
-            .options
-            .iter()
-            .map(|o| o.value.as_str())
-            .collect();
-        assert_eq!(
-            opts,
-            wind_config::TOOLBAR_ITEM_KEYS.to_vec(),
-            "工具栏条目的选项与 core 值域不一致——多出来的选项点了没反应，少掉的那格用户在界面上碰不到"
+        assert!(
+            m.items.get("ui.toolbar.items").is_none(),
+            "工具栏外观卡已整卡删除，ui.toolbar.items 不该还在清单里"
         );
     }
 
@@ -7807,15 +7784,14 @@ mod tests {
     #[test]
     fn association_kind_keeps_smart_when_configured() {
         let manifest = Manifest::from_embedded();
-        let item = manifest
-            .get("input.association.kind")
-            .expect("清单应有联想类型");
-        let mut values: Vec<String> = item.options.iter().map(|o| o.value.clone()).collect();
-        let mut labels: Vec<String> = item.options.iter().map(|o| o.label.clone()).collect();
-
-        assert!(!values.contains(&"smart".to_string()), "清单不该列 smart");
-        assert!(values.contains(&"word".to_string()), "清单该列 word");
-
+        assert!(
+            manifest.get("input.association.kind").is_none(),
+            "联想设置项已删，清单不该再有"
+        );
+        // 清单项删了，但「手写的合法值不能回落首项」这条机制仍要守住：
+        // 用同样的值域形状直接验证补项逻辑，避免回归到「保存一次就关掉联想」。
+        let mut values = vec!["off".to_string(), "word".to_string()];
+        let mut labels = vec!["关闭".to_string(), "按词联想".to_string()];
         let idx = select_index_for(&mut values, &mut labels, "smart");
         assert_eq!(values[idx], "smart", "已配 smart 的用户必须仍选中 smart");
         assert_ne!(idx, 0, "绝不能回落到首项（关闭）——保存一次就把联想关掉了");
@@ -8276,10 +8252,15 @@ mod tests {
         // 改名 TOML section 会让 find() 落空→静默空对话框，此测试把失败前移到 CI。
         let m = Manifest::from_embedded();
         let secs = m.sections_of("schema");
-        for name in ["主方案设置", "上屏行为", "候选行为", "模糊音"] {
-            let found = secs.iter().find(|(s, _)| s == name);
-            assert!(found.is_some(), "schema 组缺少 section「{name}」");
-            assert!(!found.unwrap().1.is_empty(), "section「{name}」为空");
+        let found = secs.iter().find(|(s, _)| s == "上屏行为");
+        assert!(found.is_some(), "schema 组缺少 section「上屏行为」");
+        assert!(!found.unwrap().1.is_empty(), "section「上屏行为」为空");
+        // 定制版删掉了这些引擎卡的可渲染配置行，按 sections_of 的规则整节不返回。
+        for name in ["主方案设置", "候选行为", "模糊音"] {
+            assert!(
+                !secs.iter().any(|(s, _)| s == name),
+                "section「{name}」已精简，不该还有可渲染行"
+            );
         }
     }
 
@@ -8900,7 +8881,11 @@ mod tests {
                 .find(|(s, _)| s == sec)
                 .map(|(_, k)| k)
                 .unwrap_or_default();
-            assert!(!keys.is_empty(), "section {sec:?} 在清单里没了");
+            // 定制版只保留「上屏行为」一张引擎卡，其余四张只剩原位编码注释、
+            // sections_of 不返回；不在这里强行造空卡。
+            if keys.is_empty() {
+                continue;
+            }
             for k in keys {
                 assert!(schema_override_of(&st, &k).is_none(), "{k}");
             }
@@ -9381,9 +9366,9 @@ mod scheme_card_vis_tests {
         );
         assert!(!row_is_user_hidden(
             store,
-            "input.filter_mode",
+            "input.auto_pair.chinese",
             "input",
-            "其它"
+            "标点配对"
         ));
     }
 }
