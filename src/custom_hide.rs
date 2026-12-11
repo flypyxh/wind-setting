@@ -121,6 +121,8 @@ const BUILTIN_SETTINGS_HIDE: &[&str] = &[
     "key:ui.candidate.auto_comment_dicts",
     "feature:integration",
     "feature:config_import",
+    "feature:sync",
+    "feature:extensions",
     "feature:compat",
     "feature:memory",
     "key:schema.keep_all_loaded",
