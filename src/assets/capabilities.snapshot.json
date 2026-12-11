@@ -30,16 +30,6 @@
       "type": "bool"
     },
     {
-      "default": "lock",
-      "key": "schema.dict_cache_policy",
-      "type": "enum",
-      "values": [
-        "lock",
-        "preload",
-        "off"
-      ]
-    },
-    {
       "default": true,
       "key": "schema.codetable.top_code_commit",
       "type": "bool"
@@ -220,26 +210,6 @@
       "type": "int"
     },
     {
-      "default": "top",
-      "key": "schema.codetable.frequency.strategy",
-      "type": "enum",
-      "values": [
-        "top",
-        "step",
-        "position"
-      ]
-    },
-    {
-      "default": "all",
-      "key": "schema.codetable.frequency.promote_prefix",
-      "type": "enum",
-      "values": [
-        "none",
-        "single",
-        "all"
-      ]
-    },
-    {
       "default": 0.0,
       "key": "schema.codetable.frequency.half_life",
       "type": "float"
@@ -255,38 +225,9 @@
       "type": "bool"
     },
     {
-      "default": "position",
-      "key": "schema.english.frequency.strategy",
-      "type": "enum",
-      "values": [
-        "top",
-        "step",
-        "position"
-      ]
-    },
-    {
-      "default": "all",
-      "key": "schema.english.frequency.promote_prefix",
-      "type": "enum",
-      "values": [
-        "none",
-        "single",
-        "all"
-      ]
-    },
-    {
       "default": 0.0,
       "key": "schema.english.frequency.half_life",
       "type": "float"
-    },
-    {
-      "default": "candidate",
-      "key": "schema.english.frequency.code_scope",
-      "type": "enum",
-      "values": [
-        "candidate",
-        "input"
-      ]
     },
     {
       "default": false,
@@ -542,16 +483,6 @@
       "default": 0.0,
       "key": "schema.pinyin.frequency.recency_peak",
       "type": "float"
-    },
-    {
-      "default": "single",
-      "key": "schema.pinyin.frequency.promote_prefix",
-      "type": "enum",
-      "values": [
-        "none",
-        "single",
-        "all"
-      ]
     },
     {
       "default": true,
@@ -901,41 +832,12 @@
       "type": "bool"
     },
     {
-      "default": "first",
-      "key": "input.correction.hint.scope",
-      "type": "enum",
-      "values": [
-        "first",
-        "all"
-      ]
-    },
-    {
       "default": "commit",
       "key": "input.enter_behavior",
       "type": "enum",
       "values": [
         "commit",
         "clear"
-      ]
-    },
-    {
-      "default": "commit",
-      "key": "input.space_on_empty_behavior",
-      "type": "enum",
-      "values": [
-        "commit",
-        "clear",
-        "commit_space"
-      ]
-    },
-    {
-      "default": "clear",
-      "key": "input.punct_on_empty_behavior",
-      "type": "enum",
-      "values": [
-        "commit",
-        "clear",
-        "clear_no_input"
       ]
     },
     {
@@ -1051,15 +953,6 @@
       "type": "str"
     },
     {
-      "default": "delete_replace",
-      "key": "input.symbol.smart_method",
-      "type": "enum",
-      "values": [
-        "delete_replace",
-        "hold_composition"
-      ]
-    },
-    {
       "default": false,
       "key": "input.symbol.english_punct_mode",
       "type": "bool"
@@ -1133,24 +1026,6 @@
       "type": "bool"
     },
     {
-      "default": "temp_english",
-      "key": "input.temp_english.shift_behavior",
-      "type": "enum",
-      "values": [
-        "temp_english",
-        "direct_commit"
-      ]
-    },
-    {
-      "default": "buffer",
-      "key": "input.temp_english.shift_when_composing",
-      "type": "enum",
-      "values": [
-        "buffer",
-        "commit_enter"
-      ]
-    },
-    {
       "default": [],
       "key": "input.temp_english.trigger_keys",
       "type": "strlist"
@@ -1169,16 +1044,6 @@
       "default": false,
       "key": "input.temp_english.space_as_input",
       "type": "bool"
-    },
-    {
-      "default": "always",
-      "key": "input.temp_english.raw_candidate",
-      "type": "enum",
-      "values": [
-        "always",
-        "in_dict",
-        "off"
-      ]
     },
     {
       "default": false,
@@ -1221,29 +1086,9 @@
       "type": "bool"
     },
     {
-      "default": "follow",
-      "key": "input.temp_english.candidate_layout",
-      "type": "enum",
-      "values": [
-        "follow",
-        "vertical",
-        "horizontal"
-      ]
-    },
-    {
       "default": false,
       "key": "input.capslock.cancel_on_mode_switch",
       "type": "bool"
-    },
-    {
-      "default": "chinese",
-      "key": "input.capslock.mode_after_cancel",
-      "type": "enum",
-      "values": [
-        "chinese",
-        "english",
-        "toggle"
-      ]
     },
     {
       "default": false,
@@ -1266,16 +1111,6 @@
       "default": "",
       "key": "input.temp_pinyin.hotkey",
       "type": "str"
-    },
-    {
-      "default": "follow",
-      "key": "input.temp_pinyin.candidate_layout",
-      "type": "enum",
-      "values": [
-        "follow",
-        "vertical",
-        "horizontal"
-      ]
     },
     {
       "default": false,
@@ -1476,16 +1311,6 @@
       ]
     },
     {
-      "default": "vertical",
-      "key": "input.add_word.candidate_layout",
-      "type": "enum",
-      "values": [
-        "follow",
-        "vertical",
-        "horizontal"
-      ]
-    },
-    {
       "default": false,
       "key": "input.s2t.enabled",
       "type": "bool"
@@ -1529,15 +1354,6 @@
       "default": 2,
       "key": "input.phrase.min_prefix",
       "type": "int"
-    },
-    {
-      "default": "direct_commit",
-      "key": "input.top_commit_mode",
-      "type": "enum",
-      "values": [
-        "pre_confirm",
-        "direct_commit"
-      ]
     },
     {
       "default": true,
@@ -1837,16 +1653,6 @@
       ]
     },
     {
-      "default": "app_inline",
-      "key": "ui.candidate.preedit_display",
-      "type": "enum",
-      "values": [
-        "app_inline",
-        "candidate_top",
-        "candidate_inline"
-      ]
-    },
-    {
       "default": "'",
       "key": "ui.candidate.syllable_separator",
       "type": "str"
@@ -1855,16 +1661,6 @@
       "default": false,
       "key": "ui.candidate.hide_window",
       "type": "bool"
-    },
-    {
-      "default": "fast",
-      "key": "ui.candidate.first_show_mode",
-      "type": "enum",
-      "values": [
-        "fast",
-        "wait",
-        "instant"
-      ]
     },
     {
       "default": 0.8,
@@ -1885,29 +1681,6 @@
       "default": 0,
       "key": "ui.candidate.font_size",
       "type": "float"
-    },
-    {
-      "byLayout": true,
-      "default": "",
-      "key": "ui.candidate.pager_bar_display",
-      "type": "enum",
-      "values": [
-        "",
-        "hide",
-        "auto",
-        "always"
-      ]
-    },
-    {
-      "byLayout": true,
-      "default": "",
-      "key": "ui.candidate.page_number_display",
-      "type": "enum",
-      "values": [
-        "",
-        "show",
-        "hide"
-      ]
     },
     {
       "default": 16,
@@ -1953,16 +1726,6 @@
       "default": 6,
       "key": "ui.candidate.grid_cell_max_chars",
       "type": "int"
-    },
-    {
-      "default": "rows",
-      "key": "ui.candidate.grid_index_fill",
-      "type": "enum",
-      "values": [
-        "rows",
-        "cells",
-        "off"
-      ]
     },
     {
       "default": true,
@@ -2124,15 +1887,6 @@
       "default": false,
       "key": "ui.candidate.double_click_screenshot",
       "type": "bool"
-    },
-    {
-      "default": "follow_caret",
-      "key": "ui.candidate.position_mode",
-      "type": "enum",
-      "values": [
-        "follow_caret",
-        "fixed"
-      ]
     },
     {
       "default": 0,
@@ -2357,38 +2111,6 @@
       ]
     },
     {
-      "default": "follow_caret",
-      "key": "ui.status.position_mode",
-      "type": "enum",
-      "values": [
-        "follow_caret",
-        "fixed",
-        "screen_center",
-        "screen_top_left",
-        "screen_top_right",
-        "screen_bottom_left",
-        "screen_bottom_right",
-        "window_center",
-        "window_bottom_left"
-      ]
-    },
-    {
-      "default": "last",
-      "key": "ui.status.fallback_position",
-      "type": "enum",
-      "values": [
-        "last",
-        "hide",
-        "screen_center",
-        "screen_top_left",
-        "screen_top_right",
-        "screen_bottom_left",
-        "screen_bottom_right",
-        "window_center",
-        "window_bottom_left"
-      ]
-    },
-    {
       "default": "below",
       "key": "ui.status.caret_side",
       "type": "enum",
@@ -2589,19 +2311,6 @@
       "default": [],
       "key": "extensions.list",
       "type": "structlist"
-    },
-    {
-      "default": "info",
-      "key": "debug.log_level",
-      "type": "enum",
-      "values": [
-        "off",
-        "error",
-        "warn",
-        "info",
-        "debug",
-        "trace"
-      ]
     },
     {
       "default": 10,
