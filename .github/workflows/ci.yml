@@ -1,0 +1,55 @@
+name: CI
+
+# push/PR 门禁：fmt + 单元测试 + clippy。
+#
+# ⚠️ 本仓库的 Cargo.toml 用 `../WindInput` 相对路径依赖核心 crate，单独 clone 编不过。
+# 本地靠 wind-setting-patch/WindInput 软链撑着；CI 里用两次 checkout 把两个仓库
+# 放到相邻目录（wind-setting/ 与 WindInput/），满足同样的相对路径。
+#
+# 纯逻辑测试（搜索索引 / manifest / custom_hide 等）跑在 ubuntu host 上即可，
+# 不需要 Windows runner。Windows 目标的资源嵌入与链接由 WindInput 主仓发布链覆盖。
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checkout 设置程序
+        uses: actions/checkout@v4
+        with:
+          path: wind-setting
+
+      - name: checkout 核心库（满足 ../WindInput 相对依赖）
+        uses: actions/checkout@v4
+        with:
+          repository: flypyxh/WindInput
+          path: WindInput
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: wind-setting
+
+      - name: fmt 检查
+        working-directory: wind-setting
+        run: cargo fmt --all -- --check
+
+      - name: 单元测试
+        working-directory: wind-setting
+        run: cargo test
+
+      - name: clippy
+        working-directory: wind-setting
+        run: cargo clippy --all-targets -- -D warnings
