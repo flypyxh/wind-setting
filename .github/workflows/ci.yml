@@ -50,7 +50,13 @@ jobs:
 
       - name: 单元测试
         working-directory: wind-setting
-        run: cargo test
+        run: |
+          if ! cargo test > test.log 2>&1; then
+            # 失败的测试名/断言正文写进 annotation，便于从公开 API 读到（日志下载需 admin）。
+            grep -E '^test .* FAILED|^---- .* stdout ----|^thread .* panicked|^assertion|^test result:' test.log \
+              | head -60 | while IFS= read -r line; do echo "::error::TEST| $line"; done
+            exit 1
+          fi
 
       - name: clippy
         working-directory: wind-setting
