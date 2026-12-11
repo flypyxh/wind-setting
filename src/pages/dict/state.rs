@@ -6267,11 +6267,13 @@ mod tests {
                 "{:?}: 换页须重建表格（滚动回顶）",
                 st.current_category()
             );
-            // reload 会按服务返回的 total 重新钳页（mock 的条数未必是 PAGE_SIZE*3），
-            // 所以第二次要用**钳过之后的实际页码**，不能仍钉 2。
-            let same_page = st.current_page();
+            // reload 会按服务返回的 total 重新钳页（mock 的条数未必是 PAGE_SIZE*3）。
+            // 先把 offset 归一到当前总页数之内的末页，再对同一页调用一次，才能真正
+            // 命中「页没变」分支；否则钳位本身就会触发一次重建。
+            let page = st.total_pages();
+            *st.offset.borrow_mut() = (page - 1) * PAGE_SIZE;
             let before = st.table_epoch.get()[0];
-            st.goto_page(same_page);
+            st.goto_page(page);
             assert_eq!(st.table_epoch.get()[0], before, "页没变不重建");
         }
     }

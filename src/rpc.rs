@@ -614,7 +614,16 @@ mod tests {
             match m.get(key) {
                 None => problems.push(format!("mockdata 缺键: {key}")),
                 Some(got) if got != want && !CURATED_MOCK_VALUES.contains(&key.as_str()) => {
-                    problems.push(format!("{key}: mock={got} core={want}"));
+                    // f32 预置在不同的序列化路径上会落在不同末位（0.9800000190734863 /
+                    // 0.9800000190734864），这不是配置漂移。只对叶子数值放宽 1e-6，
+                    // 键缺失、类型变化、字符串/布尔漂移照旧报错。
+                    let same_number = got
+                        .as_f64()
+                        .zip(want.as_f64())
+                        .is_some_and(|(a, b)| (a - b).abs() < 1e-6);
+                    if !same_number {
+                        problems.push(format!("{key}: mock={got} core={want}"));
+                    }
                 }
                 _ => {}
             }

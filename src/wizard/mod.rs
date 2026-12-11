@@ -297,9 +297,11 @@ mod tests {
         with_mock(|| {
             let app = mock_app();
             // 判脏写法同 state.rs 的关窗守卫测试：挂一个写出不同值的 writer。
+            // `input.filter_mode` 已从清单与 core 预置中删除，写它不再算 diff；
+            // 用一个当前配置里确实有值的主题键来造差异。
             app.borrow().fields.writers.borrow_mut().push(Box::new(
                 |cfg: &mut crate::config::Config| {
-                    cfg.set_path("input.filter_mode", serde_json::json!("gb18030"));
+                    cfg.set_path("ui.theme.name", serde_json::json!("jade"));
                 },
             ));
             open_wizard(&app);
@@ -310,19 +312,21 @@ mod tests {
     /// 让设置页判脏、且「重新加载」能把它洗干净：writer 写信号值，loader 按配置回灌信号。
     /// （只挂 writer 的写法 reload 洗不掉——writer 每次照旧写出不同值。）
     fn make_dirty(app: &Rc<RefCell<AppState>>) {
-        let v = windui::signal::signal("gb18030".to_string());
+        // 用主题造差异：`input.filter_mode` 已物理删除，写它不会进 diff；
+        // 主题键有真实基线，且重新加载能把信号洗回基线值。
+        let v = windui::signal::signal("jade".to_string());
         let st = app.borrow();
         st.fields
             .writers
             .borrow_mut()
             .push(Box::new(move |cfg: &mut crate::config::Config| {
-                cfg.set_path("input.filter_mode", serde_json::json!(v.get()));
+                cfg.set_path("ui.theme.name", serde_json::json!(v.get()));
             }));
         st.fields.loaders.borrow_mut().insert(
-            "test.filter_mode".into(),
+            "test.theme_name".into(),
             Box::new(move |cfg: &crate::config::Config| {
                 let cur = cfg
-                    .get_path("input.filter_mode")
+                    .get_path("ui.theme.name")
                     .and_then(|x| x.as_str().map(str::to_string))
                     .unwrap_or_default();
                 v.set(cur);
@@ -398,16 +402,22 @@ mod tests {
         );
     }
 
-    /// 启动时 core 没起来、后来点「重试」连上的用户，也要看到首启向导。
+    /// 小鹤音形QF 定制版内置 `feature:wizard` 隐藏，重连成功后也不自动弹首启向导。
     #[test]
     fn reconnect_auto_opens_wizard() {
         with_mock(|| {
             let app = mock_app();
             app.borrow_mut().setting_config.ui.wizard_dismissed = false;
             assert!(app.borrow().wizard.borrow().is_none());
+            assert!(
+                crate::custom_hide::wizard_hidden(crate::custom_hide::installed()),
+                "前提：定制版隐藏向导"
+            );
             crate::main_reconnect(&app);
-            assert!(app.borrow().wizard_visible.get());
-            assert_eq!(app.borrow().wizard_phase.get(), WizardPhase::Welcome);
+            assert!(
+                !app.borrow().wizard_visible.get(),
+                "定制版隐藏向导后不该自动弹出"
+            );
         });
     }
 

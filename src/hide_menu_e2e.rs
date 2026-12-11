@@ -198,10 +198,10 @@ fn bare_right_click_does_not_open_the_hide_menu() {
 fn rule_added_after_the_tree_is_built_takes_effect_immediately() {
     use windui::anim;
 
-    let mut f = fixture(enabled_store());
-    // 「字符与标点」整节已被定制版内置 hide 折掉，藏它不会再改变页面高度；
-    // 换用仍可见、且有整卡可收起的「标点配对」。
-    let (group, section) = ("input", "标点配对");
+    // 输入页的「字符与标点」「标点配对」都被定制版内置 hide 折掉，藏它们不会改变页面
+    // 高度。方案页的「上屏行为」仍有可渲染行，用它验「建树后加规则、一帧内生效」。
+    let mut f = fixture_on(enabled_store(), "schema");
+    let (group, section) = ("schema", "上屏行为");
     let store = f._app.borrow().user_hide_store.clone();
     assert!(!store.hides_section(group, section), "前提：尚未隐藏");
 
