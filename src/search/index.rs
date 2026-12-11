@@ -568,7 +568,7 @@ const SCHEMA_LEVEL: &[SchemaLevelItem] = &[
     SchemaLevelItem { title: "本方案启用辅助码", tab: "辅助码", section: "辅助码", keywords: "辅码 方案默认" },
     SchemaLevelItem { title: "本方案直接辅助码", tab: "辅助码", section: "辅助码", keywords: "辅码 连续 双拼 引导键 方案默认" },
     SchemaLevelItem { title: "辅助码来源", tab: "辅助码", section: "辅助码", keywords: "辅码 码表 笔画 五笔 小鹤 自然码 跟随方案" },
-    SchemaLevelItem { title: "输入行为", tab: "方案设置", section: "输入行为", keywords: "方案设置 码表 拼音 混输 英文 上屏 调频 恢复默认" },
+    SchemaLevelItem { title: "输入行为", tab: "方案设置", section: "输入行为", keywords: "方案设置 码表 上屏 调频 恢复默认" },
     SchemaLevelItem { title: "启用整句输入", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 组句 连续输入 切分 实验性 sentence_input" },
     SchemaLevelItem { title: "整句显示条数", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 条数 备选 N-best sentence_count" },
     SchemaLevelItem { title: "整句备选条数", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 条数 轮换 sentence_max_count" },
@@ -590,6 +590,10 @@ const SCHEMA_LEVEL: &[SchemaLevelItem] = &[
 /// 不出（见 `schema_manager::behavior_rows_hidden` / `aux_rows_hidden`），搜索里也不该再列。
 /// 没有全局对应项的条目返回 `None`，恒列。
 ///
+/// 对应的全局项还可能被**物理删除**（定制版直接把 manifest 项删掉，见本 fork 的精简提交），
+/// 此时 `manifest.get(key)` 为 `None`。调用方必须把「查不到」也当作「这一行不存在」，否则
+/// 这些幽灵行会重新出现在搜索里，点进去却没有落点。
+///
 /// ⚠️ 与那两个函数是**同一份对应关系**，改一处要改另一处。
 pub fn schema_level_hide_key(title: &str) -> Option<&'static str> {
     match title {
@@ -597,6 +601,8 @@ pub fn schema_level_hide_key(title: &str) -> Option<&'static str> {
         "候选排列" => Some("ui.candidate.layout"),
         "候选文字字体" => Some("ui.font.family"),
         "自定义标点" => Some("input.punct.custom_mappings"),
+        // 双拼布局随拼音方案一起被精简掉（该全局项已从清单删除）。
+        "双拼布局" => Some("schema.pinyin.shuangpin.allow_full_pinyin"),
         // 来源下拉跟着总开关走（`AuxRowsHidden` 的说明）。
         "辅助码" | "辅助码来源" | "本方案启用辅助码" => {
             Some("schema.pinyin.aux_code.enabled")
@@ -609,11 +615,12 @@ pub fn schema_level_hide_key(title: &str) -> Option<&'static str> {
 fn schema_level_entries(manifest: &Manifest) -> Vec<SearchEntry> {
     SCHEMA_LEVEL
         .iter()
-        // 定制版藏掉的全局项：对应的方案级条目不进索引。
+        // 定制版藏掉、或已从清单物理删除的全局项：对应的方案级条目不进索引。
+        // 用 `is_some_and` 而不是 `is_none_or`：全局项找不到（被精简掉）时同样不列，
+        // 否则「辅助码」这类已移除的功能仍能被搜到、却没有落点。
         .filter(|it| {
             schema_level_hide_key(it.title)
-                .and_then(|k| manifest.get(k))
-                .is_none_or(|i| !i.hidden)
+                .is_none_or(|k| manifest.get(k).is_some_and(|i| !i.hidden))
         })
         .map(|it| SearchEntry {
             id: format!("schema-level:{}:{}", it.section, it.title),
@@ -1148,6 +1155,22 @@ mod tests {
             .map(|e| e.title)
             .collect();
         assert!(all.contains(&"候选文字字体".to_string()));
+    }
+
+    /// 全局项被**物理删除**（定制版直接从清单移除，而非折叠隐藏）时，方案级条目也不进搜索。
+    /// 藏与删都意味着界面上没有这一行，索引留着就是点不到落点的幽灵项。
+    #[test]
+    fn schema_level_entries_follow_physically_removed_items() {
+        let titles: Vec<String> = schema_level_entries(&manifest())
+            .into_iter()
+            .map(|e| e.title)
+            .collect();
+        assert!(!titles.contains(&"辅助码".to_string()));
+        assert!(!titles.contains(&"本方案启用辅助码".to_string()));
+        assert!(!titles.contains(&"本方案直接辅助码".to_string()));
+        assert!(!titles.contains(&"辅助码来源".to_string()));
+        assert!(!titles.contains(&"双拼布局".to_string()));
+        assert!(titles.contains(&"标点".to_string()), "别的条目不受牵连");
     }
 
     /// 转储标题语料，供 `scripts/gen-pinyin-initials.ps1` 生成拼音表。
