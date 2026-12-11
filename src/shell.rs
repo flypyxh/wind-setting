@@ -125,8 +125,18 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         subnavs.push(t.subnav);
         empty.push(t.empty);
     }
-    let nav = build_nav(&names, &empty, tab_sig, app);
-    let empty_redirect = redirect_off_empty_tabs(empty, tab_sig);
+    // 小鹤定制：同步页整块撤掉。「显示定制版隐藏的设置」打开时清单不再折它，
+    // 这里按内嵌清单再判一次，侧栏不给入口，深链也按空页处理（回首页）。
+    let mut nav_empty = empty;
+    if crate::custom_hide::permanently_hidden("sync") {
+        for (name, hidden) in names.iter().zip(nav_empty.iter_mut()) {
+            if name.as_str() == "同步" {
+                *hidden = true;
+            }
+        }
+    }
+    let nav = build_nav(&names, &nav_empty, tab_sig, app);
+    let empty_redirect = redirect_off_empty_tabs(nav_empty, tab_sig);
     let (search_state, jump_sig) = {
         let st = app.borrow();
         // 用户精简清单不折索引（见 `crate::user_hide`），改由这一层按当前开关过滤。

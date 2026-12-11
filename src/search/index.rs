@@ -511,6 +511,8 @@ fn handwritten_entries(manifest: &Manifest) -> Vec<SearchEntry> {
         .iter()
         // 被定制版 `feature:` 藏掉的卡片：页面上没有落点，搜到了点过去什么都没有。
         .filter(|h| h.feature.is_empty() || !manifest.feature_hidden(h.feature))
+        // 整块撤掉的功能（同步页 / 扩展程序）：逃生口打开时也不能搜回来。
+        .filter(|h| !crate::custom_hide::permanently_hidden(h.feature))
         .filter(|h| {
             h.feature != crate::pages::extensions::FEATURE || crate::pages::extensions::SUPPORTED
         })
@@ -1175,19 +1177,14 @@ mod tests {
         assert!(chars.iter().all(|c| is_cjk(*c)));
     }
 
-    /// 同步是独立页：条目落在 sync 页、锚点即 `pages::sync::ANCHOR`，面包屑写「同步」。
+    /// 同步页从界面整块撤掉：搜索也不该再给出落点（逃生口打开时同样不放回）。
     #[test]
-    fn sync_entry_points_to_sync_page() {
-        let idx = build_index(&manifest());
-        let e = idx.iter().find(|e| e.id == "sync").expect("应有同步条目");
+    fn sync_entry_is_gone_when_permanently_hidden() {
+        let has_sync = build_index(&manifest()).iter().any(|e| e.id == "sync");
         assert_eq!(
-            e.target,
-            JumpTarget::Card {
-                tab: crate::cli::page_to_index("sync").unwrap(),
-                anchor: crate::pages::sync::ANCHOR.into(),
-            }
+            has_sync,
+            !crate::custom_hide::permanently_hidden("sync"),
+            "同步搜索条目的有无必须与永久隐藏判据一致"
         );
-        assert_eq!(crate::pages::sync::ANCHOR, "sync");
-        assert_eq!(e.path[0], "同步");
     }
 }

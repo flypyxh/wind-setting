@@ -219,6 +219,16 @@ pub fn update_check_hidden(hide: &SettingsHide) -> bool {
     hide.hides_feature("update_check")
 }
 
+/// 小鹤音形定制：整块从界面撤掉的功能——同步页与高级页的「扩展程序」卡。
+///
+/// 同 [`wizard_hidden`]：**只看随包内嵌清单，不看逃生口**。打开「显示定制版隐藏的设置」
+/// 可以找回普通隐藏项，但这两个入口不该再放出来。侧栏、高级页卡片与搜索索引共用这一判据，
+/// 免得三处各自决定是否放出。
+pub fn permanently_hidden(feature: &str) -> bool {
+    const PERMANENT: &[&str] = &["sync", "extensions"];
+    PERMANENT.contains(&feature) && installed().hides_feature(feature)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -539,6 +549,9 @@ mod tests {
                 .collect()
         };
         let full = ids(&[]);
+        // 小鹤定制：同步页与扩展程序卡是整块撤掉的，基线索引里就不该有它们。
+        assert!(!full.contains("sync"));
+        assert!(!full.contains("advanced:extensions"));
         let cases: &[(&str, &[&str])] = &[
             ("theme_transfer", &["ui:theme-import", "ui:theme-export"]),
             ("theme_editor", &["ui:theme-editor"]),
@@ -565,7 +578,6 @@ mod tests {
             ),
             ("memory", &["advanced:memory", "advanced:diagnostics"]),
             ("softkeyboard", &["input:softkeyboard"]),
-            ("sync", &["sync"]),
             ("update_check", &["about:update"]),
         ];
         for (feature, gone) in cases {
@@ -804,7 +816,8 @@ mod tests {
             let st = app.borrow();
             crate::pages::all_tabs(&app, &st)
                 .into_iter()
-                .filter(|t| t.empty)
+                // 同步页在本定制版里恒为空（永久撤掉），这里只考察其它页的藏空判定。
+                .filter(|t| t.empty && t.name != "同步")
                 .map(|t| t.name)
                 .collect()
         };
@@ -843,8 +856,8 @@ mod tests {
             )),
             ["输入"]
         );
-        // 同步页整页由 `feature:sync` 控制：藏了就空页（侧栏无入口），没藏时不空。
-        assert_eq!(empty_tabs(&["feature:sync".to_string()]), ["同步"]);
+        // 同步页由 `feature:sync` 控制，本定制版恒为空；上面已把它从结果里滤掉。
+        assert!(empty_tabs(&["feature:sync".to_string()]).is_empty());
     }
 }
 

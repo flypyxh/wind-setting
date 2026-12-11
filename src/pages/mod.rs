@@ -305,7 +305,11 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
             Element::col().width_match().child(card).child(loader),
         );
     }
-    if extensions::SUPPORTED && shown(extensions::FEATURE) {
+    // 小鹤定制：`feature:extensions` 是随包撤掉的功能，逃生口也不把这张卡放回来。
+    if extensions::SUPPORTED
+        && shown(extensions::FEATURE)
+        && !crate::custom_hide::permanently_hidden(extensions::FEATURE)
+    {
         secs.push(nav.wrap(
             extensions::SECTION,
             0,
@@ -337,8 +341,11 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
 /// 同步页：未配置与已配置两套卡片按状态切换，二级导航跟着只列可见的；未配置时只剩向导一项也照列。
 ///
 /// 定制版 `feature:sync` 藏掉时整页不建（不触发同步状态加载），页被标成空页，侧栏无入口。
+/// 小鹤定制里它是永久撤掉的，逃生口打开时也不建。
 fn sync_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) -> Element {
-    let cards = if state.manifest.feature_hidden("sync") {
+    let cards = if crate::custom_hide::permanently_hidden("sync")
+        || state.manifest.feature_hidden("sync")
+    {
         Vec::new()
     } else {
         sync::build_page(app, state)
