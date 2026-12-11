@@ -2,20 +2,19 @@
   "appVersion": "0.136.0",
   "configKeys": [
     {
-      "default": "wubi86",
+      "default": "flypy",
       "key": "schema.active",
       "type": "str"
     },
     {
       "default": [
-        "wubi86",
-        "wubi86_pinyin"
+        "flypy"
       ],
       "key": "schema.available",
       "type": "strlist"
     },
     {
-      "default": "",
+      "default": "flypy",
       "key": "schema.primary_codetable",
       "type": "str"
     },
@@ -25,7 +24,7 @@
       "type": "str"
     },
     {
-      "default": false,
+      "default": true,
       "key": "schema.keep_all_loaded",
       "type": "bool"
     },
@@ -40,7 +39,7 @@
       ]
     },
     {
-      "default": true,
+      "default": false,
       "key": "schema.codetable.top_code_commit",
       "type": "bool"
     },
@@ -65,7 +64,7 @@
       "type": "int"
     },
     {
-      "default": true,
+      "default": false,
       "key": "schema.codetable.punct_commit",
       "type": "bool"
     },
@@ -80,7 +79,7 @@
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "schema.codetable.single_code_complete",
       "type": "bool"
     },
@@ -95,7 +94,7 @@
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "schema.codetable.z_key_repeat",
       "type": "bool"
     },
@@ -105,7 +104,7 @@
       "type": "bool"
     },
     {
-      "default": 3,
+      "default": 0,
       "key": "schema.codetable.english_merge.min_length",
       "type": "int"
     },
@@ -220,7 +219,7 @@
       "type": "int"
     },
     {
-      "default": "top",
+      "default": "step",
       "key": "schema.codetable.frequency.strategy",
       "type": "enum",
       "values": [
@@ -349,7 +348,7 @@
       "type": "int"
     },
     {
-      "default": 3,
+      "default": 0,
       "key": "schema.codetable.auto_phrase.promote_count",
       "type": "int"
     },
@@ -419,7 +418,7 @@
       "type": "bool"
     },
     {
-      "default": 3,
+      "default": 0,
       "key": "schema.pinyin.english_merge.min_length",
       "type": "int"
     },
@@ -519,7 +518,7 @@
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "schema.pinyin.frequency.enabled",
       "type": "bool"
     },
@@ -544,7 +543,7 @@
       "type": "float"
     },
     {
-      "default": "single",
+      "default": "",
       "key": "schema.pinyin.frequency.promote_prefix",
       "type": "enum",
       "values": [
@@ -554,7 +553,7 @@
       ]
     },
     {
-      "default": true,
+      "default": false,
       "key": "schema.pinyin.auto_learn.enabled",
       "type": "bool"
     },
@@ -589,17 +588,17 @@
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "schema.pinyin.grammar.enabled",
       "type": "bool"
     },
     {
-      "default": 0.5,
+      "default": 0.0,
       "key": "schema.pinyin.grammar.weight",
       "type": "float"
     },
     {
-      "default": "wanxiang-mini.gram",
+      "default": "",
       "key": "schema.pinyin.grammar.model",
       "type": "str"
     },
@@ -664,12 +663,12 @@
       "type": "bool"
     },
     {
-      "default": 2,
+      "default": 0,
       "key": "schema.mix.min_pinyin_length",
       "type": "int"
     },
     {
-      "default": 3,
+      "default": 0,
       "key": "schema.mix.min_english_length",
       "type": "int"
     },
@@ -719,36 +718,32 @@
       "type": "bool"
     },
     {
-      "default": 6,
+      "default": 2,
       "key": "schema.quick_input.decimal_places",
       "type": "int"
     },
     {
-      "default": 1000,
+      "default": 10,
       "key": "schema.quick_input.history_max",
       "type": "int"
     },
     {
       "default": [
         {
-          "candidate_layout": "vertical",
-          "free_input": "auto",
-          "free_input_takes_select_keys": true,
+          "candidate_layout": "follow",
+          "free_input": "off",
+          "free_input_takes_select_keys": false,
           "id": "quick_mix",
           "members": [
             "quick_input.calc",
             "quick_input.number",
             "quick_input.date",
-            "quick_input.repeat",
-            "$primary_pinyin",
-            "english"
+            "upz"
           ],
-          "name": "快捷",
-          "numeric_letter_select": true,
-          "short_name": "快",
-          "trigger_keys": [
-            "semicolon"
-          ]
+          "name": "便捷",
+          "numeric_letter_select": false,
+          "short_name": "'",
+          "trigger_keys": []
         }
       ],
       "key": "schema.mix_modes",
@@ -760,12 +755,12 @@
       "type": "strlist"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.caret_scoped_candidates",
       "type": "bool"
     },
     {
-      "default": "smart",
+      "default": "gb18030",
       "key": "input.filter_mode",
       "type": "str"
     },
@@ -795,7 +790,7 @@
       "type": "str"
     },
     {
-      "default": "off",
+      "default": "comment",
       "key": "input.alt_commit",
       "type": "enum",
       "values": [
@@ -821,7 +816,7 @@
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "input.correction.enabled",
       "type": "bool"
     },
@@ -919,7 +914,7 @@
       ]
     },
     {
-      "default": "commit",
+      "default": "clear",
       "key": "input.space_on_empty_behavior",
       "type": "enum",
       "values": [
@@ -929,7 +924,7 @@
       ]
     },
     {
-      "default": "clear",
+      "default": "clear_no_input",
       "key": "input.punct_on_empty_behavior",
       "type": "enum",
       "values": [
@@ -949,7 +944,7 @@
       "type": "str"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.numpad_half_width",
       "type": "bool"
     },
@@ -959,7 +954,7 @@
       "type": "bool"
     },
     {
-      "default": "global",
+      "default": "app",
       "key": "input.default.state_scope",
       "type": "enum",
       "values": [
@@ -983,7 +978,7 @@
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.punct.follow_mode",
       "type": "bool"
     },
@@ -993,7 +988,7 @@
       "type": "bool"
     },
     {
-      "default": ".,:",
+      "default": ".",
       "key": "input.punct.smart_list",
       "type": "str"
     },
@@ -1008,7 +1003,7 @@
       "type": "str"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.punct.custom_enabled",
       "schemaOverride": {
         "note": "声明了自己标点表的方案不受这个开关约束——整表替换时连它一起换掉了。",
@@ -1017,7 +1012,20 @@
       "type": "bool"
     },
     {
-      "default": {},
+      "default": {
+        "/": [
+          "、",
+          "／",
+          "、",
+          "/"
+        ],
+        "`": [
+          "`",
+          "｀",
+          "`",
+          "`"
+        ]
+      },
       "key": "input.punct.custom_mappings",
       "schemaOverride": {
         "note": "声明了自己标点表的方案**整表**不用这里的表——不是逐条合并。",
@@ -1036,17 +1044,17 @@
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.symbol.smart_mode",
       "type": "bool"
     },
     {
-      "default": 500,
+      "default": 250,
       "key": "input.symbol.smart_timeout_ms",
       "type": "int"
     },
     {
-      "default": "。，？！：；、～￥·……——",
+      "default": "。，？！：；、～￥·……——（）【】《》〈〉",
       "key": "input.symbol.smart_chars",
       "type": "str"
     },
@@ -1075,7 +1083,7 @@
       "type": "str"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.auto_pair.chinese",
       "type": "bool"
     },
@@ -1085,13 +1093,7 @@
       "type": "bool"
     },
     {
-      "default": [
-        "（）",
-        "【】",
-        "｛｝",
-        "《》",
-        "〈〉"
-      ],
+      "default": [],
       "key": "input.auto_pair.chinese_pairs",
       "type": "strlist"
     },
@@ -1099,15 +1101,15 @@
       "default": [
         "()",
         "[]",
-        "{}",
-        "<>"
+        "{}"
       ],
       "key": "input.auto_pair.english_pairs",
       "type": "strlist"
     },
     {
       "default": [
-        "right_symbol"
+        "tab",
+        "enter"
       ],
       "key": "input.auto_pair.jump_out_keys",
       "type": "strlist"
@@ -1128,7 +1130,7 @@
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "input.temp_english.show_candidates",
       "type": "bool"
     },
@@ -1156,7 +1158,7 @@
       "type": "strlist"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.temp_english.allow_symbols",
       "type": "bool"
     },
@@ -1231,12 +1233,12 @@
       ]
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.capslock.cancel_on_mode_switch",
       "type": "bool"
     },
     {
-      "default": "chinese",
+      "default": "toggle",
       "key": "input.capslock.mode_after_cancel",
       "type": "enum",
       "values": [
@@ -1246,19 +1248,17 @@
       ]
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.capslock.commit_upper",
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "input.temp_pinyin.enabled",
       "type": "bool"
     },
     {
-      "default": [
-        "backtick"
-      ],
+      "default": [],
       "key": "input.temp_pinyin.trigger_keys",
       "type": "strlist"
     },
@@ -1303,42 +1303,19 @@
       "type": "int"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.email.enabled",
       "type": "bool"
     },
     {
       "default": [
-        "qq.com",
-        "163.com",
-        "126.com",
-        "foxmail.com",
-        "sina.com",
-        "sina.cn",
-        "sohu.com",
-        "139.com",
-        "189.cn",
-        "aliyun.com",
-        "yeah.net",
-        "21cn.com",
-        "tom.com",
-        "gmail.com",
-        "outlook.com",
-        "hotmail.com",
-        "yahoo.com",
-        "icloud.com",
-        "live.com",
-        "me.com",
-        "proton.me",
-        "protonmail.com",
-        "aol.com",
-        "gmx.com"
+        "qq.com"
       ],
       "key": "input.email.suffixes",
       "type": "strlist"
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.unicode.enabled",
       "type": "bool"
     },
@@ -1361,7 +1338,7 @@
       "type": "strlist"
     },
     {
-      "default": "follow",
+      "default": "horizontal",
       "key": "input.reverse.candidate_layout",
       "type": "enum",
       "values": [
@@ -1371,7 +1348,7 @@
       ]
     },
     {
-      "default": false,
+      "default": true,
       "key": "input.reverse.lookup_disabled_dicts",
       "type": "bool"
     },
@@ -1434,7 +1411,7 @@
       "default": {
         "frost_chem": false,
         "frost_diezi": false,
-        "frost_emoji": true,
+        "frost_emoji": false,
         "frost_greek": false,
         "frost_keys": false,
         "frost_misc": false,
@@ -1491,7 +1468,7 @@
       "type": "bool"
     },
     {
-      "default": "s2t",
+      "default": "s2hk",
       "key": "input.s2t.variant",
       "type": "str"
     },
@@ -1506,7 +1483,7 @@
       "type": "bool"
     },
     {
-      "default": "⚡",
+      "default": "",
       "key": "input.cmdbar.candidate_prefix",
       "type": "str"
     },
@@ -1647,12 +1624,12 @@
       "type": "bool"
     },
     {
-      "default": "ctrl+shift+e",
+      "default": "ctrl+alt+u",
       "key": "keys.switch_engine",
       "type": "str"
     },
     {
-      "default": "shift+space",
+      "default": "none",
       "key": "keys.toggle_full_width",
       "type": "str"
     },
@@ -1662,17 +1639,17 @@
       "type": "str"
     },
     {
-      "default": "ctrl+shift+\\",
+      "default": "ctrl+alt+\\",
       "key": "keys.toggle_toolbar",
       "type": "str"
     },
     {
-      "default": "ctrl+shift+]",
+      "default": "ctrl+alt+]",
       "key": "keys.open_settings",
       "type": "str"
     },
     {
-      "default": "none",
+      "default": "ctrl+alt+y",
       "key": "keys.open_dictionary",
       "type": "str"
     },
@@ -1682,12 +1659,12 @@
       "type": "str"
     },
     {
-      "default": "ctrl+shift+equal",
+      "default": "ctrl+alt+equal",
       "key": "keys.open_add_word_dialog",
       "type": "str"
     },
     {
-      "default": "ctrl+shift+j",
+      "default": "ctrl+alt+j",
       "key": "keys.toggle_s2t",
       "type": "str"
     },
@@ -1697,7 +1674,7 @@
       "type": "str"
     },
     {
-      "default": "ctrl+shift+[",
+      "default": "ctrl+'",
       "key": "keys.activate_ime",
       "type": "str"
     },
@@ -1707,37 +1684,46 @@
       "type": "str"
     },
     {
-      "default": "ctrl+shift+number",
+      "default": "ctrl+alt+number",
       "key": "keys.delete_candidate",
       "type": "str"
     },
     {
-      "default": "ctrl+number",
+      "default": "none",
       "key": "keys.quick_input_select",
       "type": "str"
     },
     {
-      "default": "ctrl+shift+f11",
+      "default": "ctrl+alt+f11",
       "key": "keys.take_screenshot",
       "type": "str"
     },
     {
-      "default": "ctrl+shift+k",
+      "default": "ctrl+alt+k",
       "key": "keys.softkeyboard",
       "type": "str"
     },
     {
-      "default": [],
+      "default": [
+        "open_dictionary"
+      ],
       "key": "keys.global_hotkeys",
       "type": "strlist"
     },
     {
-      "default": {},
+      "default": {
+        "quote": "mix:quick_mix",
+        "semicolon": "special:kf"
+      },
       "key": "keys.key_actions",
       "type": "map"
     },
     {
-      "default": {},
+      "default": {
+        "lbracket": "page_screen_prev",
+        "rbracket": "page_screen_next",
+        "tab": "cancel"
+      },
       "key": "keys.session_actions",
       "type": "map"
     },
@@ -1750,16 +1736,14 @@
     },
     {
       "default": [
-        "pageupdown",
-        "minus_equal"
+        "brackets"
       ],
       "key": "keys.page_keys",
       "type": "strlist"
     },
     {
       "default": [
-        "arrows",
-        "tab"
+        "arrows"
       ],
       "key": "keys.highlight_keys",
       "type": "strlist"
@@ -1770,7 +1754,7 @@
       "type": "strlist"
     },
     {
-      "default": "ignore",
+      "default": "commit_and_input",
       "key": "keys.overflow.number_key",
       "type": "enum",
       "values": [
@@ -1781,7 +1765,7 @@
       ]
     },
     {
-      "default": "ignore",
+      "default": "commit_and_input",
       "key": "keys.overflow.select_key",
       "type": "enum",
       "values": [
@@ -1791,7 +1775,7 @@
       ]
     },
     {
-      "default": "ignore",
+      "default": "commit_and_input",
       "key": "keys.overflow.select_char_key",
       "type": "enum",
       "values": [
@@ -1810,7 +1794,7 @@
       ]
     },
     {
-      "default": 7,
+      "default": 5,
       "key": "ui.candidate.per_page",
       "schemaOverride": {
         "note": "方案可覆盖每页候选数；方案没写则用这里的值。临拼、快捷等扩展档不受影响。",
@@ -1857,7 +1841,7 @@
       "type": "bool"
     },
     {
-      "default": "fast",
+      "default": "instant",
       "key": "ui.candidate.first_show_mode",
       "type": "enum",
       "values": [
@@ -1882,13 +1866,13 @@
       "type": "int"
     },
     {
-      "default": 0,
+      "default": 0.0,
       "key": "ui.candidate.font_size",
       "type": "float"
     },
     {
       "byLayout": true,
-      "default": "",
+      "default": "auto",
       "key": "ui.candidate.pager_bar_display",
       "type": "enum",
       "values": [
@@ -1900,7 +1884,7 @@
     },
     {
       "byLayout": true,
-      "default": "",
+      "default": "show",
       "key": "ui.candidate.page_number_display",
       "type": "enum",
       "values": [
@@ -1910,12 +1894,12 @@
       ]
     },
     {
-      "default": 16,
+      "default": 22,
       "key": "ui.candidate.max_chars",
       "type": "int"
     },
     {
-      "default": 0,
+      "default": 76,
       "key": "ui.candidate.min_window_width_horizontal",
       "type": "int"
     },
@@ -1940,12 +1924,12 @@
       "type": "int"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.candidate.grid_expand",
       "type": "bool"
     },
     {
-      "default": 5,
+      "default": 2,
       "key": "ui.candidate.grid_rows",
       "type": "int"
     },
@@ -1955,7 +1939,7 @@
       "type": "int"
     },
     {
-      "default": "rows",
+      "default": "cells",
       "key": "ui.candidate.grid_index_fill",
       "type": "enum",
       "values": [
@@ -1965,27 +1949,22 @@
       ]
     },
     {
-      "default": true,
+      "default": false,
       "key": "ui.candidate.grid_pageupdown_screen",
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "ui.candidate.grid_expand_advance",
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.candidate.grid_page_skip_numbered",
       "type": "bool"
     },
     {
-      "default": [
-        "all",
-        "single",
-        "phrase",
-        "rare"
-      ],
+      "default": [],
       "key": "ui.candidate.grid_categories",
       "type": "strlist"
     },
@@ -2000,7 +1979,7 @@
       "type": "int"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.candidate.comment_above",
       "type": "bool"
     },
@@ -2029,7 +2008,7 @@
       ]
     },
     {
-      "default": "f1",
+      "default": "lctrl",
       "key": "ui.comment.switch_key",
       "type": "enum",
       "values": [
@@ -2081,7 +2060,11 @@
       ]
     },
     {
-      "default": {},
+      "default": {
+        "codetable": {
+          "detail_horizontal": "inherit"
+        }
+      },
       "key": "ui.comment.assign.type",
       "type": "map"
     },
@@ -2121,7 +2104,7 @@
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.candidate.double_click_screenshot",
       "type": "bool"
     },
@@ -2135,12 +2118,12 @@
       ]
     },
     {
-      "default": 0,
+      "default": 4,
       "key": "ui.candidate.offset_x",
       "type": "int"
     },
     {
-      "default": 0,
+      "default": 4,
       "key": "ui.candidate.offset_y",
       "type": "int"
     },
@@ -2188,7 +2171,7 @@
       "type": "strlist"
     },
     {
-      "default": 0,
+      "default": 400,
       "key": "ui.font.weight",
       "type": "int"
     },
@@ -2207,7 +2190,7 @@
       ]
     },
     {
-      "default": "default",
+      "default": "小鹤-蓝",
       "key": "ui.theme.name",
       "type": "str"
     },
@@ -2222,7 +2205,7 @@
       "type": "bool"
     },
     {
-      "default": "short",
+      "default": "none",
       "key": "ui.mode_indicator.style",
       "type": "enum",
       "values": [
@@ -2232,7 +2215,7 @@
       ]
     },
     {
-      "default": true,
+      "default": false,
       "key": "ui.tooltip.enabled",
       "type": "bool"
     },
@@ -2265,7 +2248,7 @@
       "default": [
         {
           "each": "",
-          "enabled": true,
+          "enabled": false,
           "inline": false,
           "label": "完整原文",
           "promote": "",
@@ -2273,7 +2256,7 @@
         },
         {
           "each": "",
-          "enabled": true,
+          "enabled": false,
           "inline": false,
           "label": "编码{(${code_source})}",
           "promote": "",
@@ -2281,7 +2264,7 @@
         },
         {
           "each": "han",
-          "enabled": true,
+          "enabled": false,
           "inline": false,
           "label": "拼音",
           "promote": "",
@@ -2297,7 +2280,7 @@
         },
         {
           "each": "",
-          "enabled": true,
+          "enabled": false,
           "inline": false,
           "label": "释义",
           "promote": "",
@@ -2324,12 +2307,12 @@
       "type": "structlist"
     },
     {
-      "default": true,
+      "default": false,
       "key": "ui.status.enabled",
       "type": "bool"
     },
     {
-      "default": 800,
+      "default": 500,
       "key": "ui.status.duration",
       "type": "int"
     },
@@ -2343,12 +2326,12 @@
       ]
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.status.show_on_focus",
       "type": "bool"
     },
     {
-      "default": "full",
+      "default": "short",
       "key": "ui.status.schema_name_style",
       "type": "enum",
       "values": [
@@ -2398,12 +2381,12 @@
       ]
     },
     {
-      "default": 0,
+      "default": 20,
       "key": "ui.status.offset_x",
       "type": "int"
     },
     {
-      "default": 0,
+      "default": -150,
       "key": "ui.status.offset_y",
       "type": "int"
     },
@@ -2420,7 +2403,6 @@
     {
       "default": [
         "schema",
-        "punct",
         "full_width",
         "s2t",
         "caps"
@@ -2429,7 +2411,7 @@
       "type": "strlist"
     },
     {
-      "default": true,
+      "default": false,
       "key": "ui.toolbar.visible",
       "type": "bool"
     },
@@ -2444,7 +2426,7 @@
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.toolbar.hide_in_english",
       "type": "bool"
     },
@@ -2476,7 +2458,7 @@
         "-s2t",
         "-t2s",
         "soft_keyboard",
-        "settings"
+        "-settings"
       ],
       "key": "ui.toolbar.items",
       "type": "strlist"
@@ -2487,7 +2469,7 @@
       "type": "structlist"
     },
     {
-      "default": "none",
+      "default": "corner",
       "key": "ui.langbar.badge",
       "type": "enum",
       "values": [
@@ -2501,7 +2483,7 @@
       "type": "float"
     },
     {
-      "default": 0.88,
+      "default": 1.0,
       "key": "ui.langbar.badge_alpha",
       "type": "float"
     },
@@ -2511,7 +2493,7 @@
           "color_dark": "#2288E0",
           "color_light": "#2288E0",
           "corner": "bottom_right",
-          "enabled": true,
+          "enabled": false,
           "scale": 1.0,
           "state": "punct_cn"
         },
@@ -2524,7 +2506,7 @@
           "state": "punct_en"
         },
         {
-          "color_dark": "#E0447A",
+          "color_dark": "#FFFFFF",
           "color_light": "#E0447A",
           "corner": "top_right",
           "enabled": true,
@@ -2556,7 +2538,7 @@
       "type": "str"
     },
     {
-      "default": "英",
+      "default": "En",
       "key": "ui.labels.english",
       "type": "str"
     },
@@ -2571,12 +2553,12 @@
       "type": "bool"
     },
     {
-      "default": true,
+      "default": false,
       "key": "stats.track_english",
       "type": "bool"
     },
     {
-      "default": 0.85,
+      "default": 0.98,
       "key": "stats.speed_factor",
       "type": "float"
     },
@@ -2591,7 +2573,7 @@
       "type": "structlist"
     },
     {
-      "default": "info",
+      "default": "off",
       "key": "debug.log_level",
       "type": "enum",
       "values": [
