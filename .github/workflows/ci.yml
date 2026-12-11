@@ -46,10 +46,9 @@ jobs:
         working-directory: wind-setting
         run: |
           if ! cargo fmt --all -- --check 2> fmt.diff; then
-            echo '### cargo fmt 差异' >> "$GITHUB_STEP_SUMMARY"
-            echo '```diff' >> "$GITHUB_STEP_SUMMARY"
-            cat fmt.diff >> "$GITHUB_STEP_SUMMARY"
-            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            echo '::error::=== cargo fmt diff (start) ==='
+            while IFS= read -r line; do echo "::error::FMT| $line"; done < fmt.diff
+            echo '::error::=== cargo fmt diff (end) ==='
             exit 1
           fi
 
