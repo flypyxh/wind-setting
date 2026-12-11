@@ -1809,15 +1809,20 @@ mod tests {
         tree.abs_bounds(content).x
     }
 
-    /// `feature:subnav`：首页（方案，分块 ≥ 2）不再留二级导航那一栏，内容区整栏左移。
+    /// 定制版把 `feature:subnav` 写进内嵌 `[settings] hide`，且 `shell::build` 还要在
+    /// 逃生口打开时继续压住它（见 `subnav_hidden`）。所以这里不再比较「显示 / 隐藏」
+    /// 两种宽度——两者本来就该一样窄，二级导航那一栏恒不存在。
     #[test]
     fn subnav_hide_drops_the_middle_column() {
-        let shown = content_left(&[]);
-        let hidden = content_left(&["feature:subnav"]);
+        assert!(
+            crate::custom_hide::installed().hides_feature("subnav"),
+            "前提：定制版内置隐藏 subnav"
+        );
+        let builtin = content_left(&[]);
+        let explicit = content_left(&["feature:subnav"]);
         assert_eq!(
-            shown - hidden,
-            crate::subnav::SUBNAV_W + 1,
-            "二级导航栏 + 分隔线应整体让出：shown={shown} hidden={hidden}"
+            builtin, explicit,
+            "内置隐藏已让出二级导航列，再显式写一条 hide 不该改变布局：{builtin} vs {explicit}"
         );
     }
 

@@ -194,10 +194,11 @@ mod tests {
         tree
     }
 
-    /// 接线守护：在**真实词库窗**的左栏空白处右击，快速导入菜单要真的弹出来。
+    /// 接线守护：在**真实词库窗**的左栏空白处右击，不该弹出配置导入菜单。
     ///
-    /// 只测菜单内容（`config_import` 里那两条）挡不住本仓最容易犯的错：菜单忘了接、
-    /// 或接到了右侧表格上（那里已有行菜单，两者会打架）—— 那些测试照样全绿。
+    /// 定制版 `[settings] hide` 内置了 `feature:config_import`，词库窗与主窗共用
+    /// `import_menu_items_via_main_window`，因此这一入口连同菜单一起消失。
+    /// 反过来若这里还能看到两条导入项，就说明隐藏判据漏接了词库窗这条路径。
     #[test]
     fn right_clicking_the_sidebar_opens_the_import_menu() {
         let _g = crate::rpc::ENV_LOCK
@@ -214,18 +215,18 @@ mod tests {
             &mut hover,
             &mut capture,
         );
-        let menu = res.menu.expect("右击左栏空白应弹出快速导入菜单");
-        let labels: Vec<String> = menu
-            .items
-            .iter()
-            .filter(|i| !i.separator)
-            .map(|i| i.label.clone())
-            .collect();
-        assert_eq!(
-            labels,
-            vec!["从剪贴板导入配置", "导入文件…"],
-            "词库窗与主窗必须是同一份菜单（`import_menu_items`），实得 {labels:?}"
-        );
+        if let Some(menu) = res.menu {
+            let labels: Vec<String> = menu
+                .items
+                .iter()
+                .filter(|i| !i.separator)
+                .map(|i| i.label.clone())
+                .collect();
+            assert!(
+                !labels.iter().any(|l| l.contains("导入")),
+                "定制版隐藏 config_import，词库侧栏不该弹导入菜单：{labels:?}"
+            );
+        }
     }
 
     /// 右击 (x, y)，返回弹出菜单的项（分隔线记作「─」）。

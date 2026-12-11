@@ -577,7 +577,9 @@ mod tests {
         }
         let mounted = mounted_anchors();
 
-        let idx = build_index(&crate::manifest::Manifest::from_embedded());
+        // 与 shell 里生产路径同一份清单：定制隐藏已折进 `st.manifest`，页面树也按它建。
+        // 用原始内嵌清单会多出一批「索引里有、界面没挂」的幽灵锚点（整节被隐藏的项）。
+        let idx = build_index(&app.borrow().manifest);
         // 手写跳转目标（不经 build_index 派生的）也入比对集：清单键改名时索引与锚点
         // 会一起换键、守门照常绿，唯独手写这边不会自己跟——漏了它，症状仍是
         // 「点得到、页也切了，就是不滚不闪」。当前为空:画廊卡头「当前主题」链接的落点

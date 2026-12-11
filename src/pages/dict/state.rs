@@ -6267,8 +6267,11 @@ mod tests {
                 "{:?}: 换页须重建表格（滚动回顶）",
                 st.current_category()
             );
+            // reload 会按服务返回的 total 重新钳页（mock 的条数未必是 PAGE_SIZE*3），
+            // 所以第二次要用**钳过之后的实际页码**，不能仍钉 2。
+            let same_page = st.current_page();
             let before = st.table_epoch.get()[0];
-            st.goto_page(2);
+            st.goto_page(same_page);
             assert_eq!(st.table_epoch.get()[0], before, "页没变不重建");
         }
     }

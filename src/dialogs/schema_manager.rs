@@ -8664,17 +8664,21 @@ mod section_build_tests {
         let state = open_mock_shuangpin();
         assert_eq!(aux_custom_count(&state), 0);
         state.stage_settings_edits();
-        let edit = state.pending_edits.borrow()["double_pinyin"].clone();
-        assert!(edit.cfg.is_none(), "不该为辅助码写 cfg");
-        // 没有辅助码行时既可能完全没有 settings 编辑，也可能有别的键的编辑；
-        // 无论哪种，都不该出现辅助码键。
-        if let Some((sets, _)) = edit.settings.clone() {
-            assert!(
-                sets.iter()
-                    .all(|(k, _)| !k.starts_with("schema.pinyin.aux_code.")),
-                "辅助码项已删，不该有编辑"
-            );
+        // 辅助码项物理删除后，双拼方案不会再产生一条待提交编辑；直接按下标取
+        // `pending_edits["double_pinyin"]` 会 panic。逐条检查现存的编辑即可：
+        // 既允许完全没有编辑，也允许别的键留下编辑，但绝不能有辅助码键。
+        let pending = state.pending_edits.borrow();
+        for (id, edit) in pending.iter() {
+            assert!(edit.cfg.is_none(), "{id} 不该为辅助码写 cfg");
+            if let Some((sets, _)) = &edit.settings {
+                assert!(
+                    sets.iter()
+                        .all(|(k, _)| !k.starts_with("schema.pinyin.aux_code.")),
+                    "{id} 辅助码项已删，不该有编辑"
+                );
+            }
         }
+        drop(pending);
         aux_reset_all(&state);
         assert_eq!(aux_custom_count(&state), 0);
         unsafe { std::env::remove_var("WIND_RPC_MOCK") };

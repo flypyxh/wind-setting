@@ -1778,12 +1778,16 @@ mod tests {
     }
 
     /// mock（core 的默认文件与解析链原样）横排为主：默认写横排格，竖排没写同本行横排。
+    ///
+    /// 小鹤音形QF fork 的 `data/system.comments.toml` 把全局默认改为 code_hint /
+    /// chaizi_code，码表类型详细态写 `inherit`（跟随全局）。这里对账的是**当前**出厂分配，
+    /// 不能继续钉死上游的 code / pinyin_en / chaizi_pinyin。
     #[test]
     fn mock_library_is_horizontal_primary() {
         let lib = library_from_value(&crate::rpc::mock_reply("comment.library", &json!({})));
         let g = &lib.system_assign.global;
-        assert_eq!(g.default_horizontal.as_deref(), Some("code"));
-        assert_eq!(g.detail_horizontal.as_deref(), Some("pinyin_en"));
+        assert_eq!(g.default_horizontal.as_deref(), Some("code_hint"));
+        assert_eq!(g.detail_horizontal.as_deref(), Some("chaizi_code"));
         assert!(g.default_vertical.is_none() && g.detail_vertical.is_none());
         assert_eq!(
             lib.system_assign.by_type["mixed"]
@@ -1793,10 +1797,7 @@ mod tests {
         );
         let t = Scope::Type("codetable".into());
         let (id, from) = lib.effective_of(&t, Col::DetailV).unwrap();
-        assert_eq!(
-            (id.as_str(), from.as_str()),
-            ("chaizi_pinyin", "type:codetable")
-        );
+        assert_eq!((id.as_str(), from.as_str()), ("chaizi_code", "global"));
 
         // 用户只写某方案的默认·横：同行默认·竖跟着它。
         let assign = json!({ "schema": { "wubi98": { "default_horizontal": "pinyin" } } });
@@ -1859,11 +1860,13 @@ mod tests {
         assert_eq!(ui.lib(), before, "失败不覆盖上次结果");
 
         // 即便库视图被清空，写回仍以播种时的默认分配为基准。
+        // 取 mixed 类型：fork 的码表详细态出厂就写 `inherit`（本来就是跟随），
+        // 在它上面点跟随是空操作；mixed 详细态有实打实的出厂模板，才会写 `inherit`。
         ui.view.set(vec![LibraryInfo::default()]);
-        let t = Scope::Type("codetable".into());
+        let t = Scope::Type("mixed".into());
         ui.choose(&t, Col::DetailH, &Choice::Follow);
         assert_eq!(
-            ui.assign.get().by_type["codetable"]
+            ui.assign.get().by_type["mixed"]
                 .detail_horizontal
                 .as_deref(),
             Some("inherit")

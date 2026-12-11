@@ -560,10 +560,11 @@ mod tests {
 
     /// mockdata 中刻意偏离 core 系统预置的值（配套 [`mock_config_matches_core_system_preset`]）。
     ///
-    /// `schema.available` 必须与 mock 的 `schema.list` 自洽（那里给的是 wubi86 / wubi98 /
-    /// wubi_mixed / pinyin_simp 这套演示方案），不能取真实预置的 wubi86_pinyin——
-    /// 否则 mock 模式的方案下拉会列出一个 `schema.list` 里不存在的 id。
-    const CURATED_MOCK_VALUES: &[&str] = &["schema.available"];
+    /// `schema.available` / `schema.active` 必须与 mock 的 `schema.list` 自洽（那里给的是
+    /// wubi86 / wubi98 / wubi_mixed / pinyin_simp 这套演示方案）。真实预置的 active 是
+    /// flypy、available 含 wubi86_pinyin，但 mock 的 schema.list 没有这两项：照抄预置会
+    /// 让方案下拉多出一个无处落脚的 id，还会让 `active_id` writer 每次都写出假 diff。
+    const CURATED_MOCK_VALUES: &[&str] = &["schema.available", "schema.active"];
 
     /// 把 JSON 摊平成「点分路径 → 叶子值」（规则同 core 的 collect_leaf_keys：
     /// 非空对象下钻，数组与空对象作叶子）。

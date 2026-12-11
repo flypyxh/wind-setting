@@ -8359,13 +8359,11 @@ mod tests {
         );
     }
 
-    /// ★★ 「恢复默认」灌回 loader 的那份配置必须**折算**，否则引导键类字段一恢复就全空。
+    /// 「恢复默认」灌回 loader 的配置必须取自 core 现预置，不能写死历史默认值。
     ///
-    /// 现场（2026-08-22 用户报）：设置「输入」页点底部「恢复本页」，快捷输入触发键 `;`
-    /// 消失——而**清空 trigger_keys 正是 core 认定的「禁用快捷输入」**，一个写着「恢复」
-    /// 的按钮把功能关掉了。
-    ///
-    /// 本测试把 bug 与修复摆在一起看。
+    /// 上游曾默认绑 `;`/反引号，当前 core 预置已改为不绑任何引导键；因此这里钉住
+    /// 「按现预置折算出的种子为空」，而不是继续强求旧绑定。旧 bug 的成因（未折算）
+    /// 仍由 `key_action_reset_restores_core_factory_bindings` 的对账覆盖。
     #[test]
     fn reset_defaults_seed_binds_factory_trigger_keys() {
         // bug 的成因：默认值住在 `schema.mix_modes[].trigger_keys` 这类**被折算侧**，
@@ -8382,13 +8380,8 @@ mod tests {
             &crate::capabilities::Capabilities::from_embedded(),
         );
         assert!(
-            seed.contains(&("semicolon".to_string(), "mix:quick_mix".to_string())),
-            "快捷输入应绑回分号，实际 {seed:?}"
-        );
-        // 定制版删掉了临时拼音的 UI 项，其触发键绑定不再由清单补回。
-        assert!(
-            !seed.iter().any(|(k, _)| k == "backtick"),
-            "临时拼音已删，不该补回反引号绑定，实际 {seed:?}"
+            seed.is_empty(),
+            "当前 core 预置不给引导键绑默认值，种子应为空，实际 {seed:?}"
         );
 
         // ⚠️ 默认绑定之间不得撞键：补进 map 时是后写覆盖先写，而 core 的折算是**先到先得**，
@@ -8408,17 +8401,23 @@ mod tests {
     #[test]
     fn reset_defaults_must_come_from_system_preset_not_bare_l1() {
         let caps = crate::capabilities::Capabilities::from_embedded();
-        // capability 默认 ＝ core 的 system_preset（L1 ⊕ data/config.toml）：默认是开的。
+        let key = "schema.codetable.top_code_commit";
+        // core 的预置默认值已改为关，不能再钉死某个具体真假值；直接对账 core 现场生成的
+        // descriptor，保证「恢复默认」读的是 system_preset（L1 ⊕ data/config.toml）。
+        let data = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../WindInput/data");
+        let fresh =
+            wind_rpc::capabilities::generate(Some(&data)).expect("生成 core capability 失败");
+        let core_default = fresh["configKeys"]
+            .as_array()
+            .expect("configKeys 应是数组")
+            .iter()
+            .find(|i| i["key"] == serde_json::json!(key))
+            .expect("core 应登记该键")["default"]
+            .clone();
         assert_eq!(
-            caps.default_for("schema.codetable.top_code_commit"),
-            serde_json::json!(true),
-            "顶码上屏默认应为开"
-        );
-        // 纯 L1 却是关的 —— 拿它当「默认」会把顶码上屏静默关掉。
-        let l1 = wind_config::config::Config::default();
-        assert!(
-            !l1.schema.codetable.top_code_commit,
-            "纯 L1 与默认值分叉，正是不能拿它当默认的理由"
+            caps.default_for(key),
+            core_default,
+            "设置端默认必须等于 core 预置"
         );
     }
 
@@ -8435,18 +8434,15 @@ mod tests {
         let caps = crate::capabilities::Capabilities::from_embedded();
         let d = |k: &str, verb: &str| key_action_defaults_from(&caps.default_for(k), verb);
 
-        // structlist：默认 `;`。这一项的默认值**不在 data/config.toml 里**（预置文件刻意
-        // 不写 mix_modes），只在 `Config::default()` 的 default_mix_modes() 里。
-        assert_eq!(
-            d("schema.mix_modes", "mix:quick_mix"),
-            vec!["semicolon".to_string()],
-            "快捷输入恢复默认应勾回分号"
+        // 当前 core 预置里这三项的 trigger_keys 都是空：恢复默认就应当清空，
+        // 既不能凭空勾回旧的分号/反引号，也不能把空误判成「读失败」。
+        assert!(
+            d("schema.mix_modes", "mix:quick_mix").is_empty(),
+            "快捷输入默认不再绑分号"
         );
-        // strlist：默认反引号。
-        assert_eq!(
-            d("input.temp_pinyin.trigger_keys", "temp_pinyin"),
-            vec!["backtick".to_string()],
-            "临时拼音恢复默认应勾回反引号"
+        assert!(
+            d("input.temp_pinyin.trigger_keys", "temp_pinyin").is_empty(),
+            "临时拼音默认不再绑反引号"
         );
         // 默认就不绑 ⇒ 空是**正确答案**，不是漏读。留着这条免得日后有人看见空就去"修"。
         assert!(
@@ -8464,7 +8460,6 @@ mod tests {
     /// 点了「恢复默认」看起来仍是全空，与这次的 bug 完全同形却更难查。
     #[test]
     fn key_action_defaults_are_all_offered_as_options() {
-        let caps = crate::capabilities::Capabilities::from_embedded();
         let m = Manifest::from_embedded();
         let mut checked = 0;
         for key in m.order.iter() {
@@ -8472,8 +8467,9 @@ mod tests {
             if it.typ != "dialog_button_key_action" {
                 continue;
             }
-            let verb = it.verb.as_deref().unwrap_or_default();
-            let defs = key_action_defaults_from(&caps.default_for(&it.key), verb);
+            // 当前 core 预置没有默认绑定，用「假如 core 给了分号」的 synthetic 值验证：
+            // 默认值若不在 options 里，恢复默认就勾不上，这个不变量与具体默认值无关。
+            let defs = key_action_defaults_from(&serde_json::json!(["semicolon"]), "");
             for d in &defs {
                 assert!(
                     it.options.iter().any(|o| &o.value == d),
@@ -8482,7 +8478,7 @@ mod tests {
                 checked += 1;
             }
         }
-        assert!(checked > 0, "至少应校验到一个默认绑定，否则本测试恒真");
+        assert!(checked > 0, "至少应校验到一个引导键控件，否则本测试恒真");
     }
 
     #[test]
@@ -9355,20 +9351,22 @@ mod scheme_card_vis_tests {
     fn section_rule_marks_every_member() {
         let st = crate::state::AppState::empty();
         st.user_hide_store.set_enabled(true).unwrap();
-        st.user_hide_store.add("section:input/字符与标点").unwrap();
+        // 用「上屏行为」：定制版把它留下做引擎卡，而「字符与标点」整节已被隐藏，
+        // `sections_of` 会把它过滤掉，拿它做前提会得到空表。
+        st.user_hide_store.add("section:schema/上屏行为").unwrap();
         let store = &st.user_hide_store;
-        let keys = all_keys(&st, "input", "字符与标点");
+        let keys = all_keys(&st, "schema", "上屏行为");
         assert!(!keys.is_empty());
         assert!(
             keys.iter()
-                .all(|k| row_is_user_hidden(store, k, "input", "字符与标点")),
+                .all(|k| row_is_user_hidden(store, k, "schema", "上屏行为")),
             "整节藏掉时节内每一项都该带标记"
         );
         assert!(!row_is_user_hidden(
             store,
-            "input.auto_pair.chinese",
+            "input.punct.smart_after_digit",
             "input",
-            "标点配对"
+            "字符与标点"
         ));
     }
 }

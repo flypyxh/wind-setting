@@ -790,8 +790,9 @@ mod tests {
     fn every_page_has_entries() {
         let m = manifest();
         let idx = build_index(&m);
+        // 「同步」页在定制版整页隐藏（逃生口才放出），没有索引项是正确的，不再要求它非空。
         for page in [
-            "schema", "input", "keys", "theme", "ui", "dict", "stats", "sync", "advanced", "about",
+            "schema", "input", "keys", "theme", "ui", "dict", "stats", "advanced", "about",
         ] {
             let tab = crate::cli::page_to_index(page).expect("页 id 应在 PAGES 里");
             assert!(
@@ -925,12 +926,17 @@ mod tests {
         ] {
             assert!(m.get(old).is_none(), "{old} 应已删除");
         }
-        // 整节没有可渲染的配置行，只剩「误读表」本机按钮，`sections_of` 按规则不返回空卡。
+        // 整节没有可渲染的**配置行**，只剩「误读表」本机按钮（local.*，没有配置写入
+        // 落点）；按钮本身是一张可点的卡，`sections_of` 会照常返回它。
+        let keys = m
+            .sections_of("input")
+            .into_iter()
+            .find(|(s, _)| s == "纠错与提示")
+            .map(|(_, keys)| keys)
+            .unwrap_or_default();
         assert!(
-            !m.sections_of("input")
-                .iter()
-                .any(|(s, _)| s == "纠错与提示"),
-            "纠错与提示卡不该还有可渲染行"
+            keys.iter().all(|k| k.starts_with("local.")),
+            "纠错与提示卡不该还有配置行，实得 {keys:?}"
         );
         let idx = build_index(&m);
         assert!(

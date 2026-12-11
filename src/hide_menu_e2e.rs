@@ -199,7 +199,9 @@ fn rule_added_after_the_tree_is_built_takes_effect_immediately() {
     use windui::anim;
 
     let mut f = fixture(enabled_store());
-    let (group, section) = ("input", "字符与标点");
+    // 「字符与标点」整节已被定制版内置 hide 折掉，藏它不会再改变页面高度；
+    // 换用仍可见、且有整卡可收起的「标点配对」。
+    let (group, section) = ("input", "标点配对");
     let store = f._app.borrow().user_hide_store.clone();
     assert!(!store.hides_section(group, section), "前提：尚未隐藏");
 

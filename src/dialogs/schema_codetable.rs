@@ -519,7 +519,9 @@ impl CtFields {
             .group_disp
             .borrow_mut()
             .entry(title.to_string())
-            .or_insert_with(|| signal(String::new()))
+            // 没登记过的组（例如测试里查一个不存在的标题）也按「无修改」显示，
+            // 不能给出空串——上一帧的摘要文本会闪一下空白。
+            .or_insert_with(|| signal("全部默认".to_string()))
     }
 
     /// 重算各分类的摘要文案。挂在监听 [`Self::version_sum`] 的 effect 上。

@@ -6024,7 +6024,8 @@ mod tests {
         unsafe { std::env::set_var("WIND_RPC_MOCK", "1") };
         let mut st = AppState::empty();
         // 清单里真实存在的一项，并给它登记一个加载器（正常由 UI 构建时注册）。
-        let key = "input.filter_mode";
+        // `input.filter_mode` 已被定制版物理删除，改用仍在「标点配对」里的开关。
+        let key = "input.auto_pair.chinese";
         let label = st.manifest.get(key).expect("清单应有此项").label.clone();
         let loaded = Rc::new(std::cell::Cell::new(false));
         let l = loaded.clone();
@@ -6495,6 +6496,14 @@ mod tests {
         let _g = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("WIND_RPC_MOCK", "1") };
         let mut st = AppState::empty();
+        // mock 的 theme.list 仍是 default / jade / mono 三套上游样例，而 fork 的能力表
+        // 默认主题已改成「小鹤-蓝」（列表里没有）。这里钉住「列表里有默认主题」这个前提，
+        // 才能验「删选中主题 → 改选默认」的分支；列表里没有时走的是下面那条兜底测试。
+        st.capabilities
+            .entries
+            .get_mut("ui.theme.name")
+            .expect("能力表有 ui.theme.name")
+            .default = serde_json::json!("default");
         let (id, fb) = delete_selected_mono(&mut st);
         unsafe { std::env::remove_var("WIND_RPC_MOCK") };
         assert_eq!(id, "default");

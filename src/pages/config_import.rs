@@ -1236,9 +1236,15 @@ mod tests {
                 .collect()
         };
 
-        assert_eq!(
-            labels(import_menu_items_via_main_window(&app)),
-            labels(import_menu_items(&import, &mgr, test_overwrite_signals()))
+        // 定制版默认藏了 `feature:config_import`：主窗那一路必须给空表，
+        // 原始菜单本身仍可供宿主程序自行取用，不该因此被删掉。
+        assert!(
+            labels(import_menu_items_via_main_window(&app)).is_empty(),
+            "定制版隐藏 config_import，主窗入口应为空"
+        );
+        assert!(
+            !labels(import_menu_items(&import, &mgr, test_overwrite_signals())).is_empty(),
+            "原始菜单仍该有两条导入项，隐藏发生在取用方"
         );
     }
 
@@ -1250,7 +1256,10 @@ mod tests {
             .unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("WIND_RPC_MOCK", "1") };
         let app = Rc::new(RefCell::new(AppState::empty()));
-        assert!(!import_menu_items_via_main_window(&app).is_empty(), "前提");
+        assert!(
+            import_menu_items_via_main_window(&app).is_empty(),
+            "前提：定制版内置 hide 已藏掉 config_import"
+        );
         let (h, _) = wind_config::SettingsHide::parse(&["feature:config_import"]);
         app.borrow_mut().manifest = crate::custom_hide::settings_manifest(&h, false);
         assert!(import_menu_items_via_main_window(&app).is_empty());
