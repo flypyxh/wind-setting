@@ -7727,7 +7727,8 @@ mod tests {
             .find(|(s, _)| s == "混输行为");
         if let Some((_, keys)) = mix {
             assert!(
-                keys.iter().all(|k| m.items[k].typ == "comment_code_current"),
+                keys.iter()
+                    .all(|k| m.items[k].typ == "comment_code_current"),
                 "「混输行为」只剩原位编码注释，不该再渲染出设置行：{keys:?}"
             );
         }
