@@ -58,6 +58,15 @@ jobs:
             FAILED=$(grep -E '^test .* FAILED$' test.log \
               | sed -E 's/^test ([^ ]+) \.\.\. FAILED$/\1/' | paste -sd, -)
             echo "::error::TEST_FAILED| $FAILED"
+            # 完整失败块写进 job summary（公开可读），绕开 annotation 数量上限。
+            awk '/^---- .* stdout ----$/ {on=1} /^failures:$/ {on=0} on {print}' test.log > failures.txt
+            {
+              echo '## cargo test 失败详情'
+              echo '```text'
+              head -c 60000 failures.txt
+              echo
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
             grep -E 'panicked at|assertion|left:|right:|test result:' test.log \
               | tail -8 | while IFS= read -r line; do echo "::error::TEST| $line"; done
             exit 1
