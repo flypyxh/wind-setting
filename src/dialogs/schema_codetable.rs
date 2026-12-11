@@ -845,12 +845,12 @@ mod tests {
             enabled: true,
             show_hidden: false,
             hide: vec![
-                "key:schema.codetable.frequency.*".into(),
+                "key:schema.codetable.single_code_*".into(),
                 format!("section:{}/{}", card.group, card.section),
             ],
         })));
-        assert!(!f.shown("schema.codetable.frequency.enabled")());
-        assert!(!f.shown("schema.codetable.frequency.strategy")());
+        assert!(!f.shown("schema.codetable.single_code_input")());
+        assert!(!f.shown("schema.codetable.single_code_complete")());
         assert!(
             f.shown("schema.codetable.top_code_commit")(),
             "整卡规则不该藏表单行"
@@ -883,9 +883,6 @@ mod tests {
         let eff = json!({
             "schema.codetable.top_code_commit": true,
             "schema.codetable.single_code_input": true,
-            "schema.codetable.frequency.enabled": true,
-            "schema.codetable.frequency.strategy": "position",
-            "schema.codetable.frequency.protect_top_n_len1": 7,
         });
         let f = CtFields::default();
         f.seed(&m, &ct_seed(&m, eff.clone(), eff));
@@ -893,9 +890,12 @@ mod tests {
         let b = |k: &str| items[k].val.value();
         assert_eq!(b("schema.codetable.top_code_commit"), json!(true));
         assert_eq!(b("schema.codetable.single_code_input"), json!(true));
-        assert_eq!(b("schema.codetable.frequency.enabled"), json!(true));
-        assert_eq!(b("schema.codetable.frequency.strategy"), json!("position"));
-        assert_eq!(b("schema.codetable.frequency.protect_top_n_len1"), json!(7));
+        // 定制版物理删除的 frequency.* 项不建行，即便 core 仍给值。
+        let all = visible_keys_of(&m, SchemeKind::Codetable);
+        assert!(
+            !all.iter()
+                .any(|k| k.starts_with("schema.codetable.frequency."))
+        );
     }
 
     /// 数值下拉（`number_select`）的初值按**数字**匹配，写回也是数字：写成字符串 `"2"`
@@ -903,11 +903,17 @@ mod tests {
     #[test]
     fn number_select_round_trips_as_an_integer() {
         let m = manifest();
+        // 定制版删掉了 short_code_yield_level（唯一的 codetable number_select），
+        // 该控件类随之不再出现；core 仍给值时也不该建行。
         let eff = json!({ "schema.codetable.short_code_yield_level": 2 });
         let f = CtFields::default();
         f.seed(&m, &ct_seed(&m, eff.clone(), eff));
-        let key = "schema.codetable.short_code_yield_level";
-        assert_eq!(f.items.borrow()[key].val.value(), json!(2));
+        assert!(
+            f.items
+                .borrow()
+                .keys()
+                .all(|k| k != "schema.codetable.short_code_yield_level")
+        );
     }
 
     /// core 没给的键不出控件。
@@ -929,7 +935,7 @@ mod tests {
         let f = CtFields::default();
         f.seed(&m, &ct_seed(&m, json!({}), json!({})));
         let groups = f.plan();
-        assert!(groups.len() >= 2, "实际 {} 组", groups.len());
+        assert!(!groups.is_empty());
         assert!(
             groups
                 .iter()
@@ -941,15 +947,14 @@ mod tests {
                 .find(|g| g.keys.iter().any(|x| x == k))
                 .map(|g| g.title.clone())
         };
-        for (k, want) in [
-            ("schema.codetable.frequency.enabled", "词频调整"),
-            ("schema.codetable.frequency.strategy", "词频调整"),
-            ("schema.codetable.auto_phrase.promote_count", "自动造词"),
-            ("schema.codetable.english_merge.block_commit", "英文候选"),
+        // 定制版精简后只剩「上屏行为」一个分组，直属项都落在这里。
+        for k in [
+            "schema.codetable.top_code_commit",
+            "schema.codetable.punct_commit",
+            "schema.codetable.single_code_input",
         ] {
-            assert_eq!(group_of_key(k).as_deref(), Some(want), "{k}");
+            assert_eq!(group_of_key(k).as_deref(), Some(CT_SECTION), "{k}");
         }
-        assert_eq!(groups[0].title, CT_SECTION, "无分组的直属项排最前");
         let total: usize = groups.iter().map(|g| g.keys.len()).sum();
         assert_eq!(
             total,
@@ -966,40 +971,35 @@ mod tests {
         let seed = ct_seed(&m, json!({}), json!({}));
         f.seed(&m, &seed);
         let groups = f.plan();
-        let (g0, g1) = (&groups[0].title, "词频调整");
+        let g0 = &groups[0].title;
         assert_eq!(f.group_summary(g0).get(), "全部默认");
 
-        set_bool(&f, "schema.codetable.frequency.enabled", true);
+        set_bool(&f, "schema.codetable.top_code_commit", true);
         f.refresh_group_summaries();
-        assert_eq!(f.group_summary(g0).get(), "全部默认", "另一组不该被算进来");
-        assert_eq!(f.group_summary(g1).get(), "已修改 1 项");
+        assert_eq!(f.group_summary(g0).get(), "已修改 1 项");
+        // 不存在的组的摘要保持默认，不误算。
+        assert_eq!(f.group_summary("不存在的组").get(), "全部默认");
 
         f.seed(&m, &seed);
         assert_eq!(
-            f.group_summary(g1).get(),
+            f.group_summary(g0).get(),
             "全部默认",
             "换方案后摘要必须重置"
         );
     }
 
-    /// 「已修改」= 当前值与方案默认不同；数值按大小比。
+    /// 「已修改」= 当前值与方案默认不同。
     #[test]
     fn modified_means_differing_from_scheme_default() {
         let m = manifest();
         let eff = json!({ "schema.codetable.top_code_commit": true,
-                          "schema.codetable.frequency.half_life": 48,
-                          "schema.codetable.frequency.protect_top_n": 3 });
+                          "schema.codetable.punct_commit": true });
         let def = json!({ "schema.codetable.top_code_commit": false,
-                          "schema.codetable.frequency.half_life": 48.0,
-                          "schema.codetable.frequency.protect_top_n": 0 });
+                          "schema.codetable.punct_commit": false });
         let f = CtFields::default();
         f.seed(&m, &ct_seed(&m, eff, def));
         assert!(modified(&f, "schema.codetable.top_code_commit"));
-        assert!(modified(&f, "schema.codetable.frequency.protect_top_n"));
-        assert!(
-            !modified(&f, "schema.codetable.frequency.half_life"),
-            "48 与 48.0 是同一个值"
-        );
+        assert!(modified(&f, "schema.codetable.punct_commit"));
         assert_eq!(f.custom_count(), 2);
         // 改回默认值即不再算改过。
         set_bool(&f, "schema.codetable.top_code_commit", false);
@@ -1030,15 +1030,15 @@ mod tests {
             &m,
             &ct_seed(
                 &m,
-                json!({ "schema.codetable.short_code_yield_level": 2 }),
-                json!({ "schema.codetable.short_code_yield_level": 3 }),
+                json!({ "schema.codetable.punct_commit": true }),
+                json!({ "schema.codetable.punct_commit": false }),
             ),
         );
-        let key = "schema.codetable.short_code_yield_level";
+        let key = "schema.codetable.punct_commit";
         assert_eq!(f.custom_count(), 1);
         f.revert_all();
         assert_eq!(f.custom_count(), 0);
-        assert_eq!(f.items.borrow()[key].val.value(), json!(3));
+        assert_eq!(f.items.borrow()[key].val.value(), json!(false));
     }
 
     /// 脏判定决定「打开看一眼再关掉」会不会写盘：刚播种不脏，拨动即脏，重播后回到干净。
@@ -1066,10 +1066,10 @@ mod tests {
         let f = CtFields::default();
         f.seed(&m, &ct_seed(&m, json!({}), json!({})));
         let clo = f
-            .enabled_when(Some("schema.codetable.frequency.enabled == true"))
+            .enabled_when(Some("schema.codetable.top_code_commit == true"))
             .expect("表达式应能解析");
         assert!(!clo());
-        set_bool(&f, "schema.codetable.frequency.enabled", true);
+        set_bool(&f, "schema.codetable.top_code_commit", true);
         assert!(clo());
     }
 
@@ -1088,13 +1088,16 @@ mod tests {
             ),
         );
         set_bool(&f, "schema.codetable.punct_commit", false);
-        set_bool(&f, "schema.codetable.wildcard", true);
+        set_bool(&f, "schema.codetable.single_code_input", true);
         let (sets, resets) = f.changes(false, &|_| false);
         assert_eq!(
             sets,
             vec![
                 ("schema.codetable.top_code_commit".to_string(), json!(true)),
-                ("schema.codetable.wildcard".to_string(), json!(true)),
+                (
+                    "schema.codetable.single_code_input".to_string(),
+                    json!(true)
+                ),
             ]
         );
         assert_eq!(resets, ["schema.codetable.punct_commit"]);
@@ -1164,63 +1167,55 @@ mod tests {
         let map = |v: Value| v.as_object().unwrap().clone();
         let f = CtFields::default();
         let seed = CtSeed {
-            kind: SchemeKind::Pinyin { shuangpin: true },
-            effective: map(json!({ "schema.pinyin.aux_code.enabled": true,
-                                   "schema.pinyin.aux_code.max_phrase_len": 4 })),
-            default: map(json!({ "schema.pinyin.aux_code.enabled": false,
-                                 "schema.pinyin.aux_code.max_phrase_len": 4 })),
+            kind: SchemeKind::Codetable,
+            effective: map(json!({ "schema.codetable.top_code_commit": true,
+                                   "schema.codetable.punct_commit": true })),
+            default: map(json!({ "schema.codetable.top_code_commit": false,
+                                 "schema.codetable.punct_commit": false })),
             builtin: Default::default(),
         };
         f.seed_keys(
             &m,
             &seed,
             &[
-                "schema.pinyin.aux_code.enabled".into(),
-                "schema.pinyin.aux_code.max_phrase_len".into(),
+                "schema.codetable.top_code_commit".into(),
+                "schema.codetable.punct_commit".into(),
             ],
-            "辅助码",
+            "码表",
         );
         assert_eq!(f.plan().len(), 1);
-        assert_eq!(f.custom_count(), 1);
+        assert_eq!(f.custom_count(), 2);
         f.revert_all();
         let (sets, resets) = f.changes(true, &|_| false);
         assert!(sets.is_empty());
-        assert_eq!(resets, ["schema.pinyin.aux_code.enabled"]);
+        assert_eq!(
+            resets,
+            [
+                "schema.codetable.punct_commit",
+                "schema.codetable.top_code_commit"
+            ]
+        );
     }
 
-    /// 各类方案这一页收哪些项：只收本类的键；辅助码另有一页；双拼专有项只给双拼方案；
-    /// 引擎卡的双拼镜像项不进来。
+    /// 各类方案这一页收哪些项：只收本类的键。定制版只保留码表方案的参数页，
+    /// 拼音/双拼/混输/英文的项已从 UI 清单物理删除，这些方案类型在本页没有行。
     #[test]
     fn each_kind_lists_only_its_own_keys() {
         let m = manifest();
         let keys = |k| visible_keys_of(&m, k);
-        let full = keys(SchemeKind::Pinyin { shuangpin: false });
-        let sp = keys(SchemeKind::Pinyin { shuangpin: true });
-        assert!(!full.is_empty());
+        let cd = keys(SchemeKind::Codetable);
+        assert!(!cd.is_empty());
         assert!(
-            full.iter().all(|k| k.starts_with("schema.pinyin.")),
-            "{full:?}"
+            cd.iter().all(|k| k.starts_with("schema.codetable.")),
+            "{cd:?}"
         );
-        assert!(!full.iter().any(|k| k.starts_with(AUX_PREFIX)));
-        assert!(
-            !full
-                .iter()
-                .any(|k| k.starts_with("schema.pinyin.shuangpin."))
-        );
-        assert!(sp.iter().all(|k| k.starts_with("schema.pinyin.")), "{sp:?}");
-        assert!(
-            sp.iter()
-                .any(|k| k == "schema.pinyin.shuangpin.allow_full_pinyin")
-        );
-        assert_eq!(sp.len(), full.len() + 1, "双拼只多出双拼专有项");
-        for (kind, prefix) in [
-            (SchemeKind::Codetable, "schema.codetable."),
-            (SchemeKind::Mixed, "schema.mix."),
-            (SchemeKind::English, "schema.english."),
+        for kind in [
+            SchemeKind::Pinyin { shuangpin: false },
+            SchemeKind::Pinyin { shuangpin: true },
+            SchemeKind::Mixed,
+            SchemeKind::English,
         ] {
-            let ks = keys(kind);
-            assert!(!ks.is_empty(), "{kind:?}");
-            assert!(ks.iter().all(|k| k.starts_with(prefix)), "{kind:?} {ks:?}");
+            assert!(keys(kind).is_empty(), "{kind:?} 的 UI 项已删，本页不该有行");
         }
         assert_eq!(
             SchemeKind::of("pinyin", "shuangpin"),
@@ -1235,11 +1230,19 @@ mod tests {
         let m = manifest();
         let ks = visible_keys_of(&m, SchemeKind::Codetable);
         for k in [
+            "schema.codetable.top_code_commit",
+            "schema.codetable.punct_commit",
+            "schema.codetable.single_code_input",
+        ] {
+            assert!(ks.iter().any(|x| x == k), "{k}");
+        }
+        // 定制版删除的项不该再出现在可见键里。
+        for k in [
             "schema.codetable.short_code_yield_level",
             "schema.codetable.wildcard",
             "schema.codetable.frequency.enabled",
         ] {
-            assert!(ks.iter().any(|x| x == k), "{k}");
+            assert!(!ks.iter().any(|x| x == k), "{k} 已删不该可见");
         }
     }
 
@@ -1249,9 +1252,10 @@ mod tests {
         let m = manifest();
         let f = CtFields::default();
         f.seed(&m, &ct_seed(&m, json!({}), json!({})));
-        let key = "schema.codetable.frequency.strategy";
+        // 定制版 codetable 页已无下拉项；验证保留的开关项仍能按值写回。
+        let key = "schema.codetable.top_code_commit";
         let st = f.items.borrow()[key].clone();
-        st.val.set_value(&json!("position"));
-        assert_eq!(st.val.value(), json!("position"));
+        st.val.set_value(&json!(true));
+        assert_eq!(st.val.value(), json!(true));
     }
 }

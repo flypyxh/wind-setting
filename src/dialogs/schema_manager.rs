@@ -8624,9 +8624,11 @@ mod section_build_tests {
         unsafe { std::env::set_var("WIND_RPC_MOCK", "1") };
         let m = crate::manifest::Manifest::from_embedded();
         let sp = open_mock_shuangpin();
+        // 定制版把辅助码项从 UI 清单物理删除，辅助码页不再有任何行；
+        // 双拼方案也不该因为这些项而产生待提交改动。
         for k in ["enabled", "direct", "continuous", "max_phrase_len"] {
             let key = format!("schema.pinyin.aux_code.{k}");
-            assert!(sp.settings_aux_ct.row_of(&m, &key).is_some(), "{key}");
+            assert!(sp.settings_aux_ct.row_of(&m, &key).is_none(), "{key}");
         }
         sp.stage_settings_edits();
         assert!(!sp.has_pending_edits());
@@ -8652,7 +8654,7 @@ mod section_build_tests {
         unsafe { std::env::remove_var("WIND_RPC_MOCK") };
     }
 
-    /// 辅助码页的改动随「方案设置」一起走 `schema.setSettings`，不写进 cfg。
+    /// 定制版把辅助码项从 UI 清单物理删除：辅助码页没有行，也不产生待提交的编辑。
     #[test]
     fn aux_edits_go_through_set_settings() {
         let _guard = crate::rpc::ENV_LOCK
@@ -8660,16 +8662,17 @@ mod section_build_tests {
             .unwrap_or_else(|e| e.into_inner());
         unsafe { std::env::set_var("WIND_RPC_MOCK", "1") };
         let state = open_mock_shuangpin();
-        let key = "schema.pinyin.aux_code.max_phrase_len";
-        state.settings_aux_ct.set_for_test(key, &json!(9));
-        assert_eq!(aux_custom_count(&state), 1);
+        assert_eq!(aux_custom_count(&state), 0);
         state.stage_settings_edits();
         let edit = state.pending_edits.borrow()["double_pinyin"].clone();
         assert!(edit.cfg.is_none(), "不该为辅助码写 cfg");
-        let (sets, _) = edit.settings.expect("走 setSettings");
-        assert_eq!(sets, vec![(key.to_string(), json!(9))]);
-
-        // 全部恢复默认：值回到默认，摘要归零。
+        // 没有辅助码行时 settings 里不该出现辅助码键。
+        let (sets, _) = edit.settings.clone().expect("走 setSettings");
+        assert!(
+            sets.iter()
+                .all(|(k, _)| !k.starts_with("schema.pinyin.aux_code.")),
+            "辅助码项已删，不该有编辑"
+        );
         aux_reset_all(&state);
         assert_eq!(aux_custom_count(&state), 0);
         unsafe { std::env::remove_var("WIND_RPC_MOCK") };
