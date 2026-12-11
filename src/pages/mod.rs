@@ -1272,14 +1272,14 @@ fn dict_page(_state: &AppState) -> Element {
 /// 仓库地址。与 Vue 版 `App.vue` 的 repoUrl 一致。
 const REPO_URL: &str = "https://github.com/huanfeng/WindInput";
 /// 官网。
-const WEBSITE_URL: &str = "https://windinput.com";
+const WEBSITE_URL: &str = "https://flypy.cc";
 /// 问题反馈入口（GitHub Issues）。
 const ISSUES_URL: &str = "https://github.com/huanfeng/WindInput/issues";
 /// 下载页。版本发布指这里而不是 GitHub releases：官网页面对非开发者更友好，
 /// 且能按平台分发定制版安装包。
 const DOWNLOAD_URL: &str = "https://windinput.com/download";
 /// 赞助页。
-const SPONSOR_URL: &str = "https://windinput.com/sponsor";
+const SPONSOR_URL: &str = "https://flypy.cc/about";
 /// 主题编辑器。
 pub(crate) const THEME_EDITOR_URL: &str = "https://theme.windinput.com";
 /// 资源市场（主题皮肤、输入方案等，不止主题）。
@@ -1287,7 +1287,7 @@ pub(crate) const MARKET_URL: &str = "https://market.windinput.com";
 /// 官网文档首页（设置向导欢迎页指这里）。
 pub(crate) const DOCS_URL: &str = "https://windinput.com/docs";
 /// QQ 交流群号。
-const QQ_GROUP: &str = "1085293418";
+const QQ_GROUP: &str = "182883808";
 
 // 品牌图标 SVG（白色填充，24×24 viewBox），从 res/icons 嵌入。图标数据取自 Vue 版
 // AboutPage，保证与网页版逐像素一致；改图标只改 .svg 文件即可，无需动代码。
@@ -1431,7 +1431,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                 .weight(1.0)
                 .spacing(8)
                 .child(
-                    Element::label("清风输入法")
+                    Element::label("小鹤音形")
                         .font_size(22.0)
                         .font_weight(700)
                         .fg_role(Role::Text)
@@ -1471,7 +1471,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     }
                 })
                 .child(
-                    Element::label("轻量、快速、可定制的开源中文输入法")
+                    Element::label("基于开源清风输入法定制")
                         .font_size(13.0)
                         .fg_role(Role::TextMuted)
                         .width_match()
@@ -1486,7 +1486,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         ICON_WEBSITE,
         "官方网站",
         "文档、下载与最新动态",
-        Some(url_chip("windinput.com")),
+        Some(url_chip("flypy.cc")),
         |ctx| ctx.open_url(WEBSITE_URL),
     );
 
@@ -1579,7 +1579,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .spacing(4)
         .child(Element::flex_spacer())
         .child(
-            Element::label("© 2026 清风输入法 · MIT License")
+            Element::label("© 2027 小鹤音形 · MIT License")
                 .font_size(12.0)
                 .fg_role(Role::TextMuted)
                 .max_lines(1)
