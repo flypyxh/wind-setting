@@ -166,10 +166,10 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
     //
     // 宽度 140（原 184）：二级导航要在右边再占一栏，一级栏必须让出空间。八个 Tab 名
     // 都是两字，140 - 内外边距 - chip - 间距 后仍有约 70px 给文字，绰绰有余。
-    // 定制版用 `feature:wizard` 关掉向导时侧栏不放入口；用户打开「显示定制版隐藏的设置」
-    // 后才找回来（见 `wizard::should_auto_open` 对自动弹出的另一种处置）。
-    let show_wizard_entry = !crate::custom_hide::wizard_hidden(crate::custom_hide::installed())
-        || app.borrow().setting_config.ui.show_custom_hidden_settings;
+    // 定制版用 `feature:wizard` 关掉向导时侧栏不放入口，且不再随「显示定制版隐藏的设置」
+    // 开关放出（该开关只找回普通设置项，不找回这个流程入口）。
+    // 自动弹出另由 `wizard::should_auto_open` 按内嵌 `feature:wizard` 禁止。
+    let show_wizard_entry = !crate::custom_hide::wizard_hidden(crate::custom_hide::installed());
     let mut sidebar = Element::col()
         .width(NAV_W)
         .height_match()
