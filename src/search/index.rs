@@ -881,11 +881,11 @@ mod tests {
         assert_eq!(e.path, vec!["方案", "双拼", "词频调整 · 扩展设置"]);
     }
 
-    /// 不上卡的项（及收在不上卡主开关里的参数）：打开那张卡所绑方案的方案对话框；
-    /// 辅助码项停在「辅助码」页，其余停在「方案设置」页。
+    /// 不上卡的项（及收在不上卡主开关里的参数）：打开那张卡所绑方案的方案对话框。
+    /// 定制版物理删除的项（词频策略 / 短码让位 / 辅助码直出）已不在索引里，另由
+    /// `schema_level_entries_follow_physically_removed_items` 守门。
     #[test]
     fn off_card_items_open_the_scheme_dialog() {
-        use crate::dialogs::schema_manager::SettingsTab;
         let m = manifest();
         let idx = build_index(&m);
         let target = |id: &str| {
@@ -894,30 +894,20 @@ mod tests {
                 .unwrap_or_else(|| panic!("{id} 应可搜到"))
                 .clone()
         };
-        let e = target("schema.codetable.frequency.strategy");
-        assert_eq!(
-            e.target,
-            JumpTarget::SchemeForm {
-                card: "码表".into(),
-                tab: SettingsTab::Overrides.index(),
-            }
-        );
-        assert_eq!(e.path, vec!["方案", "码表", "完整设置 · 方案设置"]);
-        assert!(matches!(
-            target("schema.codetable.short_code_yield_level").target,
-            JumpTarget::SchemeForm { .. }
-        ));
-        assert_eq!(
-            target("schema.pinyin.aux_code.direct").target,
-            JumpTarget::SchemeForm {
-                card: "全拼".into(),
-                tab: SettingsTab::Aux.index(),
-            }
-        );
         assert!(matches!(
             target("schema.codetable.top_code_commit").target,
             JumpTarget::Row { .. }
         ));
+        for removed in [
+            "schema.codetable.frequency.strategy",
+            "schema.codetable.short_code_yield_level",
+            "schema.pinyin.aux_code.direct",
+        ] {
+            assert!(
+                !idx.iter().any(|e| e.id == removed),
+                "{removed} 已被物理删除，不应出现在索引"
+            );
+        }
     }
 
     /// 模糊音那 13 个开关挤在对话框的一个网格里，索引须落到**整块**的锚点上而不是各自
