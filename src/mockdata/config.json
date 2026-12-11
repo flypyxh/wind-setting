@@ -1,6 +1,6 @@
 {
  "debug": {
-  "log_level": "info",
+  "log_level": "off",
   "log_max_files": 10,
   "log_max_size_mb": 10
  },
@@ -12,7 +12,7 @@
   "add_word": {
    "candidate_layout": "vertical"
   },
-  "alt_commit": "off",
+  "alt_commit": "comment",
   "association": {
    "backspace_cancels_only": true,
    "bigram": true,
@@ -29,32 +29,26 @@
    "space_commits": true
   },
   "auto_pair": {
-   "chinese": false,
-   "chinese_pairs": [
-    "（）",
-    "【】",
-    "｛｝",
-    "《》",
-    "〈〉"
-   ],
+   "chinese": true,
+   "chinese_pairs": [],
    "commit_via_composition": false,
    "english": false,
    "english_pairs": [
     "()",
     "[]",
-    "{}",
-    "<>"
+    "{}"
    ],
    "jump_out_keys": [
-    "right_symbol"
+    "tab",
+    "enter"
    ],
    "state_ttl_secs": 120
   },
   "buffer_symbol_chars": "-",
   "capslock": {
-   "cancel_on_mode_switch": false,
-   "commit_upper": false,
-   "mode_after_cancel": "chinese"
+   "cancel_on_mode_switch": true,
+   "commit_upper": true,
+   "mode_after_cancel": "toggle"
   },
   "caret": {
    "add_word_via_composition": false,
@@ -62,17 +56,17 @@
    "special_via_composition": true,
    "temp_pinyin_via_composition": true
   },
-  "caret_scoped_candidates": false,
+  "caret_scoped_candidates": true,
   "cmdbar": {
    "backspace_collapse_group": true,
-   "candidate_prefix": "⚡",
+   "candidate_prefix": "",
    "enabled": false,
    "group_per_page": 0
   },
   "commit_newline": "keep",
   "correction": {
    "custom": [],
-   "enabled": true,
+   "enabled": false,
    "hint": {
     "correction": false,
     "enabled": false,
@@ -98,36 +92,13 @@
    "chinese_punct": true,
    "full_width": false,
    "remember_last_state": false,
-   "state_scope": "global"
+   "state_scope": "app"
   },
   "email": {
    "candidate_layout": "follow",
-   "enabled": false,
+   "enabled": true,
    "suffixes": [
-    "qq.com",
-    "163.com",
-    "126.com",
-    "foxmail.com",
-    "sina.com",
-    "sina.cn",
-    "sohu.com",
-    "139.com",
-    "189.cn",
-    "aliyun.com",
-    "yeah.net",
-    "21cn.com",
-    "tom.com",
-    "gmail.com",
-    "outlook.com",
-    "hotmail.com",
-    "yahoo.com",
-    "icloud.com",
-    "live.com",
-    "me.com",
-    "proton.me",
-    "protonmail.com",
-    "aol.com",
-    "gmx.com"
+    "qq.com"
    ]
   },
   "emoji": {
@@ -140,7 +111,7 @@
    "modules": {
     "frost_chem": false,
     "frost_diezi": false,
-    "frost_emoji": true,
+    "frost_emoji": false,
     "frost_greek": false,
     "frost_keys": false,
     "frost_misc": false,
@@ -153,7 +124,7 @@
   },
   "english_case_cycle_key": "",
   "enter_behavior": "commit",
-  "filter_mode": "smart",
+  "filter_mode": "gb18030",
   "fuzzy": {
    "an_ang": false,
    "ch_c": false,
@@ -173,42 +144,55 @@
   },
   "ignore_host_ime_switch": false,
   "numpad_behavior": "direct",
-  "numpad_half_width": false,
+  "numpad_half_width": true,
   "password_force_english": true,
   "phrase": {
    "min_prefix": 2,
    "prefix_match": true
   },
   "punct": {
-   "custom_enabled": false,
-   "custom_mappings": {},
-   "follow_mode": false,
+   "custom_enabled": true,
+   "custom_mappings": {
+    "/": [
+     "、",
+     "／",
+     "、",
+     "/"
+    ],
+    "`": [
+     "`",
+     "｀",
+     "`",
+     "`"
+    ]
+   },
+   "follow_mode": true,
    "latin_smart_list": "./_:@",
    "smart_after_digit": true,
    "smart_after_latin": false,
-   "smart_list": ".,:"
+   "smart_list": "."
   },
-  "punct_on_empty_behavior": "clear",
+  "punct_on_empty_behavior": "clear_no_input",
   "rare_char": {
    "include_blocks": [],
    "trigger_keys": []
   },
   "rare_phrase": "keep",
   "reverse": {
-   "candidate_layout": "follow",
+   "candidate_layout": "horizontal",
    "clip_max_chars": 16,
-   "lookup_disabled_dicts": false
+   "lookup_disabled_dicts": true
   },
   "s2t": {
    "enabled": false,
-   "variant": "s2t"
+   "variant": "s2hk"
   },
   "scope_relax": {
    "always_append": false,
    "page_end_key": true,
    "prefix": "·"
   },
-  "space_on_empty_behavior": "commit",
+  "space_on_empty_behavior": "clear",
   "spacing": {
    "cjk_digit": false,
    "cjk_latin": false
@@ -217,16 +201,16 @@
    "english_chars": ".,?!:;",
    "english_mode": false,
    "english_punct_mode": false,
-   "smart_chars": "。，？！：；、～￥·……——",
+   "smart_chars": "。，？！：；、～￥·……——（）【】《》〈〉",
    "smart_method": "delete_replace",
-   "smart_mode": false,
-   "smart_timeout_ms": 500
+   "smart_mode": true,
+   "smart_timeout_ms": 250
   },
   "t2s": {
    "enabled": false
   },
   "temp_english": {
-   "allow_symbols": false,
+   "allow_symbols": true,
    "candidate_layout": "follow",
    "case_follow_input": true,
    "case_variants": true,
@@ -236,24 +220,22 @@
    "raw_candidate": "always",
    "shift_behavior": "temp_english",
    "shift_when_composing": "buffer",
-   "show_candidates": true,
+   "show_candidates": false,
    "space_as_input": false,
    "symbol_chars": "0123456789+-_.@#/",
    "trigger_keys": []
   },
   "temp_pinyin": {
    "candidate_layout": "follow",
-   "enabled": true,
+   "enabled": false,
    "hotkey": "",
-   "trigger_keys": [
-    "backtick"
-   ]
+   "trigger_keys": []
   },
   "top_commit_learn": true,
   "top_commit_mode": "direct_commit",
   "unicode": {
    "candidate_layout": "follow",
-   "enabled": false,
+   "enabled": true,
    "prefixes": [
     "u+",
     "U+"
@@ -273,49 +255,56 @@
   }
  },
  "keys": {
-  "activate_ime": "ctrl+shift+[",
+  "activate_ime": "ctrl+'",
   "add_word": "ctrl+equal",
   "commit_on_switch": true,
   "ctrl_space_toggle": true,
-  "delete_candidate": "ctrl+shift+number",
-  "global_hotkeys": [],
-  "highlight_keys": [
-   "arrows",
-   "tab"
+  "delete_candidate": "ctrl+alt+number",
+  "global_hotkeys": [
+   "open_dictionary"
   ],
-  "key_actions": {},
-  "open_add_word_dialog": "ctrl+shift+equal",
-  "open_dictionary": "none",
-  "open_settings": "ctrl+shift+]",
+  "highlight_keys": [
+   "arrows"
+  ],
+  "key_actions": {
+   "quote": "mix:quick_mix",
+   "semicolon": "special:kf"
+  },
+  "open_add_word_dialog": "ctrl+alt+equal",
+  "open_dictionary": "ctrl+alt+y",
+  "open_settings": "ctrl+alt+]",
   "overflow": {
-   "number_key": "ignore",
+   "number_key": "commit_and_input",
    "page_key": "ignore",
-   "select_char_key": "ignore",
-   "select_key": "ignore"
+   "select_char_key": "commit_and_input",
+   "select_key": "commit_and_input"
   },
   "page_keys": [
-   "pageupdown",
-   "minus_equal"
+   "brackets"
   ],
   "pin_candidate": "ctrl+number",
-  "quick_input_select": "ctrl+number",
+  "quick_input_select": "none",
   "select_char_keys": [],
   "select_key_groups": [
    "semicolon_quote"
   ],
-  "session_actions": {},
-  "softkeyboard": "ctrl+shift+k",
-  "switch_engine": "ctrl+shift+e",
-  "take_screenshot": "ctrl+shift+f11",
-  "toggle_full_width": "shift+space",
+  "session_actions": {
+   "lbracket": "page_screen_prev",
+   "rbracket": "page_screen_next",
+   "tab": "cancel"
+  },
+  "softkeyboard": "ctrl+alt+k",
+  "switch_engine": "ctrl+alt+u",
+  "take_screenshot": "ctrl+alt+f11",
+  "toggle_full_width": "none",
   "toggle_mode_keys": [
    "lshift",
    "rshift"
   ],
   "toggle_punct": "ctrl+.",
-  "toggle_s2t": "ctrl+shift+j",
+  "toggle_s2t": "ctrl+alt+j",
   "toggle_t2s": "none",
-  "toggle_toolbar": "ctrl+shift+\\"
+  "toggle_toolbar": "ctrl+alt+\\"
  },
  "mobile": {
   "association": {
@@ -334,7 +323,7 @@
   }
  },
  "schema": {
-  "active": "wubi86",
+  "active": "flypy",
   "available": [
    "wubi86",
    "pinyin_simp"
@@ -350,7 +339,7 @@
     "idle_timeout_ms": 0,
     "max_phrase_len": 5,
     "min_phrase_len": 2,
-    "promote_count": 3,
+    "promote_count": 0,
     "temp_max_entries": 5000
    },
    "clear_on_empty_max": false,
@@ -362,7 +351,7 @@
     "enable": false,
     "exact_position": 1,
     "max_count": 2,
-    "min_length": 3
+    "min_length": 0
    },
    "frequency": {
     "enabled": false,
@@ -373,11 +362,11 @@
     "protect_top_n_len2": 1,
     "protect_top_n_len3": 0,
     "record_always": false,
-    "strategy": "top"
+    "strategy": "step"
    },
    "input_chars": "",
    "leading_chars": "",
-   "punct_commit": true,
+   "punct_commit": false,
    "sentence_count": 1,
    "sentence_cycle_key": "",
    "sentence_grammar_weight": 0.5,
@@ -385,15 +374,15 @@
    "short_code_yield_level": 0,
    "show_code_hint": true,
    "single_char": false,
-   "single_code_complete": true,
+   "single_code_complete": false,
    "single_code_input": false,
-   "top_code_commit": true,
+   "top_code_commit": false,
    "top_on_empty": false,
    "wildcard": false,
    "wildcard_key": "z",
    "wildcard_single_only": false,
    "z_key_action": "",
-   "z_key_repeat": true
+   "z_key_repeat": false
   },
   "dict_cache_policy": "lock",
   "english": {
@@ -419,7 +408,7 @@
   "frequency": {
    "exclude_blocks": []
   },
-  "keep_all_loaded": false,
+  "keep_all_loaded": true,
   "mix": {
    "auto_commit_block_on_english": false,
    "auto_commit_block_on_pinyin": true,
@@ -431,8 +420,8 @@
    "english_complete_position": 2,
    "english_exact_position": 1,
    "english_max_count": 2,
-   "min_english_length": 3,
-   "min_pinyin_length": 2,
+   "min_english_length": 0,
+   "min_pinyin_length": 0,
    "pinyin_only_overflow": true,
    "pinyin_partial_candidates": false,
    "pinyin_partial_candidates_overflow": true,
@@ -442,24 +431,20 @@
   },
   "mix_modes": [
    {
-    "candidate_layout": "vertical",
-    "free_input": "auto",
-    "free_input_takes_select_keys": true,
+    "candidate_layout": "follow",
+    "free_input": "off",
+    "free_input_takes_select_keys": false,
     "id": "quick_mix",
     "members": [
      "quick_input.calc",
      "quick_input.number",
      "quick_input.date",
-     "quick_input.repeat",
-     "$primary_pinyin",
-     "english"
+     "upz"
     ],
-    "name": "快捷",
-    "numeric_letter_select": true,
-    "short_name": "快",
-    "trigger_keys": [
-     "semicolon"
-    ]
+    "name": "便捷",
+    "numeric_letter_select": false,
+    "short_name": "'",
+    "trigger_keys": []
    }
   ],
   "pinyin": {
@@ -467,7 +452,7 @@
     "enabled": true
    },
    "auto_learn": {
-    "enabled": true,
+    "enabled": false,
     "max_word_length": 10,
     "min_word_length": 2,
     "promote_count": 0
@@ -488,20 +473,20 @@
     "enable": false,
     "exact_position": 1,
     "max_count": 2,
-    "min_length": 3
+    "min_length": 0
    },
    "frequency": {
     "base_scale": 0.0,
-    "enabled": true,
+    "enabled": false,
     "half_life": 0.0,
-    "promote_prefix": "single",
+    "promote_prefix": "",
     "recency_peak": 0.0,
     "record_always": false
    },
    "grammar": {
-    "enabled": false,
-    "model": "wanxiang-mini.gram",
-    "weight": 0.5
+    "enabled": true,
+    "model": "",
+    "weight": 0.0
    },
    "sentence_count": 1,
    "sentence_cycle_key": "",
@@ -514,17 +499,17 @@
    "single_char": false,
    "use_smart_compose": true
   },
-  "primary_codetable": "",
+  "primary_codetable": "flypy",
   "primary_pinyin": "",
   "quick_input": {
-   "decimal_places": 6,
-   "history_max": 1000
+   "decimal_places": 2,
+   "history_max": 10
   }
  },
  "stats": {
   "enabled": true,
-  "speed_factor": 0.8500000238418579,
-  "track_english": true
+  "speed_factor": 0.9800000190734863,
+  "track_english": false
  },
  "system": {
   "dota2_compat": false,
@@ -533,47 +518,42 @@
  "ui": {
   "candidate": {
    "auto_comment_dicts": true,
-   "comment_above": false,
+   "comment_above": true,
    "comment_max_chars_horizontal": 0,
    "comment_max_chars_vertical": 0,
    "custom_x": 0,
    "custom_y": 0,
-   "double_click_screenshot": false,
+   "double_click_screenshot": true,
    "fast_first_show_fallback_ms": 25,
    "fast_typing_window_ms": 100,
-   "first_show_mode": "fast",
+   "first_show_mode": "instant",
    "first_show_settle_ratio": 0.800000011920929,
    "flip_when_above": false,
    "font_size": 0.0,
-   "grid_categories": [
-    "all",
-    "single",
-    "phrase",
-    "rare"
-   ],
+   "grid_categories": [],
    "grid_cell_max_chars": 6,
-   "grid_expand": false,
-   "grid_expand_advance": true,
-   "grid_index_fill": "rows",
-   "grid_page_skip_numbered": false,
-   "grid_pageupdown_screen": true,
-   "grid_rows": 5,
+   "grid_expand": true,
+   "grid_expand_advance": false,
+   "grid_index_fill": "cells",
+   "grid_page_skip_numbered": true,
+   "grid_pageupdown_screen": false,
+   "grid_rows": 2,
    "hide_window": false,
    "index_labels": [],
    "layout": "horizontal",
-   "max_chars": 16,
+   "max_chars": 22,
    "min_rows": 0,
    "min_window_height_horizontal": 0,
    "min_window_height_vertical": 0,
-   "min_window_width_horizontal": 0,
+   "min_window_width_horizontal": 76,
    "min_window_width_vertical": 0,
-   "offset_x": 0,
-   "offset_y": 0,
-   "page_number_display": "",
-   "pager_bar_display": "",
+   "offset_x": 4,
+   "offset_y": 4,
+   "page_number_display": "show",
+   "pager_bar_display": "auto",
    "pager_follow_cursor": true,
    "pager_in_preedit": false,
-   "per_page": 7,
+   "per_page": 5,
    "per_page_extended": 0,
    "position_mode": "follow_caret",
    "preedit_display": "app_inline",
@@ -586,11 +566,15 @@
     "global": {},
     "mode": {},
     "schema": {},
-    "type": {}
+    "type": {
+     "codetable": {
+      "detail_horizontal": "inherit"
+     }
+    }
    },
    "enabled": true,
    "state": "default",
-   "switch_key": "f1",
+   "switch_key": "lctrl",
    "switch_mode": "session",
    "templates": []
   },
@@ -601,22 +585,22 @@
    "path": "",
    "render_mode": "directwrite",
    "scripts": {},
-   "weight": 0
+   "weight": 400
   },
   "labels": {
    "caps_lock": "A",
-   "english": "英"
+   "english": "En"
   },
   "langbar": {
-   "badge": "none",
-   "badge_alpha": 0.8799999952316284,
+   "badge": "corner",
+   "badge_alpha": 1.0,
    "badge_scale": 1.0,
    "badges": [
     {
      "color_dark": "#2288E0",
      "color_light": "#2288E0",
      "corner": "bottom_right",
-     "enabled": true,
+     "enabled": false,
      "scale": 1.0,
      "state": "punct_cn"
     },
@@ -629,7 +613,7 @@
      "state": "punct_en"
     },
     {
-     "color_dark": "#E0447A",
+     "color_dark": "#FFFFFF",
      "color_light": "#E0447A",
      "corner": "top_right",
      "enabled": true,
@@ -643,32 +627,31 @@
    "text_color_en_light": ""
   },
   "mode_indicator": {
-   "style": "short"
+   "style": "none"
   },
   "status": {
    "caret_side": "below",
    "custom_x": 0,
    "custom_y": 0,
    "display_mode": "temp",
-   "duration": 800,
-   "enabled": true,
+   "duration": 500,
+   "enabled": false,
    "fallback_position": "last",
    "items": [
     "schema",
-    "punct",
     "full_width",
     "s2t",
     "caps"
    ],
-   "offset_x": 0,
-   "offset_y": 0,
+   "offset_x": 20,
+   "offset_y": -150,
    "position_mode": "follow_caret",
-   "schema_name_style": "full",
-   "show_on_focus": false
+   "schema_name_style": "short",
+   "show_on_focus": true
   },
   "theme": {
    "animation": true,
-   "name": "default",
+   "name": "小鹤-蓝",
    "style": "system"
   },
   "toolbar": {
@@ -677,7 +660,7 @@
    "auto_hide_hover_reveal": false,
    "buttons": [],
    "fullscreen_watch": true,
-   "hide_in_english": false,
+   "hide_in_english": true,
    "hide_in_fullscreen": true,
    "items": [
     "mode",
@@ -686,21 +669,21 @@
     "-s2t",
     "-t2s",
     "soft_keyboard",
-    "settings"
+    "-settings"
    ],
    "vertical": false,
-   "visible": true
+   "visible": false
   },
   "tooltip": {
    "delay": 200,
-   "enabled": true,
+   "enabled": false,
    "hover": true,
    "max_chars": 200,
    "pin_hint": true,
    "sections": [
     {
      "each": "",
-     "enabled": true,
+     "enabled": false,
      "inline": false,
      "label": "完整原文",
      "promote": "",
@@ -708,7 +691,7 @@
     },
     {
      "each": "",
-     "enabled": true,
+     "enabled": false,
      "inline": false,
      "label": "编码{(${code_source})}",
      "promote": "",
@@ -716,7 +699,7 @@
     },
     {
      "each": "han",
-     "enabled": true,
+     "enabled": false,
      "inline": false,
      "label": "拼音",
      "promote": "",
@@ -732,7 +715,7 @@
     },
     {
      "each": "",
-     "enabled": true,
+     "enabled": false,
      "inline": false,
      "label": "释义",
      "promote": "",
