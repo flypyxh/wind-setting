@@ -44,7 +44,14 @@ jobs:
 
       - name: fmt 检查
         working-directory: wind-setting
-        run: cargo fmt --all -- --check
+        run: |
+          if ! cargo fmt --all -- --check 2> fmt.diff; then
+            echo '### cargo fmt 差异' >> "$GITHUB_STEP_SUMMARY"
+            echo '```diff' >> "$GITHUB_STEP_SUMMARY"
+            cat fmt.diff >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
 
       - name: 单元测试
         working-directory: wind-setting
