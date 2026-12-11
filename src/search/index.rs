@@ -910,44 +910,26 @@ mod tests {
         }
     }
 
-    /// 模糊音那 13 个开关挤在对话框的一个网格里，索引须落到**整块**的锚点上而不是各自
-    /// 的 key（逐格闪一个 `zh ↔ z` 大小的方块没人看得见）；总开关则是页面上的那一行。
+    /// 定制版从 UI 清单物理删除了模糊音项，索引里不该再有这些可搜到的幽灵条目。
     #[test]
     fn fuzzy_items_use_block_anchor() {
         let m = manifest();
         let idx = build_index(&m);
-        let pair = idx
-            .iter()
-            .find(|e| e.id == "input.fuzzy.n_l")
-            .expect("模糊音应有可索引项");
-        assert_eq!(
-            pair.target,
-            JumpTarget::RowInDialog {
-                tab: crate::cli::page_to_index("schema").unwrap(),
-                host_anchor: "input.fuzzy".into(),
-                dialog: FUZZY_MASTER.into(),
-                anchor: "input.fuzzy#in-dialog".into(),
-            }
-        );
-        let master = idx.iter().find(|e| e.id == FUZZY_MASTER).unwrap();
-        match &master.target {
-            JumpTarget::Row { anchor, .. } => assert_eq!(anchor, "input.fuzzy"),
-            other => panic!("模糊音总开关应落页面块锚点，实际 {other:?}"),
+        for id in ["input.fuzzy.n_l", FUZZY_MASTER] {
+            assert!(
+                !idx.iter().any(|e| e.id == id),
+                "{id} 已被物理删除，不应出现在索引"
+            );
         }
     }
 
-    /// 「与精确拼音统一词频排序」是模糊音卡上自己的一行，搜索落到那一行而不是对话框。
+    /// 模糊音统一词频开关同样已被删除，不该出现在索引。
     #[test]
     fn equal_rank_is_a_row_on_the_fuzzy_card() {
         let idx = build_index(&manifest());
-        let e = idx
-            .iter()
-            .find(|e| e.id == "input.fuzzy.equal_rank")
-            .expect("统一词频开关应可搜索");
         assert!(
-            matches!(&e.target, JumpTarget::Row { anchor, .. } if anchor == FUZZY_EQUAL_RANK),
-            "{:?}",
-            e.target
+            !idx.iter().any(|e| e.id == "input.fuzzy.equal_rank"),
+            "input.fuzzy.equal_rank 已被物理删除"
         );
     }
 

@@ -349,8 +349,8 @@ mod tests {
         let pinyin = selectors_of("候选行为");
         st.manifest = settings_manifest(&hide_owned(&pinyin), false);
         assert!(scheme_config_section(&st, "全拼", "候选行为").is_none());
-        // 模糊音是自己一张卡，藏它要藏总开关。
-        assert!(crate::manifest::fuzzy_section(&st).is_some());
+        // 定制版从 UI 清单物理删除了模糊音总开关，模糊音卡恒不出。
+        assert!(crate::manifest::fuzzy_section(&st).is_none());
         st.manifest = settings_manifest(&hide_owned(&["key:input.fuzzy.*".into()]), false);
         assert!(crate::manifest::fuzzy_section(&st).is_none());
     }
