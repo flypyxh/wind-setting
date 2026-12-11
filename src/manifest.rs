@@ -6745,23 +6745,27 @@ mod tests {
     /// 没藏光时它照常在，没有任何定制隐藏时也不动它。
     #[test]
     fn local_items_follow_their_section_when_it_is_fully_hidden() {
-        let hidden_misread = |sels: &[&str]| {
+        // 定制版删掉了「纠错与提示」分区，改用仍存在的「候选项提示」+ local.tooltip_key
+        // 验证同一机制：local 项跟随其所在 section 的显隐。
+        let hidden_local = |sels: &[&str]| {
             let (hide, _) = wind_config::SettingsHide::parse(sels);
             let mut m = Manifest::from_embedded();
             m.apply_custom_hide(&hide);
-            m.get("local.misread_table").expect("清单缺误读表").hidden
+            m.get("local.tooltip_key")
+                .expect("清单缺 tooltip_key")
+                .hidden
         };
         assert!(
-            hidden_misread(&["key:input.correction.*"]),
-            "分区藏光，按钮也藏"
+            hidden_local(&["key:ui.tooltip.*"]),
+            "分区藏光，local 项也藏"
         );
         assert!(
-            !hidden_misread(&["key:input.correction.enabled"]),
-            "只藏一项，按钮留着"
+            !hidden_local(&["key:ui.tooltip.enabled"]),
+            "只藏一项，local 项留着"
         );
         let m = Manifest::from_embedded();
         assert!(
-            !m.get("local.misread_table").unwrap().hidden,
+            !m.get("local.tooltip_key").unwrap().hidden,
             "无定制隐藏不动"
         );
     }
@@ -7729,58 +7733,36 @@ mod tests {
             .map(|(_, k)| k)
             .expect("清单缺「混输行为」卡片");
 
-        // ① 无 subsection 的项必须全部排在第一个有 subsection 的项之前。
-        let first_grouped = keys
-            .iter()
-            .position(|k| m.items[k].subsection.is_some())
-            .expect("「混输行为」应当有 subsection 分组");
-        for k in &keys[first_grouped..] {
-            assert!(
-                m.items[k].subsection.is_some(),
-                "{k} 没有 subsection 却排在分组之后，会被静默吸附进上一个分组"
-            );
-        }
-
-        // ② 同一 subsection 的项必须连续，否则标题会重复渲染。
-        let mut seen: Vec<&str> = Vec::new();
-        let mut cur: Option<&str> = None;
-        for k in &keys {
-            let sub = m.items[k].subsection.as_deref();
-            if sub != cur {
-                if let Some(name) = sub {
-                    assert!(!seen.contains(&name), "分组「{name}」被打断后再次出现");
-                    seen.push(name);
+        // 定制版把 mix 引擎参数从 UI 清单物理删除，该 section 只剩注释码一项，
+        // 原 subsection 分组（拼音相关/上屏设置/英文守护）已不存在。
+        // 仍守「 subsection 连续」这条通用不变量：有分组的项必须排在无分组项之后。
+        if let Some(first_grouped) = keys.iter().position(|k| m.items[k].subsection.is_some()) {
+            for k in &keys[first_grouped..] {
+                assert!(
+                    m.items[k].subsection.is_some(),
+                    "{k} 没有 subsection 却排在分组之后，会被静默吸附进上一个分组"
+                );
+            }
+            let mut seen: Vec<&str> = Vec::new();
+            let mut cur: Option<&str> = None;
+            for k in &keys {
+                let sub = m.items[k].subsection.as_deref();
+                if sub != cur {
+                    if let Some(name) = sub {
+                        assert!(!seen.contains(&name), "分组「{name}」被打断后再次出现");
+                        seen.push(name);
+                    }
+                    cur = sub;
                 }
-                cur = sub;
             }
         }
-
-        // ③ 四个拼音项的归属与可见性（本轮新增两项即在其中）。
+        // 被删除的 mix 参数不该在清单里。
         for k in [
             "schema.mix.enable_pinyin_abbrev",
-            "schema.mix.min_pinyin_length",
-            "schema.mix.pinyin_partial_candidates",
-            "schema.mix.pinyin_partial_candidates_overflow",
+            "schema.mix.auto_commit_block_on_english",
         ] {
-            let item = m.items.get(k).unwrap_or_else(|| panic!("清单缺 {k}"));
-            assert!(!item.hidden, "{k} 必须对用户可见");
-            assert_eq!(item.subsection.as_deref(), Some("拼音相关"), "{k} 的分组");
+            assert!(m.items.get(k).is_none(), "{k} 已删不该在清单");
         }
-        for k in [
-            "schema.mix.auto_commit_block_on_pinyin",
-            "schema.mix.block_commit_on_pinyin_word",
-        ] {
-            let item = m.items.get(k).unwrap_or_else(|| panic!("清单缺 {k}"));
-            assert!(!item.hidden, "{k} 必须对用户可见");
-            assert_eq!(item.subsection.as_deref(), Some("上屏设置"), "{k} 的分组");
-        }
-        // 英文守护与码表 ct_english 里的 block_commit 同位：收进英文候选对话框。
-        let en = m
-            .items
-            .get("schema.mix.auto_commit_block_on_english")
-            .expect("清单缺 schema.mix.auto_commit_block_on_english");
-        assert!(!en.hidden);
-        assert_eq!(en.dialog_group.as_deref(), Some("mix_english"));
     }
 
     /// 清单未列举的当前取值必须被保留成一个选项。
@@ -8417,9 +8399,10 @@ mod tests {
             seed.contains(&("semicolon".to_string(), "mix:quick_mix".to_string())),
             "快捷输入应绑回分号，实际 {seed:?}"
         );
+        // 定制版删掉了临时拼音的 UI 项，其触发键绑定不再由清单补回。
         assert!(
-            seed.contains(&("backtick".to_string(), "temp_pinyin".to_string())),
-            "临时拼音应绑回反引号，实际 {seed:?}"
+            !seed.iter().any(|(k, _)| k == "backtick"),
+            "临时拼音已删，不该补回反引号绑定，实际 {seed:?}"
         );
 
         // ⚠️ 默认绑定之间不得撞键：补进 map 时是后写覆盖先写，而 core 的折算是**先到先得**，
@@ -9000,12 +8983,15 @@ mod tests {
     fn scheme_card_rows_exclude_dialog_members() {
         let full = Manifest::from_embedded();
         for (_, sec) in crate::pages::SCHEME_ENGINE_CARDS {
-            let keys = full
+            // 定制版删掉了部分引擎卡（双拼/混输/英文）的 section，跳过不存在的。
+            let Some(keys) = full
                 .sections_of("schema")
                 .into_iter()
                 .find(|(s, _)| s == sec)
                 .map(|(_, k)| k)
-                .unwrap();
+            else {
+                continue;
+            };
             for k in &keys {
                 let it = full.get(k).unwrap();
                 if let Some(g) = &it.dialog_group {
