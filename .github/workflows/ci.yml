@@ -107,7 +107,7 @@ jobs:
             echo "::error::CLIPPY_FAILED| $HEADS"
             # 只摘 error 行和它下面的 `-D clippy::lint` 提示，能一次拿到全部 lint 名，
             # 又不会被 Checking 进度行挤掉。最多输出 320 行（8 条 annotation）。
-            grep -E '^(error(\[|:)|warning:)|^ *= note: `-D ' clippy.log > digest.txt
+            grep -E '^(error(\[|:)|warning:)|^ *--> |^ *= note: `-D ' clippy.log > digest.txt
             if [ ! -s digest.txt ]; then
               tail -n 160 clippy.log > digest.txt
             fi
