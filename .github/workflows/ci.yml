@@ -97,12 +97,18 @@ jobs:
       - name: clippy
         working-directory: wind-setting
         run: |
-          # clippy 的日志下载同样需要 admin，失败时把前 80 行编码进 annotation，
+          # clippy 的日志下载同样需要 admin，失败时把第一段真正的报错块编码进 annotation，
           # 公开页面即可读到具体 lint / 文件 / 行号。
-          if ! cargo clippy --all-targets -- -D warnings > clippy.log 2>&1; then
-            HEADS=$(grep -E '^error(\[|:)' clippy.log | paste -sd, -)
+          # 注意：clippy 会输出几十行 "Checking ..."，旧版只摘前 80 行，刚好全被依赖进度占满，
+          # 真正 error 在后面；这里先去掉 ANSI 色码，再从首个 error 开始摘最多 160 行。
+          if ! cargo clippy --all-targets -- -D warnings > clippy.raw.log 2>&1; then
+            sed -r 's/\x1B\[[0-9;]*[mK]//g' clippy.raw.log > clippy.log
+            HEADS=$(grep -E '^(error|warning)(\[|:)' clippy.log | paste -sd, -)
             echo "::error::CLIPPY_FAILED| $HEADS"
-            sed -n '1,80p' clippy.log > digest.txt
+            awk '/^(error|warning)(\[|:)/ {on=1} on {print; n++} n>=160 {exit}' clippy.log > digest.txt
+            if [ ! -s digest.txt ]; then
+              tail -n 160 clippy.log > digest.txt
+            fi
             TOTAL=$(wc -l < digest.txt)
             for start in $(seq 1 40 "$TOTAL"); do
               end=$((start + 39))
