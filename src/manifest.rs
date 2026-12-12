@@ -8252,9 +8252,11 @@ mod tests {
         // 改名 TOML section 会让 find() 落空→静默空对话框，此测试把失败前移到 CI。
         let m = Manifest::from_embedded();
         let secs = m.sections_of("schema");
-        let found = secs.iter().find(|(s, _)| s == "上屏行为");
-        assert!(found.is_some(), "schema 组缺少 section「上屏行为」");
-        assert!(!found.unwrap().1.is_empty(), "section「上屏行为」为空");
+        let (_, keys) = secs
+            .iter()
+            .find(|(s, _)| s == "上屏行为")
+            .expect("schema 组缺少 section「上屏行为」");
+        assert!(!keys.is_empty(), "section「上屏行为」为空");
         // 定制版删掉了这些引擎卡的可渲染配置行，按 sections_of 的规则整节不返回。
         for name in ["主方案设置", "候选行为", "模糊音"] {
             assert!(
