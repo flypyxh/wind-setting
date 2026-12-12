@@ -23,7 +23,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - name: checkout 设置程序
         uses: actions/checkout@v4
@@ -44,21 +44,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: wind-setting
-
-      # 一次性维护步骤：core 注册表/默认值漂移后，用仓库自带入口重建检入快照。
-      # 生成完直接提交回 main；此步在快照重建后会被移除。
-      - name: 重新生成 capabilities / mock 快照
-        working-directory: wind-setting
-        run: |
-          cargo test regenerate_capabilities_snapshot -- --ignored
-          cargo test regenerate_mock_config -- --ignored
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/assets/capabilities.snapshot.json src/mockdata/config.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: 重新生成 core 对齐快照"
-            git push origin HEAD:main
-          fi
 
       # 只检查本 crate：`--all` 会把 path 依赖的 WindInput 工作区也纳入格式门禁，
       # 那些 crate 的格式由 WindInput 主仓自己的 CI 负责。
