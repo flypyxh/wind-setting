@@ -7645,7 +7645,7 @@ mod tests {
             "ui.labels.english",
             "ui.labels.caps_lock",
         ] {
-            assert!(m.items.get(k).is_none(), "{k} 已删，不该在清单里");
+            assert!(!m.items.contains_key(k), "{k} 已删，不该在清单里");
         }
     }
 
@@ -7673,7 +7673,7 @@ mod tests {
     fn toolbar_item_options_cover_core_value_domain() {
         let m = Manifest::from_embedded();
         assert!(
-            m.items.get("ui.toolbar.items").is_none(),
+            !m.items.contains_key("ui.toolbar.items"),
             "工具栏外观卡已整卡删除，ui.toolbar.items 不该还在清单里"
         );
     }
@@ -7741,7 +7741,7 @@ mod tests {
             "schema.mix.enable_pinyin_abbrev",
             "schema.mix.auto_commit_block_on_english",
         ] {
-            assert!(m.items.get(k).is_none(), "{k} 已删不该在清单");
+            assert!(!m.items.contains_key(k), "{k} 已删不该在清单");
         }
     }
 

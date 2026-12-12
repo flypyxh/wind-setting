@@ -184,7 +184,7 @@ mod tests {
                 tab: 0,
                 anchor: "ghost".into(),
             },
-            feature: "".into(),
+            feature: "",
         }
     }
 
