@@ -88,8 +88,13 @@ pub fn probe() -> Option<SystemAlias> {
 #[cfg(windows)]
 fn core_exe() -> Option<PathBuf> {
     let dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    // 变体后缀复用 mode::pipe_suffix()（"" / "_dev"），不另造一份 dev 判定
-    let p = dir.join(format!("wind_input{}.exe", crate::mode::pipe_suffix()));
+    // exe 文件名与管道后缀解耦：release 的核心是 wind_input.exe（独立版靠
+    // GUID/管道/目录隔离，文件名不变），dev 才是 wind_input_dev.exe。
+    let name = match crate::mode::get() {
+        crate::mode::AppMode::Dev => "wind_input_dev.exe",
+        crate::mode::AppMode::Release => "wind_input.exe",
+    };
+    let p = dir.join(name);
     p.exists().then_some(p)
 }
 

@@ -253,7 +253,7 @@ Dev 不只是「换个 URL」，是一条平行产品线，需要逐项对齐：
 | exe 名 | `wind_setting.exe` | `wind_setting_dev.exe` | ✅ 已有 |
 | 安装目录 | `%ProgramFiles%\WindInput` | `%ProgramFiles%\WindInputDev` | ✅ 已有 |
 | ARP 卸载项 | 由 `display_name` 派生 | 「清风输入法 (开发版)」 | ✅ 已有 |
-| TSF CLSID / profile GUID | `99C2EE30` / `99C2EE31` | `99C2DEB0` / `99C2DEB1` | ✅ 已有 |
+| TSF CLSID / profile GUID | `60CAEB8E` / `2542CA71` | `99C2DEB0` / `99C2DEB1` | ✅ 已有 |
 | 打包配置 | `WindInput/config/app.toml` | 由 `dev.ps1` 动态生成 | ✅ 已有 |
 | URL 协议（安装器注册） | `windinput` | `windinputdev` | ✅ 已有 |
 | URL 协议（运行期自愈） | `windinput` | `windinput`（**错**） | ⚠️ **见 5.2** |
@@ -284,7 +284,7 @@ Dev 变体的既有取值：
 | `clsid` / `profile_guid` | `{99C2DEB0-…}` / `{99C2DEB1-…}` |
 | `output_name` | `WindInputDev-Setup` |
 
-**GUID 不可自行生成。** `dev.ps1:839` 注明它们必须与 `wind_tsf/src/Globals.cpp` 里的常量一致（已核对：dev=`99C2DEB0`/`99C2DEB1`，release=`99C2EE30`/`99C2EE31`）。TSF CLSID 是编译进 DLL 的类工厂标识，注册表里写一个对不上的 GUID，COM 会找不到实现 —— 装上去就是输入法不可用。
+**GUID 不可自行生成。** `dev.ps1:839` 注明它们必须与 `wind_tsf/src/Globals.cpp` 里的常量一致（已核对：dev=`99C2DEB0`/`99C2DEB1`，release=`60CAEB8E`/`2542CA71`）。TSF CLSID 是编译进 DLL 的类工厂标识，注册表里写一个对不上的 GUID，COM 会找不到实现 —— 装上去就是输入法不可用。
 
 > **本文档此处曾经写错**：早期版本断言「Dev 变体尚不存在，需在 wind-installer 新建 app.dev.toml 并生成一对新 GUID」。该结论源于只调查了 wind-installer 仓库、没查 `WindInput/scripts/dev.ps1`。按那个方案做会产出一个 GUID 与 DLL 不匹配的安装包。误建的 `wind-installer/app.dev.toml` 已删除。
 

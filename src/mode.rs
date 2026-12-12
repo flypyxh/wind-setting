@@ -33,7 +33,7 @@ pub fn get() -> AppMode {
 /// （与 core `wind-config::variant::pipe_suffix` 一致）。
 pub fn pipe_suffix() -> &'static str {
     match get() {
-        AppMode::Release => "",
+        AppMode::Release => "_flypy",
         AppMode::Dev => "_dev",
     }
 }
@@ -44,7 +44,7 @@ pub fn pipe_suffix() -> &'static str {
 /// **便携部署下这个名字不参与路径**（见 [`portable_userdata_dir`]）。
 pub fn app_dir_name_of(mode: AppMode) -> &'static str {
     match mode {
-        AppMode::Release => "WindInput",
+        AppMode::Release => "flypyQF",
         AppMode::Dev => "WindInputDev",
     }
 }
@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn app_dir_name_matches_core() {
-        assert_eq!(app_dir_name_of(AppMode::Release), "WindInput");
+        assert_eq!(app_dir_name_of(AppMode::Release), "flypyQF");
         assert_eq!(app_dir_name_of(AppMode::Dev), "WindInputDev");
     }
 }
