@@ -660,7 +660,7 @@ pub struct AppState {
     /// 设置清单（内嵌清单，启动即就位；已按定制版 `[settings] hide` 与用户精简清单折叠，
     /// 见 [`crate::custom_hide`]）。
     pub manifest: Manifest,
-    /// `manifest` 折叠时「显示定制版隐藏的设置」的取值，见 [`Self::refold_manifest_if_needed`]。
+    /// `manifest` 折叠时「显示默认隐藏的设置」的取值，见 [`Self::refold_manifest_if_needed`]。
     pub manifest_show_all: bool,
     /// `manifest` 折叠时用户精简清单的状态快照 `(是否生效, 规则原文)`。与
     /// [`Self::manifest_show_all`] 一起构成「上次是按什么折的」，任一变化都要重折。
@@ -1763,7 +1763,7 @@ impl AppState {
         self.save_ui_state(|ui| ui.show_hidden_schemas = on);
     }
 
-    /// 持久化「显示定制版隐藏的设置」。只落盘、不重建当前页面：清单折叠发生在页面树构建时，
+    /// 持久化「显示默认隐藏的设置」。只落盘、不重建当前页面：清单折叠发生在页面树构建时，
     /// 重开设置窗口后由 [`Self::refold_manifest_if_needed`] 生效（开关旁的说明写明了这一点）。
     pub fn save_show_custom_hidden_settings(&mut self, on: bool) {
         self.save_ui_state(|ui| ui.show_custom_hidden_settings = on);

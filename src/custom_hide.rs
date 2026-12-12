@@ -17,7 +17,7 @@
 //! # 语义
 //!
 //! 隐藏只影响**显示**：被隐藏的设置照常生效，值仍来自定制层 / 用户层，本程序也不改写它。
-//! 用户可以在「高级」页打开「显示定制版隐藏的设置」把它们找回来（重开设置窗口后生效）。
+//! 用户可以在「高级」页打开「显示默认隐藏的设置」把它们找回来（重开设置窗口后生效）。
 
 use std::sync::OnceLock;
 
@@ -221,7 +221,7 @@ pub fn update_check_hidden(hide: &SettingsHide) -> bool {
 
 /// 小鹤音形定制：整块从界面撤掉的功能——同步页与高级页的「扩展程序」卡。
 ///
-/// 同 [`wizard_hidden`]：**只看随包内嵌清单，不看逃生口**。打开「显示定制版隐藏的设置」
+/// 同 [`wizard_hidden`]：**只看随包内嵌清单，不看逃生口**。打开「显示默认隐藏的设置」
 /// 可以找回普通隐藏项，但这两个入口不该再放出来。侧栏、高级页卡片与搜索索引共用这一判据，
 /// 免得三处各自决定是否放出。
 pub fn permanently_hidden(feature: &str) -> bool {
@@ -293,7 +293,7 @@ mod tests {
         assert!(others_visible, "同组其余项不应被藏");
     }
 
-    /// 「显示定制版隐藏的设置」打开时一项都不折。
+    /// 「显示默认隐藏的设置」打开时一项都不折。
     #[test]
     fn show_all_ignores_hide() {
         let m = settings_manifest(&hide(&["key:input.temp_english.*"]), true);

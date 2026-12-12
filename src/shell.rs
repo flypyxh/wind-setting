@@ -43,7 +43,7 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         conn_failed,
         field_dialogs,
     ) = {
-        // 「显示定制版隐藏的设置」可能在上一个主窗里切过：建树前按当前值重折清单。
+        // 「显示默认隐藏的设置」可能在上一个主窗里切过：建树前按当前值重折清单。
         app.borrow_mut().refold_manifest_if_needed();
         let st = app.borrow();
         // 先清空上一棵设置树的登记项，再构建新的。主窗可以关掉再开（见
@@ -125,7 +125,7 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         subnavs.push(t.subnav);
         empty.push(t.empty);
     }
-    // 小鹤定制：同步页整块撤掉。「显示定制版隐藏的设置」打开时清单不再折它，
+    // 小鹤定制：同步页整块撤掉。「显示默认隐藏的设置」打开时清单不再折它，
     // 这里按内嵌清单再判一次，侧栏不给入口，深链也按空页处理（回首页）。
     let mut nav_empty = empty;
     if crate::custom_hide::permanently_hidden("sync") {
@@ -176,7 +176,7 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
     //
     // 宽度 140（原 184）：二级导航要在右边再占一栏，一级栏必须让出空间。八个 Tab 名
     // 都是两字，140 - 内外边距 - chip - 间距 后仍有约 70px 给文字，绰绰有余。
-    // 定制版用 `feature:wizard` 关掉向导时侧栏不放入口，且不再随「显示定制版隐藏的设置」
+    // 定制版用 `feature:wizard` 关掉向导时侧栏不放入口，且不再随「显示默认隐藏的设置」
     // 开关放出（该开关只找回普通设置项，不找回这个流程入口）。
     // 自动弹出另由 `wizard::should_auto_open` 按内嵌 `feature:wizard` 禁止。
     let show_wizard_entry = !crate::custom_hide::wizard_hidden(crate::custom_hide::installed());
@@ -230,7 +230,7 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         .child(crate::search::hint::build_hint_bar(search_state.hint))
         .child(pages_stack);
     // 二级导航栏 + 它与内容区之间的分隔线：两者同一个显隐条件，见 [`subnav_available`]。
-    // ★ 二级导航恒不出现：即使「显示定制版隐藏的设置」逃生口打开（那时 manifest 不折
+    // ★ 二级导航恒不出现：即使「显示默认隐藏的设置」逃生口打开（那时 manifest 不折
     //   任何 hide），定制版声明的 feature:subnav 也必须继续生效。直接问内嵌精简清单，
     //   不走随逃生口变化的 manifest。
     let subnav_hidden = crate::custom_hide::installed().hides_feature("subnav")

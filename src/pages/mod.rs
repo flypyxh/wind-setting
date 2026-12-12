@@ -321,7 +321,7 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
         ));
     }
     if let Some(card) = custom_hidden_section(app) {
-        secs.push(nav.wrap("定制版", 0, card));
+        secs.push(nav.wrap("精简设置", 0, card));
     }
     // 取不到就跳过而不是报错：分区可能因平台/变体门控整片消失（清单项全 hidden），
     // 那是正常状态，不是配置错误。
@@ -361,7 +361,7 @@ fn sync_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) -> Ele
     sections_page("同步", "在多台设备间同步词库、方案与设置", secs)
 }
 
-/// 「定制版」卡：一个「显示定制版隐藏的设置」开关。只在本机定制版的 `[settings] hide`
+/// 「精简设置」卡：一个「显示默认隐藏的设置」开关。只在本机定制版的 `[settings] hide`
 /// 非空时出现——非定制版、或定制版什么都没藏，这个开关没有意义。
 ///
 /// 隐藏只影响显示、功能照常生效，开关是给用户找回入口用的，不改任何配置。清单折叠发生在
@@ -385,7 +385,7 @@ fn custom_hidden_section(app: &Rc<RefCell<AppState>>) -> Option<Element> {
     let app_look = app.clone();
     let rows = vec![
         setting_row(
-            "显示定制版隐藏的设置",
+            "显示默认隐藏的设置",
             Some(
                 "本定制版精简了设置界面，被隐藏的设置照常生效。打开后重新打开设置窗口即可看到全部设置。",
             ),
@@ -403,7 +403,7 @@ fn custom_hidden_section(app: &Rc<RefCell<AppState>>) -> Option<Element> {
                 .on_click(move |ctx| crate::look_window::open(ctx, &app_look)),
         ),
     ];
-    Some(section("定制版", rows))
+    Some(section("精简设置", rows))
 }
 
 /// 「应用兼容」入口卡：一行说明 + 打开独立窗的按钮。

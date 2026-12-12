@@ -228,7 +228,7 @@ pub struct Manifest {
     #[allow(dead_code)]
     pub groups: Vec<MGroup>,
     /// 定制版 `feature:` 藏掉的手写卡 id（[`Manifest::apply_custom_hide`] 填）。与 `hidden`
-    /// 同理随清单走：页面与搜索问的是同一份，「显示定制版隐藏的设置」打开时不折，自然为空。
+    /// 同理随清单走：页面与搜索问的是同一份，「显示默认隐藏的设置」打开时不折，自然为空。
     hidden_features: Vec<String>,
     /// 用户自己藏掉的手写卡 id（[`Manifest::apply_user_hide`] 填）。
     user_hidden_features: Vec<String>,

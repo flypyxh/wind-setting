@@ -199,7 +199,7 @@ pub fn step3_blockers(st: &AppState, d: &model::Draft) -> Vec<String> {
 /// 启动后是否自动弹出向导。core 连不上时不弹：向导预填需要真实配置，拿空配置预填会误导。
 ///
 /// 定制版用 `feature:wizard` 关掉了向导（`custom_hidden`）时永不自动弹出——即使用户打开了
-/// 「显示定制版隐藏的设置」。那个开关只把侧栏入口找回来：向导会套推荐预设写进用户层、
+/// 「显示默认隐藏的设置」。那个开关只把侧栏入口找回来：向导会套推荐预设写进用户层、
 /// 盖掉定制层调好的值，自己点进去是知情选择，开窗就弹不是。
 pub fn should_auto_open(dismissed: bool, connected: bool, custom_hidden: bool) -> bool {
     !dismissed && connected && !custom_hidden
