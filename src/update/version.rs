@@ -6,6 +6,9 @@
 //!   - `v0.106.0+a1b2c3d.dirty`    且工作区脏
 //!   - `a1b2c3d`                   无 tag，纯 hash —— **无法解析**
 //!
+//! 本分支（小鹤音形QF）另用**四段组合版本**：`1.26.12.136` = 小鹤 1.26.12 + 清风 136。
+//! `semver` 只认三段，见 [`parse`] 的四段规范化处理。
+//!
 //! 最后一种解析失败时判定为 [`Verdict::LocalUnparsable`] 并跳过升级提示，而不是
 //! 像旧 Go 版那样降级为 0.0.0 —— 那会让每个开发构建每次启动都提示"有新版本"。
 //!
@@ -26,13 +29,43 @@ pub enum Verdict {
 }
 
 /// 剥掉可选的 `v`/`V` 前缀后按 semver 解析；失败返回 `None`。
+///
+/// 除标准三段 semver 外，还接受本分支的**四段组合版本** `A.B.C.D`
+/// （小鹤 `A.B.C` + 清风 `D`，如 `1.26.12.136`）。semver 无法直接解析四段，
+/// 这里把末段折进 patch 的高位（`patch = C * 10_000 + D`）后交给 semver：
+///   - 展示仍用原始四段字符串（标题栏、更新弹窗读的是 `*_raw()` / `info.version`）；
+///   - 比较保持单调递增：清风内核升位（`…12.136 → …12.137`）与小鹤 patch 升位
+///     （`…12.136 → …13.1`）都会被判为升级，patch 上限 9999 足够容纳清风版本号。
+///   - 可选 build metadata（`+hash[.dirty]`）按 semver 规则不参与比较，原样保留。
 pub fn parse(raw: &str) -> Option<Version> {
     let s = raw.trim();
     let s = s
         .strip_prefix('v')
         .or_else(|| s.strip_prefix('V'))
         .unwrap_or(s);
-    Version::parse(s).ok()
+
+    // 标准 semver（三段，可带 prerelease/build），优先原样解析。
+    if let Ok(v) = Version::parse(s) {
+        return Some(v);
+    }
+
+    // 四段组合版本 A.B.C.D：拆出 build metadata 后，末段折进 patch。
+    let (core, build) = match s.split_once('+') {
+        Some((c, b)) if !b.is_empty() => (c, Some(b)),
+        _ => (s, None),
+    };
+    let seg: Vec<&str> = core.split('.').collect();
+    if seg.len() != 4 {
+        return None;
+    }
+    let nums: Option<Vec<u64>> = seg.iter().map(|p| p.parse::<u64>().ok()).collect();
+    let nums = nums?;
+    let patch = nums[2].checked_mul(10_000)?.checked_add(nums[3])?;
+    let normalized = match build {
+        Some(b) => format!("{}.{}.{}+{}", nums[0], nums[1], patch, b),
+        None => format!("{}.{}.{}", nums[0], nums[1], patch),
+    };
+    Version::parse(&normalized).ok()
 }
 
 /// 编译期注入的本地版本字符串（原样，含 `v` 前缀与 build metadata）。
@@ -85,6 +118,31 @@ mod tests {
         assert!(parse("a1b2c3d").is_none());
         assert!(parse("").is_none());
         assert!(parse("dev").is_none());
+    }
+
+    /// 本分支四段组合版本（小鹤.清风）必须可解析，否则检查更新会报
+    /// 「更新信息无效：版本号无法解析：1.26.12.136」（截图中真实故障）。
+    #[test]
+    fn parse_accepts_four_segment_combined_version() {
+        let v = v("1.26.12.136");
+        assert_eq!(v.major, 1);
+        assert_eq!(v.minor, 26);
+        assert_eq!(v.patch, 12 * 10_000 + 136);
+        assert_eq!(v("v1.26.12.136"), v);
+    }
+
+    /// 清风内核升位与小鹤 patch 升位都要判为升级；仅 build metadata 变化不算。
+    #[test]
+    fn four_segment_bumps_are_detected() {
+        let base = v("1.26.12.136");
+        assert!(base < v("1.26.12.137")); // 清风内核 +1
+        assert!(base < v("1.26.13.1")); // 小鹤 patch +1（末段重置也不误判降级）
+        assert_eq!(v("1.26.12.136+abc123"), base); // build metadata 不参与比较
+        assert_eq!(verdict("1.26.12.136", &v("1.26.12.136")), Verdict::UpToDate);
+        assert!(matches!(
+            verdict("1.26.12.135", &v("1.26.12.136")),
+            Verdict::Upgrade { .. }
+        ));
     }
 
     #[test]
