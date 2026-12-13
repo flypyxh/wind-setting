@@ -76,21 +76,12 @@ impl Channel {
     /// 合不成一个文件 —— 版本号、大小、sha256 都是每平台一份，而在野的老 Windows 客户端
     /// 只认顶层的那一组字段，改不动。
     ///
-    /// # 为什么要多源
+    /// # 关于源
     ///
-    /// `dl.windinput.com` 与 `windinput.com` 挂在不同的加速配置和节点上。已经观察到
-    /// 部分国内网络对前者 TLS 握手失败（`schannel: failed to receive handshake`）而
-    /// 后者正常。根因在链路不在服务端，客户端改不了，但多备一条路是能做的。
-    ///
-    /// # 为什么 dev 通道只有一个源
-    ///
-    /// 文档站的元数据由 `sync_release_notes.py` 从 **GitHub Release** 组装，而 dev 版
-    /// 走的是另一条发布链路（主仓 `dev.ps1` 直推 R2），压根不进 GitHub Release ——
-    /// 文档站没有也不该有那两个文件。
-    ///
-    /// 这里不能凭"多一个源总没坏处"随手补上：文档站对未匹配路径**返回 200 加首页
-    /// HTML**（静态托管的 SPA 回落）而不是 404，列进去只会让 dev 用户白等一次超时，
-    /// 再拿一坨 47KB 的 HTML 去解析。
+    /// 独立版用自己的 `flypy.cc/download/` 托管元数据与安装包，不再读清风官方的
+    /// `dl.windinput.com` / `windinput.com` —— 否则官方一发新版，独立版用户会被
+    /// 提示升级成清风原版。自有站点当前只有一个源，故每组只列一条；日后要加回退，
+    /// 同组各源必须指向**同名文件**（见 `fallback_sources_point_at_same_filename`）。
     pub fn metadata_urls(self) -> &'static [&'static str] {
         self.metadata_urls_for(Platform::current())
     }
@@ -107,21 +98,12 @@ impl Channel {
     /// [`metadata_urls`]: Self::metadata_urls
     fn metadata_urls_for(self, platform: Platform) -> &'static [&'static str] {
         match (self, platform) {
-            (Self::Stable, Platform::Windows) => &[
-                "https://windinput.com/latest.json",
-                "https://dl.windinput.com/latest.json",
-            ],
-            (Self::Dev, Platform::Windows) => &["https://dl.windinput.com/latest-dev.json"],
-            (Self::Stable, Platform::Mac) => &[
-                "https://windinput.com/latest-mac.json",
-                "https://dl.windinput.com/latest-mac.json",
-            ],
-            (Self::Dev, Platform::Mac) => &["https://dl.windinput.com/latest-mac-dev.json"],
-            (Self::Stable, Platform::Linux) => &[
-                "https://windinput.com/latest-linux.json",
-                "https://dl.windinput.com/latest-linux.json",
-            ],
-            (Self::Dev, Platform::Linux) => &["https://dl.windinput.com/latest-linux-dev.json"],
+            (Self::Stable, Platform::Windows) => &["https://flypy.cc/download/latest.json"],
+            (Self::Dev, Platform::Windows) => &["https://flypy.cc/download/latest-dev.json"],
+            (Self::Stable, Platform::Mac) => &["https://flypy.cc/download/latest-mac.json"],
+            (Self::Dev, Platform::Mac) => &["https://flypy.cc/download/latest-mac-dev.json"],
+            (Self::Stable, Platform::Linux) => &["https://flypy.cc/download/latest-linux.json"],
+            (Self::Dev, Platform::Linux) => &["https://flypy.cc/download/latest-linux-dev.json"],
         }
     }
 }
@@ -647,10 +629,10 @@ mod tests {
             version: version.to_string(),
             tag: format!("v{version}"),
             channel: "stable".to_string(),
-            download_url: "https://dl.windinput.com/WindInput-Setup.exe".to_string(),
+            download_url: "https://flypy.cc/download/flypyQF-Setup.exe".to_string(),
             sha256: "a".repeat(64),
             size: 48_234_496,
-            release_notes_url: "https://dl.windinput.com/notes.md".to_string(),
+            release_notes_url: "https://flypy.cc/download/notes.md".to_string(),
             published_at: String::new(),
             min_upgradable_from: String::new(),
         }
@@ -952,7 +934,7 @@ mod tests {
     /// 非 Dev 变体（测试默认 Release）下明文 http 一律拒绝，覆盖变量也无效。
     #[test]
     fn plain_http_is_rejected_outside_dev_variant() {
-        assert!(scheme_ok("https://dl.windinput.com/a"));
+        assert!(scheme_ok("https://flypy.cc/download/a"));
         assert!(!scheme_ok("http://192.168.1.2/a"));
         assert!(test_override_url().is_none());
     }

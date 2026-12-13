@@ -26,7 +26,7 @@
 架构是「Go 端只负责下载，把所有 Windows 难题下沉给 NSIS」：
 
 ```
-CheckUpdate → FetchOfficialLatest(dl.windinput.com/latest.json)
+CheckUpdate → FetchOfficialLatest(flypy.cc/download/latest.json)
             → ParseVersion + IsNewerThan
 DownloadRelease → %TEMP%/<asset>，200ms 节流进度回调，临时文件 + rename
 InstallRelease  → ShellExecuteW(open, installer.exe, "/QUIET")
@@ -149,8 +149,8 @@ enum UpdateMsg {
 
 | 变体 | URL |
 |---|---|
-| Release | `https://dl.windinput.com/latest.json` |
-| Dev | `https://dl.windinput.com/latest-dev.json` |
+| Release | `https://flypy.cc/download/latest.json` |
+| Dev | `https://flypy.cc/download/latest-dev.json` |
 
 由 `mode::get()` 决定，用户不可切换 —— Dev 版永远只看 dev 源，Release 版永远只看 stable 源。二者是并行安装的独立产品，不存在互相升级/降级。
 
@@ -161,10 +161,10 @@ enum UpdateMsg {
   "version": "0.107.0",
   "tag": "v0.107.0",
   "channel": "stable",
-  "exeUrl": "https://dl.windinput.com/WindInput-0.107.0-Setup.exe",
+  "exeUrl": "https://flypy.cc/download/flypyQF-Setup-0.107.0.exe",
   "sha256": "a3f5...（64 位小写 hex）",
   "size": 48234496,
-  "releaseNotesUrl": "https://dl.windinput.com/WindInput-0.107.0-Release.md",
+  "releaseNotesUrl": "https://flypy.cc/download/flypyQF-0.107.0-Release.md",
   "publishedAt": "2026-07-19T10:00:00Z",
   "minUpgradableFrom": "0.100.0"
 }
@@ -177,7 +177,7 @@ Dev 变体的 `latest-dev.json` 结构相同，差异在三个字段：
   "version": "0.107.0-dev.3",
   "tag": "v0.107.0-dev.3",
   "channel": "dev",
-  "exeUrl": "https://dl.windinput.com/WindInputDev-Setup-0.107.0-dev.3.exe",
+  "exeUrl": "https://flypy.cc/download/flypyQF-Setup-0.107.0-dev.3.exe",
   ...
 }
 ```
@@ -189,10 +189,10 @@ macOS 另有一套：`latest-mac.json` / `latest-mac-dev.json`，结构相同，
   "version": "0.116.0",
   "tag": "v0.116.0",
   "channel": "stable",
-  "pkgUrl": "https://dl.windinput.com/WindInput-0.116.0-macOS.pkg",
+  "pkgUrl": "https://flypy.cc/download/flypyQF-0.116.0-macOS.pkg",
   "sha256": "…",
   "size": 20971520,
-  "releaseNotesUrl": "https://dl.windinput.com/WindInput-0.116.0-Release.md",
+  "releaseNotesUrl": "https://flypy.cc/download/flypyQF-0.116.0-Release.md",
   "publishedAt": "2026-08-12T10:00:00Z"
 }
 ```

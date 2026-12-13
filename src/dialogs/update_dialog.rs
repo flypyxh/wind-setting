@@ -121,16 +121,16 @@ fn title_row() -> Element {
 /// 首次联网同意页。输入法产品不得默认联网，须明示将访问哪些地址。
 fn consent_body() -> Element {
     let host = if crate::mode::get() == crate::mode::AppMode::Dev {
-        "dl.windinput.com/latest-dev.json（开发版更新源）"
+        "flypy.cc/download/latest-dev.json（开发版更新源）"
     } else {
-        "dl.windinput.com/latest.json（正式版更新源）"
+        "flypy.cc/download/latest.json（正式版更新源）"
     };
     Element::col()
         .width_match()
         .spacing(6)
         .padding_xy(18, 12)
         .child(
-            Element::label("检查更新需要联网，这是清风输入法首次使用网络功能。")
+            Element::label("检查更新需要联网，这是小鹤音形QF首次使用网络功能。")
                 .font_size(12.0)
                 .fg_role(Role::Text)
                 .width_match()
