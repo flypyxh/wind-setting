@@ -387,7 +387,7 @@ fn custom_hidden_section(app: &Rc<RefCell<AppState>>) -> Option<Element> {
         setting_row(
             "显示默认隐藏的设置",
             Some(
-                "本定制版精简了设置界面，被隐藏的设置照常生效。打开后重新打开设置窗口即可看到全部设置。",
+                "默认精简了设置界面，被隐藏的设置照常生效。打开后重新打开设置窗口即可看到全部设置。",
             ),
             sw,
         ),
