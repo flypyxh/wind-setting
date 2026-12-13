@@ -272,7 +272,7 @@ mod tests {
         let base = PathBuf::from("user-config-root");
         assert_eq!(
             default_user_dir_from_base(Some(base.clone()), AppMode::Release).unwrap(),
-            base.join("WindInput")
+            base.join(crate::mode::app_dir_name_of(AppMode::Release))
         );
         assert_eq!(
             default_user_dir_from_base(Some(base.clone()), AppMode::Dev).unwrap(),
@@ -294,7 +294,7 @@ mod tests {
         let base = PathBuf::from("local-root");
         assert_eq!(
             default_local_dir_from_base(Some(base.clone()), AppMode::Release).unwrap(),
-            base.join("WindInput")
+            base.join(crate::mode::app_dir_name_of(AppMode::Release))
         );
         assert_eq!(
             default_local_dir_from_base(Some(base.clone()), AppMode::Dev).unwrap(),
