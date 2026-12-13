@@ -990,7 +990,7 @@ fn build_footer(
 
     // 恢复本页：本页改默认值；有未保存改动先弹确认。
     let app_reset = app.clone();
-    let reset_btn = Element::button("恢复本页")
+    let reset_btn = Element::button("恢复")
         .small()
         .outline_soft()
         .on_click(move |_| {
@@ -1005,7 +1005,7 @@ fn build_footer(
 
     // 重新加载：从服务端重读，丢弃改动——二次确认。
     let app_reload = app.clone();
-    let reload_btn = Element::button("重新加载")
+    let reload_btn = Element::button("重载")
         .small()
         .outline_soft()
         .on_click(move |_| {
@@ -1016,7 +1016,7 @@ fn build_footer(
 
     // 应用设置：保存当前改动（不退出）。
     let app_apply = app.clone();
-    let apply_btn = Element::button("应用设置")
+    let apply_btn = Element::button("应用")
         .small()
         .outline_soft()
         .on_click(move |_| {
@@ -1027,7 +1027,7 @@ fn build_footer(
 
     // 保存并退出：保存成功（无报错）才退出。
     let app_save_exit = app.clone();
-    let save_exit_btn = Element::button("保存并退出").small().on_click(move |ctx| {
+    let save_exit_btn = Element::button("确定").small().on_click(move |ctx| {
         if let Ok(mut s) = app_save_exit.try_borrow_mut()
             && s.save()
         {

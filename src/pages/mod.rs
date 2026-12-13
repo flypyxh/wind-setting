@@ -1284,7 +1284,7 @@ const WEBSITE_URL: &str = "https://flypy.cc";
 const ISSUES_URL: &str = "https://github.com/huanfeng/WindInput/issues";
 /// 下载页。版本发布指这里而不是 GitHub releases：官网页面对非开发者更友好，
 /// 且能按平台分发定制版安装包。
-const DOWNLOAD_URL: &str = "https://windinput.com/download";
+const DOWNLOAD_URL: &str = "https://flypy.cc/download";
 /// 赞助页。
 const SPONSOR_URL: &str = "https://flypy.cc/about";
 /// 主题编辑器。
@@ -1586,7 +1586,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .spacing(4)
         .child(Element::flex_spacer())
         .child(
-            Element::label("© 2027 小鹤音形 · MIT License")
+            Element::label("© 2027 小鹤音形 · flypy.cc")
                 .font_size(12.0)
                 .fg_role(Role::TextMuted)
                 .max_lines(1)
