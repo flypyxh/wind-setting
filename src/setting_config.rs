@@ -283,7 +283,8 @@ mod tests {
         let dir = crate::user_dir::default_user_dir_from_base(Some(base.clone()), AppMode::Release);
         assert_eq!(
             config_path_in_dir(dir.unwrap()),
-            base.join("WindInput").join("wind_setting.toml")
+            base.join(crate::mode::app_dir_name_of(AppMode::Release))
+                .join("wind_setting.toml")
         );
     }
 
@@ -333,7 +334,10 @@ mod tests {
         let path = config_path_in_dir(dir);
         // Path::ends_with 按**组件**比较，两个平台上都成立。
         assert!(
-            path.ends_with("WindInput/wind_setting.toml"),
+            path.ends_with(format!(
+                "{}/wind_setting.toml",
+                crate::mode::app_dir_name_of(AppMode::Release)
+            )),
             "{}",
             path.display()
         );
