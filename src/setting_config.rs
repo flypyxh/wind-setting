@@ -281,11 +281,10 @@ mod tests {
     fn config_path_uses_release_user_dir() {
         let base = std::path::PathBuf::from("user-config-root");
         let dir = crate::user_dir::default_user_dir_from_base(Some(base.clone()), AppMode::Release);
-        assert_eq!(
-            config_path_in_dir(dir.unwrap()),
-            base.join(crate::mode::app_dir_name_of(AppMode::Release))
-                .join("wind_setting.toml")
-        );
+        let expected = base
+            .join(crate::mode::app_dir_name_of(AppMode::Release))
+            .join("wind_setting.toml");
+        assert_eq!(config_path_in_dir(dir.unwrap()), expected);
     }
 
     #[test]
@@ -333,14 +332,11 @@ mod tests {
             .expect("当前平台必须能定位用户配置目录（旧实现只认 APPDATA，非 Windows 恒为 None）");
         let path = config_path_in_dir(dir);
         // Path::ends_with 按**组件**比较，两个平台上都成立。
-        assert!(
-            path.ends_with(format!(
-                "{}/wind_setting.toml",
-                crate::mode::app_dir_name_of(AppMode::Release)
-            )),
-            "{}",
-            path.display()
+        let expected_tail = format!(
+            "{}/wind_setting.toml",
+            crate::mode::app_dir_name_of(AppMode::Release)
         );
+        assert!(path.ends_with(&expected_tail), "{}", path.display());
         assert!(
             path.is_absolute(),
             "配置路径须为绝对路径：{}",
