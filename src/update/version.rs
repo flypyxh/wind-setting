@@ -137,7 +137,8 @@ mod tests {
         let base = v("1.26.12.136");
         assert!(base < v("1.26.12.137")); // 清风内核 +1
         assert!(base < v("1.26.13.1")); // 小鹤 patch +1（末段重置也不误判降级）
-        assert_eq!(v("1.26.12.136+abc123"), base); // build metadata 不参与比较
+        // build metadata 不参与排序；注意 Version 的 PartialEq 会计入 build，故用 cmp 断言
+        assert_eq!(v("1.26.12.136+abc123").cmp(&base), std::cmp::Ordering::Equal);
         assert_eq!(verdict("1.26.12.136", &v("1.26.12.136")), Verdict::UpToDate);
         assert!(matches!(
             verdict("1.26.12.135", &v("1.26.12.136")),
