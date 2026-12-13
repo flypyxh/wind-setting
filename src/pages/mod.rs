@@ -1478,7 +1478,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     }
                 })
                 .child(
-                    Element::label("基于开源清风输入法定制")
+                    Element::label("基于开源清风输入法 (WindInput) 的非官方分支")
                         .font_size(13.0)
                         .fg_role(Role::TextMuted)
                         .width_match()
@@ -1595,6 +1595,17 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .child(sponsor)
         .child(Element::flex_spacer());
 
+    // 非官方分支声明（GPL-3.0 第 7(e) 条精神 + 上游 BRANDING.md 的请求）。
+    // 输入法常驻后台、可见用户全部输入，维护者身份必须清楚，故单独成段常驻关于页。
+    let disclaimer = Element::label(
+        "本项目是清风输入法 (WindInput) 的非官方分支，与原项目及其作者无关。\n\
+         源码依照 GPL-3.0 开源，基于原项目修改而来。",
+    )
+    .font_size(11.0)
+    .fg_role(Role::TextMuted)
+    .width_match()
+    .max_lines(2);
+
     // 外层品牌卡：承载全部内容，浮于内容区 SurfaceAlt 之上。
     let panel = crate::widgets::flat_panel()
         .corner(16.0)
@@ -1604,6 +1615,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .child(header)
         .child(banner)
         .child(grid)
+        .child(disclaimer)
         .child(footer);
 
     let mut body = Element::col().width_match().spacing(18);
