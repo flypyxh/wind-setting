@@ -1,4 +1,4 @@
-//! Linux 上的系统关联（XDG）：`windinput://` 协议与 `.wpkg` / `.wtheme` 包文件。
+//! Linux 上的系统关联（XDG）：`flypyqf://` 协议与 `.wpkg` / `.wtheme` 包文件。
 //!
 //! 与 Windows 的注册表关联（[`crate::protocol`] / [`crate::file_assoc`]）同一套语义：
 //! 三态归属（[`Registration`]）、便携版与「用户取消过」两道自愈门、指向已消失程序的残留
@@ -37,22 +37,22 @@ pub struct Target {
     pub desktop: &'static str,
 }
 
-const SETTING_DESKTOP: &str = "windinput-setting.desktop";
-const IMPORT_DESKTOP: &str = "windinput-import.desktop";
+const SETTING_DESKTOP: &str = "flypyqf-setting.desktop";
+const IMPORT_DESKTOP: &str = "flypyqf-import.desktop";
 
-/// `windinput://` 协议（浏览器里的一键导入链接）。
+/// `flypyqf://` 协议（浏览器里的一键导入链接）。
 pub const PROTOCOL: Target = Target {
-    mime: "x-scheme-handler/windinput",
+    mime: "x-scheme-handler/flypyqf",
     desktop: SETTING_DESKTOP,
 };
 /// 方案包 `.wpkg`。
 pub const PACKAGE: Target = Target {
-    mime: "application/x-windinput-package",
+    mime: "application/x-flypyqf-package",
     desktop: IMPORT_DESKTOP,
 };
 /// 主题包 `.wtheme`。
 pub const THEME: Target = Target {
-    mime: "application/x-windinput-theme",
+    mime: "application/x-flypyqf-theme",
     desktop: IMPORT_DESKTOP,
 };
 /// 本程序登记的全部关联。
@@ -69,18 +69,18 @@ pub fn target_for_ext(ext: &str) -> Target {
 }
 
 const SETTING_TEMPLATE: &str =
-    include_str!("../../WindInput/scripts/linux/pkg/windinput-setting.desktop");
+    include_str!("../../WindInput/scripts/linux/pkg/flypyqf-setting.desktop");
 const IMPORT_TEMPLATE: &str =
-    include_str!("../../WindInput/scripts/linux/pkg/windinput-import.desktop");
+    include_str!("../../WindInput/scripts/linux/pkg/flypyqf-import.desktop");
 const MIME_XML_TEMPLATE: &str =
-    include_str!("../../WindInput/scripts/linux/pkg/windinput-mime.xml");
+    include_str!("../../WindInput/scripts/linux/pkg/flypyqf-mime.xml");
 /// 包里 `Exec=` 写死的安装路径；用户级写入时换成本程序路径。
-const PACKAGED_EXEC: &str = "/usr/lib/windinput/wind_setting";
+const PACKAGED_EXEC: &str = "/usr/lib/flypyqf/wind_setting";
 /// 用户级 `.desktop` 的归属标记。取消注册只删带它的文件：同名文件可能是用户自己写的。
-const USER_MARK: &str = "X-WindInput-UserInstall=true";
+const USER_MARK: &str = "X-flypyQF-UserInstall=true";
 /// 用户级 MIME 描述的归属标记（XML 注释）。
-const MIME_XML_MARK: &str = "<!-- X-WindInput-UserInstall -->";
-const MIME_XML_NAME: &str = "windinput.xml";
+const MIME_XML_MARK: &str = "<!-- X-flypyQF-UserInstall -->";
+const MIME_XML_NAME: &str = "flypyqf.xml";
 
 fn template_of(desktop: &str) -> &'static str {
     if desktop == SETTING_DESKTOP {
@@ -214,7 +214,7 @@ fn real_ctx() -> Result<Ctx<'static>, String> {
 /// 去掉 `/proc/self/exe` 在程序文件被替换后带的 ` (deleted)` 后缀。
 ///
 /// dpkg 升级是「解出新文件再 rename 覆盖」，还开着的旧进程 `current_exe()` 读到的是
-/// `/usr/lib/windinput/wind_setting (deleted)`：拿它判「是不是指向本程序」必然不等，
+/// `/usr/lib/flypyqf/wind_setting (deleted)`：拿它判「是不是指向本程序」必然不等，
 /// 自愈还会把这个不存在的路径写进用户级 `.desktop`。同一路径上的新文件就是升级后的
 /// 本程序，按它算。真有个文件就叫 `… (deleted)` 时（存在）原样保留。
 fn live_exe_path(exe: PathBuf) -> PathBuf {
@@ -721,7 +721,7 @@ impl Ctx<'_> {
         let f = self.facts(t);
         if f.system_managed {
             return Err(
-                "该关联由系统安装的 windinput 软件包提供，无法按用户解除；如需解除请卸载软件包"
+                "该关联由系统安装的 flypyQF 软件包提供，无法按用户解除；如需解除请卸载软件包"
                     .to_string(),
             );
         }
@@ -983,9 +983,9 @@ mod tests {
         }
     }
 
-    const USER_SETTING: &str = "home/.local/share/applications/windinput-setting.desktop";
-    const USER_IMPORT: &str = "home/.local/share/applications/windinput-import.desktop";
-    const USER_XML: &str = "home/.local/share/mime/packages/windinput.xml";
+    const USER_SETTING: &str = "home/.local/share/applications/flypyqf-setting.desktop";
+    const USER_IMPORT: &str = "home/.local/share/applications/flypyqf-import.desktop";
+    const USER_XML: &str = "home/.local/share/mime/packages/flypyqf.xml";
     const MIMEAPPS: &str = "home/.config/mimeapps.list";
 
     /// 模板就是包里那几份文件：它们必须还长着本模块要替换的那几行，
@@ -1017,8 +1017,8 @@ mod tests {
     #[test]
     fn exec_program_handles_quotes_and_escapes() {
         assert_eq!(
-            exec_program("/usr/lib/windinput/wind_setting %u").as_deref(),
-            Some("/usr/lib/windinput/wind_setting")
+            exec_program("/usr/lib/flypyqf/wind_setting %u").as_deref(),
+            Some("/usr/lib/flypyqf/wind_setting")
         );
         assert_eq!(
             exec_program(r#""/opt/My Apps/wind_setting" %f"#).as_deref(),
@@ -1079,7 +1079,7 @@ mod tests {
         .unwrap();
         assert!(text.contains("Exec=\"/p/wind_setting\" %u\n"), "{text}");
         assert!(
-            text.contains("MimeType=x-scheme-handler/windinput;\n"),
+            text.contains("MimeType=x-scheme-handler/flypyqf;\n"),
             "{text}"
         );
         assert!(text.contains(USER_MARK));
@@ -1097,27 +1097,27 @@ mod tests {
     fn strip_mimeapps_only_removes_our_entry() {
         let text = "[Default Applications]\n\
                     text/html=firefox.desktop\n\
-                    x-scheme-handler/windinput=windinput-setting.desktop\n\
-                    application/x-windinput-package=other.desktop;windinput-import.desktop;\n\
+                    x-scheme-handler/flypyqf=flypyqf-setting.desktop\n\
+                    application/x-flypyqf-package=other.desktop;flypyqf-import.desktop;\n\
                     \n\
                     [Added Associations]\n\
-                    x-scheme-handler/windinput=windinput-setting.desktop;\n\
+                    x-scheme-handler/flypyqf=flypyqf-setting.desktop;\n\
                     [Removed Associations]\n\
-                    x-scheme-handler/windinput=windinput-setting.desktop;\n";
+                    x-scheme-handler/flypyqf=flypyqf-setting.desktop;\n";
         let out = strip_mimeapps(text, PROTOCOL.mime, PROTOCOL.desktop).unwrap();
         assert_eq!(
             out,
             "[Default Applications]\n\
              text/html=firefox.desktop\n\
-             application/x-windinput-package=other.desktop;windinput-import.desktop;\n\
+             application/x-flypyqf-package=other.desktop;flypyqf-import.desktop;\n\
              \n\
              [Added Associations]\n\
              [Removed Associations]\n\
-             x-scheme-handler/windinput=windinput-setting.desktop;\n"
+             x-scheme-handler/flypyqf=flypyqf-setting.desktop;\n"
         );
         let out = strip_mimeapps(text, PACKAGE.mime, PACKAGE.desktop).unwrap();
         assert!(
-            out.contains("application/x-windinput-package=other.desktop;\n"),
+            out.contains("application/x-flypyqf-package=other.desktop;\n"),
             "{out}"
         );
         // 没有我们的项 → None，调用方不重写文件
@@ -1132,7 +1132,7 @@ mod tests {
         // 别人的程序处理我们的类型：不是我们的项，不动
         assert!(
             strip_mimeapps(
-                "[Default Applications]\nx-scheme-handler/windinput=evil.desktop\n",
+                "[Default Applications]\nx-scheme-handler/flypyqf=evil.desktop\n",
                 PROTOCOL.mime,
                 PROTOCOL.desktop
             )
@@ -1183,7 +1183,7 @@ mod tests {
         assert!(!f.removable);
         assert!(ctx.unregister(&PROTOCOL).is_err());
         assert!(
-            sb.read("usr/share/applications/windinput-setting.desktop")
+            sb.read("usr/share/applications/flypyqf-setting.desktop")
                 .is_some(),
             "系统文件不许动"
         );
@@ -1200,7 +1200,7 @@ mod tests {
         let ctx = sb.ctx(&r, &exe);
         ctx.register(&PACKAGE).unwrap();
         assert!(
-            r.called("xdg-mime default windinput-import.desktop application/x-windinput-package")
+            r.called("xdg-mime default flypyqf-import.desktop application/x-flypyqf-package")
         );
         assert!(sb.read(USER_IMPORT).is_none());
         assert!(sb.read(USER_XML).is_none(), "系统已认得类型，不重复写");
@@ -1233,7 +1233,7 @@ mod tests {
             &sb.root.join(MIMEAPPS),
             &apps.replace(
                 "text/html=firefox.desktop\n",
-                "text/html=firefox.desktop\nx-scheme-handler/windinput=windinput-setting.desktop\n",
+                "text/html=firefox.desktop\nx-scheme-handler/flypyqf=flypyqf-setting.desktop\n",
             ),
         )
         .unwrap();
@@ -1307,7 +1307,7 @@ mod tests {
         let sb = Sandbox::new("foreignfile");
         let r = FakeRunner::default();
         let exe = sb.exe("wind_setting");
-        let mine = "[Desktop Entry]\nName=我自己的\nExec=/usr/bin/foo %u\nMimeType=x-scheme-handler/windinput;\n";
+        let mine = "[Desktop Entry]\nName=我自己的\nExec=/usr/bin/foo %u\nMimeType=x-scheme-handler/flypyqf;\n";
         write_file(&sb.root.join(USER_SETTING), mine).unwrap();
         let ctx = sb.ctx(&r, &exe);
         assert!(ctx.register(&PROTOCOL).is_err());
