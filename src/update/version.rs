@@ -124,11 +124,11 @@ mod tests {
     /// 「更新信息无效：版本号无法解析：1.26.12.136」（截图中真实故障）。
     #[test]
     fn parse_accepts_four_segment_combined_version() {
-        let v = v("1.26.12.136");
-        assert_eq!(v.major, 1);
-        assert_eq!(v.minor, 26);
-        assert_eq!(v.patch, 12 * 10_000 + 136);
-        assert_eq!(v("v1.26.12.136"), v);
+        let parsed = v("1.26.12.136");
+        assert_eq!(parsed.major, 1);
+        assert_eq!(parsed.minor, 26);
+        assert_eq!(parsed.patch, 12 * 10_000 + 136);
+        assert_eq!(v("v1.26.12.136"), parsed);
     }
 
     /// 清风内核升位与小鹤 patch 升位都要判为升级；仅 build metadata 变化不算。
