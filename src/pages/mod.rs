@@ -1482,7 +1482,8 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                         .font_size(13.0)
                         .fg_role(Role::TextMuted)
                         .width_match()
-                        .max_lines(2),
+                        .max_lines(1)
+                        .height(19),
                 ),
         );
 
