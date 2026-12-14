@@ -1276,12 +1276,12 @@ fn dict_page(_state: &AppState) -> Element {
 
 // ───────────────────────── 关于 ─────────────────────────
 
-/// 仓库地址。与 Vue 版 `App.vue` 的 repoUrl 一致。
-const REPO_URL: &str = "https://github.com/huanfeng/WindInput";
+/// 仓库地址：小鹤音形 QF 分支。
+const REPO_URL: &str = "https://github.com/flypyxh/WindInput";
 /// 官网。
 const WEBSITE_URL: &str = "https://flypy.cc";
-/// 问题反馈入口（GitHub Issues）。
-const ISSUES_URL: &str = "https://github.com/huanfeng/WindInput/issues";
+/// 问题反馈入口（GitHub Issues）：小鹤音形 QF 分支。
+const ISSUES_URL: &str = "https://github.com/flypyxh/WindInput/issues";
 /// 下载页。版本发布指这里而不是 GitHub releases：官网页面对非开发者更友好，
 /// 且能按平台分发定制版安装包。
 const DOWNLOAD_URL: &str = "https://flypy.cc/download";
