@@ -1082,16 +1082,12 @@ fn build_footer(
     bar.child(Element::leaf().weight(1.0))
         .child(refresh_btn)
         .child(reset_btn)
-        // 「恢复本页」会丢掉本页改动，与保存类按钮并排同权容易误点；隔一条竖线分开。
-        .child(
-            Element::leaf()
-                .size(1, 18)
-                .margin_xy(6, 0)
-                .bg_role(Role::Divider),
-        )
         .child(reload_btn)
         .child(apply_btn)
         .child(save_exit_btn)
+        // 「确定」右侧留白：占一个固定宽度的空元素，使整组按钮略向左收，
+        // 末位按钮不贴右边缘。去掉原先「恢复/重载」之间的竖线后，四个按钮间距相等。
+        .child(Element::leaf().size(20, 1))
 }
 
 /// 关窗前的「有未保存的更改」确认框。三个出口：保存并退出 / 直接退出 / 取消。
