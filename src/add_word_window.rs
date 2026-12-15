@@ -160,9 +160,12 @@ fn resolve_fields(p: &AddWordParams, ctx: &AddWordContext) -> (String, String) {
     let text = if !p.text.trim().is_empty() {
         // 深链带来的词条不截断：core 那边已经按同一个上限取好了，再截一次只会掩盖分叉。
         p.text.clone()
-    } else {
-        // 最近上屏由 core 按上限取好，原样用；没有就留空。
+    } else if !ctx.recent.trim().is_empty() {
+        // 最近上屏由 core 按上限取好，原样用。
         ctx.recent.clone()
+    } else {
+        // 没有最近上屏就留空；剪贴板由窗口里的「粘贴」按钮手动取。
+        String::new()
     };
     (schema, text)
 }

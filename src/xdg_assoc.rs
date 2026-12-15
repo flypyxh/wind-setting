@@ -1088,7 +1088,7 @@ mod tests {
         );
         let i = parse_desktop(&text);
         assert!(i.ours);
-        assert_eq!(i.name, "清风输入法设置");
+        assert_eq!(i.name, "小鹤音形QF 设置");
     }
 
     /// 只去掉「该类型 → 我们」这一项：别的类型、别人的程序、列表里的其它项、别的组都原样保留。
