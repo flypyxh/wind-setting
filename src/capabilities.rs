@@ -588,6 +588,8 @@ mod tests {
         "input.correction.rules.n_before_g",
         "input.correction.rules.on_ong",
         "input.correction.rules.vowel_swap",
+        // 双检总开关：默认关、按方案配规则表的高级功能，只在全局 config.toml 里改，不进设置页。
+        "input.dual_lookup.enable",
         "input.email.candidate_layout",
         "input.email.enabled",
         "input.email.suffixes",
