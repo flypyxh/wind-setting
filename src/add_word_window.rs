@@ -125,12 +125,6 @@ pub fn run(params: AddWordParams) {
 struct AddWordContext {
     schema: String,
     recent: String,
-    /// 加词字数上限（core 的 `ADD_WORD_MAX_LEN`）。0 = core 没说，此时不截断。
-    ///
-    /// 上限必须由 core 交代：本仓够不着那个常量（core 的 crate 在这里是 dev-dependency），
-    /// 自己猜一个数迟早与 core 分叉，而分叉的表现是「填得进去、加不进来」——词条填了 15 字，
-    /// 「生成编码」出不来、「确定」被 core 的 `check_derivable_word` 拒掉。
-    max_len: usize,
 }
 
 fn add_word_context() -> AddWordContext {
@@ -146,44 +140,18 @@ fn add_word_context() -> AddWordContext {
     AddWordContext {
         schema: s("schemaId"),
         recent: s("recentText"),
-        max_len: v.get("maxLen").and_then(|x| x.as_u64()).unwrap_or_default() as usize,
     }
 }
 
-/// 按字符数截断（`max_len == 0` 即 core 没交代上限，原样返回）。
+/// 缺参时该用哪个来源——**纯决策**，调用方只传 core 的上下文。
 ///
-/// 按 `chars()` 而不是字节：中文一个字三字节，按字节截会把最后一个字劈成半个。
-fn truncate_chars(s: &str, max_len: usize) -> String {
-    if max_len == 0 || s.chars().count() <= max_len {
-        return s.to_string();
-    }
-    s.chars().take(max_len).collect()
-}
-
-/// 读剪贴板并归一成词条框能用的形态（多行口径同 `widgets::paste_button`）。
-///
-/// 走 `windui::platform::Clipboard` 而不是 `EventCtx::clipboard_get`：这是**构建期**取
-/// 默认值，那时还没有事件上下文。同 `pages::dict::view` 的菜单项复制。
-fn clipboard_text() -> String {
-    use windui::core::ClipboardProvider;
-    windui::platform::Clipboard
-        .get_text()
-        .unwrap_or_default()
-        .replace("\r\n", "\n")
-        .replace('\r', "\n")
-        .trim()
-        .to_string()
-}
-
-/// 缺参时该用哪个来源——**纯决策**，两个来源都由调用方取好传进来。
-///
-/// 单独成函数是为了可测：`resolve_params` 要发 RPC、读剪贴板，测不了；而「哪个参数缺了
-/// 用谁补」正是本次要守住的东西。
+/// 单独成函数是为了可测：`resolve_params` 要发 RPC，测不了；而「哪个参数缺了用谁补」
+/// 正是本次要守住的东西。
 ///
 /// 口径：**带了参数就原样用**（深链的意图已经明确，不该被默认值盖掉）；没带才补——方案
-/// 取 core 的加词目标方案，词条取剪贴板、剪贴板没有再取最近输入（与 Ctrl+Shift+= 在
-/// core 侧的优先级一致）。
-fn resolve_fields(p: &AddWordParams, clip: &str, ctx: &AddWordContext) -> (String, String) {
+/// 取 core 的加词目标方案，词条取最近上屏（与 Ctrl+Shift+= 在 core 侧一致）。没有最近
+/// 上屏就留空，不自动读剪贴板；要剪贴板内容由用户在窗口里点「粘贴」。
+fn resolve_fields(p: &AddWordParams, ctx: &AddWordContext) -> (String, String) {
     let schema = if p.schema.trim().is_empty() {
         ctx.schema.clone()
     } else {
@@ -192,12 +160,8 @@ fn resolve_fields(p: &AddWordParams, clip: &str, ctx: &AddWordContext) -> (Strin
     let text = if !p.text.trim().is_empty() {
         // 深链带来的词条不截断：core 那边已经按同一个上限取好了，再截一次只会掩盖分叉。
         p.text.clone()
-    } else if !clip.trim().is_empty() {
-        // 剪贴板是**本仓自己读的**，core 没经手 ⇒ 上限要在这里落实。取前 N 字而不是整段
-        // 作废，与 core 侧加词面板的剪贴板口径一致（那边同样是截断 + ↓ 砍尾）。
-        truncate_chars(clip.trim(), ctx.max_len)
     } else {
-        // 最近上屏由 core 按上限取好，原样用。
+        // 最近上屏由 core 按上限取好，原样用；没有就留空。
         ctx.recent.clone()
     };
     (schema, text)
@@ -209,24 +173,15 @@ fn resolve_fields(p: &AddWordParams, clip: &str, ctx: &AddWordContext) -> (Strin
 /// 则 `dict.encode` 与 `dict.add` 都会失败，窗口看着正常却什么也做不了。这里按
 /// [`resolve_fields`] 的口径补齐。
 ///
-/// 两个来源都**按需取**：参数齐全时一次 RPC 都不发，剪贴板就已经填上词条时也不去问
-/// core 要最近输入。
+/// 只有缺参时才发一次 RPC 问 core 要上下文；参数齐全时一次 RPC 都不发。
 fn resolve_params(p: &AddWordParams) -> AddWordParams {
     let need_schema = p.schema.trim().is_empty();
     let need_text = p.text.trim().is_empty();
     if !need_schema && !need_text {
         return p.clone();
     }
-    let clip = if need_text {
-        clipboard_text()
-    } else {
-        String::new()
-    };
-    // 走到这里必然缺了点什么（参数齐全的那一支上面已提前返回，一次 RPC 都不发），
-    // 而三种缺法都得问 core：缺方案要 schemaId、要用剪贴板得知道截断上限、剪贴板空了
-    // 还得退到最近上屏。故这里无条件调。
     let ctx = add_word_context();
-    let (schema, text) = resolve_fields(p, &clip, &ctx);
+    let (schema, text) = resolve_fields(p, &ctx);
     AddWordParams {
         text,
         code: p.code.clone(),
@@ -249,31 +204,6 @@ fn initial_code(p: &AddWordParams) -> String {
         .ok()
         .flatten()
         .unwrap_or_default()
-}
-
-/// 词条框尾部的「最近」按钮：填入输入法里最近上屏的文字。
-///
-/// 与「粘贴」并列成一组 ＝ 加词的两个来源（剪贴板 / 最近输入），对应输入法端加词面板的
-/// Tab 切换。**从 Ctrl+Shift+= 进来时词条已经预填了剪贴板**，这个按钮就是那条路的另一半
-/// ——切到最近输入。
-///
-/// 取的是 core 侧**字符池上限**那么多字（`ADD_WORD_MAX_LEN`），不是两字：能整段一次上屏
-/// 的词说明词库里已经有它、本就不必加，真正要加的词散在多条上屏记录里，取末尾两字往往只
-///截到半个词。多出来的部分在多行框里删掉很便宜，少了却要回输入法重打一遍。
-fn recent_button(text: Signal<String>, error: Signal<String>) -> Element {
-    Element::button("最近")
-        .small()
-        .outline_soft()
-        .width(ENCODE_BTN_W)
-        .on_click(move |_| {
-            let recent = add_word_context().recent;
-            if recent.trim().is_empty() {
-                error.set("输入法里还没有最近输入的文字".to_string());
-                return;
-            }
-            error.set(String::new());
-            text.set(recent);
-        })
 }
 
 /// 标签 + 输入行（左标签定宽，右输入撑满）。
@@ -440,7 +370,8 @@ fn build_form(
 
     // 词条行：多行输入 + 粘贴 + 清空。与词库页加/改词对话框同款（同样的 88 高多行框、
     // 同样的尾部按钮），两处界面做同一件事，不该一个单行一个多行。
-    // 顶对齐而非居中：正文框有 88 高，两个小按钮吊在正中间会离标签很远。
+    // 顶对齐而非居中：正文框有 88 高，小按钮吊在正中间会离标签很远。
+    // 没有「最近」按钮：默认词条就是最近上屏，要取剪贴板点「粘贴」，两个来源不重复。
     let text_input = Element::row()
         .weight(1.0)
         .cross(Align::Start)
@@ -459,16 +390,13 @@ fn build_form(
                     }
                 }),
         )
-        // 三个按钮竖排：词条框有 88 高，正好容得下，且输入框宽度不必再让出一截。
+        // 两个按钮竖排：词条框有 88 高，正好容得下，且输入框宽度不必再让出一截。
         //
         // 宽度显式取 `ENCODE_BTN_W` 与上一行的「生成编码」对齐——两行的右边缘要齐平。
-        // 原先两按钮横排时这件事由 `ENCODE_BTN_W == TEXT_BTN_W * 2 + 8` 那条等式承担
-        // （见 widgets 里的注释），竖排之后那条等式在这里失效，改由本处显式声明接手。
         .child(
             Element::col()
                 .spacing(6)
                 .child(paste_button(text, false).width(ENCODE_BTN_W))
-                .child(recent_button(text, error))
                 .child(clear_text_button(text).width(ENCODE_BTN_W)),
         );
 
@@ -584,48 +512,41 @@ mod tests {
         }
     }
 
-    /// core 交代的上下文；`max_len` 取 10（与 core 的 `ADD_WORD_MAX_LEN` 现值一致，
-    /// 但本仓不该硬依赖那个数——测试只验「给了上限就截断」这条行为）。
+    /// core 交代的上下文。
     fn ctx(schema: &str, recent: &str) -> AddWordContext {
         AddWordContext {
             schema: schema.to_string(),
             recent: recent.to_string(),
-            max_len: 10,
         }
     }
 
-    /// 深链带齐了参数：两个默认来源一律不许插手。
+    /// 深链带来的词条原样用：带参数就是用户意图，不被默认值盖掉。
     #[test]
     fn explicit_params_win_over_defaults() {
-        let (s, t) = resolve_fields(
-            &params("你好", "wubi"),
-            "剪贴板内容",
-            &ctx("pinyin", "最近输入"),
-        );
+        let (s, t) = resolve_fields(&params("你好", "wubi"), &ctx("pinyin", "最近输入"));
         assert_eq!((s.as_str(), t.as_str()), ("wubi", "你好"));
     }
 
-    /// 裸 `--add-word`：方案取 core 的加词目标方案，词条取剪贴板。
-    /// 方案补不上正是「窗口看着正常却什么都做不了」的根因。
+    /// 裸 `--add-word`：方案取 core 的加词目标方案，词条取最近上屏。
     #[test]
-    fn bare_launch_takes_current_schema_and_clipboard() {
-        let (s, t) = resolve_fields(&params("", ""), "量子纠缠", &ctx("wubi", "最近输入"));
-        assert_eq!((s.as_str(), t.as_str()), ("wubi", "量子纠缠"));
+    fn bare_launch_takes_current_schema_and_recent() {
+        let (s, t) = resolve_fields(&params("", ""), &ctx("wubi", "最近输入"));
+        assert_eq!((s.as_str(), t.as_str()), ("wubi", "最近输入"));
     }
 
-    /// 剪贴板没有可用内容 → 退到最近输入（与 Ctrl+Shift+= 在 core 侧的优先级一致）。
+    /// 没有最近上屏就留空——不自动读剪贴板，要剪贴板内容由用户点「粘贴」。
     #[test]
-    fn falls_back_to_recent_when_clipboard_blank() {
-        for clip in ["", "   ", "\n\t "] {
-            let (_, t) = resolve_fields(&params("", ""), clip, &ctx("wubi", "最近输入"));
-            assert_eq!(t, "最近输入", "剪贴板为 {clip:?} 时应退到最近输入");
+    fn blank_recent_leaves_text_empty() {
+        for recent in ["", "   ", "\n\t "] {
+            let (_, t) = resolve_fields(&params("", ""), &ctx("wubi", recent));
+            assert_eq!(t, "", "最近上屏为 {recent:?} 时词条应留空");
         }
     }
 
-    /// 两个来源都空 → 词条留空，窗口照常打开（只是要手填）。
+    /// 两个来源都空（其实只剩一个）→ 词条留空，窗口照常打开（只是要手填）。
     #[test]
     fn empty_sources_leave_text_blank() {
-        let (s, t) = resolve_fields(&params("", ""), "", &ctx("wubi", ""));
+        let (s, t) = resolve_fields(&params("", ""), &ctx("wubi", ""));
         assert_eq!((s.as_str(), t.as_str()), ("wubi", ""));
     }
 
@@ -633,55 +554,25 @@ mod tests {
     #[test]
     fn only_the_missing_field_is_filled() {
         // 带了词条、没带方案
-        let (s, t) = resolve_fields(&params("你好", ""), "剪贴板", &ctx("wubi", "最近"));
+        let (s, t) = resolve_fields(&params("你好", ""), &ctx("wubi", "最近"));
         assert_eq!((s.as_str(), t.as_str()), ("wubi", "你好"));
         // 带了方案、没带词条
-        let (s, t) = resolve_fields(&params("", "pinyin"), "剪贴板", &ctx("wubi", "最近"));
-        assert_eq!((s.as_str(), t.as_str()), ("pinyin", "剪贴板"));
+        let (s, t) = resolve_fields(&params("", "pinyin"), &ctx("wubi", "最近"));
+        assert_eq!((s.as_str(), t.as_str()), ("pinyin", "最近"));
     }
 
     /// 全空白的参数等同于没带（`--text=" "` 这种）。
     #[test]
     fn blank_params_count_as_missing() {
-        let (s, t) = resolve_fields(&params("  ", "  "), "剪贴板", &ctx("wubi", "最近"));
-        assert_eq!((s.as_str(), t.as_str()), ("wubi", "剪贴板"));
+        let (s, t) = resolve_fields(&params("  ", "  "), &ctx("wubi", "最近"));
+        assert_eq!((s.as_str(), t.as_str()), ("wubi", "最近"));
     }
 
-    /// 剪贴板超过 core 交代的上限 → **取前 N 字**，不是整段作废。
-    ///
-    /// 本仓自己读的剪贴板 core 没经手，上限只能在这里落实；不落实的话词条填了十几字，
-    /// 「生成编码」出不来、「确定」被 core 拒掉——又是一个「填得进去、加不进来」。
-    #[test]
-    fn overlong_clipboard_is_truncated_to_core_limit() {
-        let long = "量子纠缠态的测量与坍缩过程";
-        assert!(long.chars().count() > 10, "夹具本身要够长");
-        let (_, t) = resolve_fields(&params("", ""), long, &ctx("wubi", "最近"));
-        assert_eq!(t.chars().count(), 10, "应截到 core 交代的上限");
-        assert_eq!(
-            t, "量子纠缠态的测量与坍",
-            "截的是**开头**，与 ↓ 砍尾的方向一致"
-        );
-    }
-
-    /// core 没交代上限（旧版本、或 core 没起来）→ 不截断，原样填。
-    /// 猜一个数比不截断更糟：与 core 分叉后表现是静默丢字。
-    #[test]
-    fn no_limit_from_core_means_no_truncation() {
-        let long = "量子纠缠态的测量与坍缩过程";
-        let c = AddWordContext {
-            schema: "wubi".into(),
-            recent: String::new(),
-            max_len: 0,
-        };
-        let (_, t) = resolve_fields(&params("", ""), long, &c);
-        assert_eq!(t, long, "core 没说上限时不得自作主张截断");
-    }
-
-    /// 深链带来的词条不截断：core 那边已按同一上限取好，再截一次只会掩盖分叉。
+    /// 深链带来的词条不截断：core 那边已按同一个上限取好，再截一次只会掩盖分叉。
     #[test]
     fn explicit_text_is_never_truncated() {
         let long = "量子纠缠态的测量与坍缩过程";
-        let (_, t) = resolve_fields(&params(long, "wubi"), "", &ctx("wubi", "最近"));
+        let (_, t) = resolve_fields(&params(long, "wubi"), &ctx("wubi", "最近"));
         assert_eq!(t, long);
     }
 }
