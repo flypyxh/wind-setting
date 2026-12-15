@@ -6,8 +6,9 @@
 //!   - `v0.106.0+a1b2c3d.dirty`    且工作区脏
 //!   - `a1b2c3d`                   无 tag，纯 hash —— **无法解析**
 //!
-//! 本分支（小鹤音形QF）另用**四段组合版本**：`1.26.12.136` = 小鹤 1.26.12 + 清风 136。
-//! `semver` 只认三段，见 [`parse`] 的四段规范化处理。
+//! 本分支（小鹤音形QF）另用**四段组合版本**：`1.26.12.136` = 小鹤 1.26.12 + 清风 136，
+//! 第三段可带字母后缀（`1.26.12c.136` 表示 12 的细分版）。`semver` 只认三段，
+//! 见 [`parse`] 的四段规范化处理。
 //!
 //! 最后一种解析失败时判定为 [`Verdict::LocalUnparsable`] 并跳过升级提示，而不是
 //! 像旧 Go 版那样降级为 0.0.0 —— 那会让每个开发构建每次启动都提示"有新版本"。
@@ -31,12 +32,32 @@ pub enum Verdict {
 /// 剥掉可选的 `v`/`V` 前缀后按 semver 解析；失败返回 `None`。
 ///
 /// 除标准三段 semver 外，还接受本分支的**四段组合版本** `A.B.C.D`
-/// （小鹤 `A.B.C` + 清风 `D`，如 `1.26.12.136`）。semver 无法直接解析四段，
-/// 这里把末段折进 patch 的高位（`patch = C * 10_000 + D`）后交给 semver：
-///   - 展示仍用原始四段字符串（标题栏、更新弹窗读的是 `*_raw()` / `info.version`）；
-///   - 比较保持单调递增：清风内核升位（`…12.136 → …12.137`）与小鹤 patch 升位
-///     （`…12.136 → …13.1`）都会被判为升级，patch 上限 9999 足够容纳清风版本号。
+/// （小鹤 `A.B.C` + 清风 `D`，如 `1.26.12.136`）。第三段可带一个小写字母后缀
+/// （如 `12c`），标识同一小鹤 patch 下的细分版本。semver 只认三段，这里把字母
+/// 与末段一起折进 patch：
+///
+/// ```text
+/// patch = C * 1_000_000 + 字母序(a=1..z=26，无字母为 0) * 10_000 + D
+/// ```
+///
+/// 因此 `1.26.12.136 < 1.26.12c.136 < 1.26.12d.136 < 1.26.13.1`。
+///   - 展示仍用原始字符串（标题栏、更新弹窗读的是 `*_raw()` / `info.version`）；
+///   - 清风内核升位与小鹤 patch 升位都保持单调递增；
 ///   - 可选 build metadata（`+hash[.dirty]`）按 semver 规则不参与比较，原样保留。
+fn parse_patch_segment(s: &str) -> Option<(u64, u64)> {
+    let Some(pos) = s.find(|c: char| c.is_ascii_alphabetic()) else {
+        return Some((s.parse::<u64>().ok()?, 0));
+    };
+    let (num_str, suffix) = s.split_at(pos);
+    let num = num_str.parse::<u64>().ok()?;
+    let mut chars = suffix.chars();
+    let letter = chars.next()?.to_ascii_lowercase();
+    if chars.next().is_some() || !letter.is_ascii_lowercase() {
+        return None;
+    }
+    Some((num, (letter as u8 - b'a' + 1) as u64))
+}
+
 pub fn parse(raw: &str) -> Option<Version> {
     let s = raw.trim();
     let s = s
@@ -49,7 +70,7 @@ pub fn parse(raw: &str) -> Option<Version> {
         return Some(v);
     }
 
-    // 四段组合版本 A.B.C.D：拆出 build metadata 后，末段折进 patch。
+    // 四段组合版本 A.B.C[letter].D：拆出 build metadata 后，第三段字母与末段折进 patch。
     let (core, build) = match s.split_once('+') {
         Some((c, b)) if !b.is_empty() => (c, Some(b)),
         _ => (s, None),
@@ -58,12 +79,21 @@ pub fn parse(raw: &str) -> Option<Version> {
     if seg.len() != 4 {
         return None;
     }
-    let nums: Option<Vec<u64>> = seg.iter().map(|p| p.parse::<u64>().ok()).collect();
-    let nums = nums?;
-    let patch = nums[2].checked_mul(10_000)?.checked_add(nums[3])?;
+    let major = seg[0].parse::<u64>().ok()?;
+    let minor = seg[1].parse::<u64>().ok()?;
+    let (patch_num, letter) = parse_patch_segment(seg[2])?;
+    let build_num = seg[3].parse::<u64>().ok()?;
+    // D 占低 4 位十进制，超出会与字母位重叠。
+    if build_num >= 10_000 {
+        return None;
+    }
+    let patch = patch_num
+        .checked_mul(1_000_000)?
+        .checked_add(letter.checked_mul(10_000)?)?
+        .checked_add(build_num)?;
     let normalized = match build {
-        Some(b) => format!("{}.{}.{}+{}", nums[0], nums[1], patch, b),
-        None => format!("{}.{}.{}", nums[0], nums[1], patch),
+        Some(b) => format!("{}.{}.{}+{}", major, minor, patch, b),
+        None => format!("{}.{}.{}", major, minor, patch),
     };
     Version::parse(&normalized).ok()
 }
@@ -127,8 +157,21 @@ mod tests {
         let parsed = v("1.26.12.136");
         assert_eq!(parsed.major, 1);
         assert_eq!(parsed.minor, 26);
-        assert_eq!(parsed.patch, 12 * 10_000 + 136);
+        assert_eq!(parsed.patch, 12 * 1_000_000 + 136);
         assert_eq!(v("v1.26.12.136"), parsed);
+    }
+
+    /// 第三段允许一个字母后缀（如 12c），用于同 patch 内的细分版本。
+    #[test]
+    fn parse_accepts_lettered_patch_segment() {
+        let plain = v("1.26.12.136");
+        let lettered = v("1.26.12c.136");
+        assert_eq!(lettered.patch, 12 * 1_000_000 + 3 * 10_000 + 136);
+        assert!(plain < lettered);
+        assert!(lettered < v("1.26.12d.136"));
+        assert!(lettered < v("1.26.13.1"));
+        assert!(parse("1.26.12cc.136").is_none());
+        assert_eq!(v("v1.26.12c.136"), lettered);
     }
 
     /// 清风内核升位与小鹤 patch 升位都要判为升级；仅 build metadata 变化不算。
@@ -136,6 +179,7 @@ mod tests {
     fn four_segment_bumps_are_detected() {
         let base = v("1.26.12.136");
         assert!(base < v("1.26.12.137")); // 清风内核 +1
+        assert!(base < v("1.26.12c.136")); // 细分字母版
         assert!(base < v("1.26.13.1")); // 小鹤 patch +1（末段重置也不误判降级）
         // build metadata 不影响升级判定（产品实际走的是 verdict 的 `>` 比较）。
         assert_eq!(
