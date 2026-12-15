@@ -1532,6 +1532,11 @@
       "type": "bool"
     },
     {
+      "default": false,
+      "key": "input.dual_lookup.enable",
+      "type": "bool"
+    },
+    {
       "default": "off",
       "key": "input.association.kind",
       "type": "enum",

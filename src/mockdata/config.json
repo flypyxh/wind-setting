@@ -94,6 +94,9 @@
    "remember_last_state": false,
    "state_scope": "app"
   },
+  "dual_lookup": {
+   "enable": false
+  },
   "email": {
    "candidate_layout": "follow",
    "enabled": true,
