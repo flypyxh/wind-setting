@@ -72,8 +72,7 @@ const SETTING_TEMPLATE: &str =
     include_str!("../../WindInput/scripts/linux/pkg/flypyqf-setting.desktop");
 const IMPORT_TEMPLATE: &str =
     include_str!("../../WindInput/scripts/linux/pkg/flypyqf-import.desktop");
-const MIME_XML_TEMPLATE: &str =
-    include_str!("../../WindInput/scripts/linux/pkg/flypyqf-mime.xml");
+const MIME_XML_TEMPLATE: &str = include_str!("../../WindInput/scripts/linux/pkg/flypyqf-mime.xml");
 /// 包里 `Exec=` 写死的安装路径；用户级写入时换成本程序路径。
 const PACKAGED_EXEC: &str = "/usr/lib/flypyqf/wind_setting";
 /// 用户级 `.desktop` 的归属标记。取消注册只删带它的文件：同名文件可能是用户自己写的。
@@ -1199,9 +1198,7 @@ mod tests {
         r.set_default(PACKAGE.mime, "ark.desktop");
         let ctx = sb.ctx(&r, &exe);
         ctx.register(&PACKAGE).unwrap();
-        assert!(
-            r.called("xdg-mime default flypyqf-import.desktop application/x-flypyqf-package")
-        );
+        assert!(r.called("xdg-mime default flypyqf-import.desktop application/x-flypyqf-package"));
         assert!(sb.read(USER_IMPORT).is_none());
         assert!(sb.read(USER_XML).is_none(), "系统已认得类型，不重复写");
         assert_eq!(ctx.facts(&PACKAGE).reg, Registration::Ours);
