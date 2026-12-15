@@ -3162,7 +3162,7 @@ pub(crate) fn mock_reply(method: &str, params: &Value) -> Value {
         }
         // 词库多段导入导出（sections 契约,形状对齐 core webdata.rs）。
         "dict.export" => {
-            json!({ "content": "# WindInput 用户数据文件\nwind_dict:\n  version: 1\n  sections:\n    words:\n      columns: [code, text, weight, count]\n    shadow:\n      columns: [action, code, word, position, cand_id]\n\n--- !words\naaaa\t工\t0\t3\n\n--- !shadow\npin\tggkg\t王中\t0\t\n" })
+            json!({ "content": "# WindInput 用户数据文件\nwind_dict:\n  version: 1\n  sections:\n    words:\n      columns: [text, code, weight, count]\n    shadow:\n      columns: [word, code, action, position, cand_id]\n\n--- !words\n工\taaaa\t0\t3\n\n--- !shadow\n王中\tggkg\tpin\t0\t\n" })
         }
         // 目标是拼音方案时给出**带准入契约计数**的样例，否则维持原来的码表样例。
         // 两种形状都要能离线看到：那一行「音节分隔」的二选一只在拼音下出现，
