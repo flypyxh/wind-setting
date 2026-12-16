@@ -1478,12 +1478,12 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     }
                 })
                 .child(
-                    Element::label("基于清风输入法 (WindInput) 的非官方分支，与原项目及其作者无关；源码依照 GPL-3.0 开源")
+                    Element::label("基于清风输入法 (WindInput) 的非官方分支，与原项目及其作者无关；程序源码依照 GPL-3.0 开源\n小鹤音形方案与词库为专有内容，未经许可不得复制、再分发或商用")
                         .font_size(13.0)
                         .fg_role(Role::TextMuted)
                         .width_match()
-                        .max_lines(1)
-                        .height(19),
+                        .max_lines(2)
+                        .height(38),
                 ),
         );
 
