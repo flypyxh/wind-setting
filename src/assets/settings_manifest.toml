@@ -1893,6 +1893,16 @@ hint = "隐藏候选窗时，编码以指定前缀开头且达到起始码位即
 enabled_when = "ui.candidate.hide_window == true"
 
 [[items]]
+key = "ui.candidate.hide_window_show_on_dual_assoc"
+group = "ui"
+section = "候选窗口"
+dialog_group = "hide_window_ext"
+type = "toggle"
+label = "双检联想词条出现时恢复"
+hint = "隐藏候选窗时，一旦出现双检联想的词条（& 行联想链）即恢复显示候选，直到上屏；仅开启联想、本帧未出词条时不打扰隐藏"
+enabled_when = "ui.candidate.hide_window == true"
+
+[[items]]
 key = "ui.candidate.position_mode"
 group = "ui"
 section = "候选窗口"

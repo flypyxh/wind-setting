@@ -543,6 +543,7 @@
    "grid_rows": 2,
    "hide_window": false,
    "hide_window_show_on_candidates": 0,
+   "hide_window_show_on_dual_assoc": false,
    "hide_window_show_on_guide": false,
    "hide_window_show_on_prefix": "",
    "hide_window_show_on_wildcard": false,

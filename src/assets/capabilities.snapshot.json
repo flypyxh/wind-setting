@@ -1870,6 +1870,11 @@
       "type": "str"
     },
     {
+      "default": false,
+      "key": "ui.candidate.hide_window_show_on_dual_assoc",
+      "type": "bool"
+    },
+    {
       "default": "instant",
       "key": "ui.candidate.first_show_mode",
       "type": "enum",
