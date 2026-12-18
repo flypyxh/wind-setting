@@ -17,7 +17,7 @@
    "backspace_cancels_only": true,
    "bigram": true,
    "enter_cancels_only": false,
-   "hide_after_ms": 5000,
+   "hide_after_ms": 2500,
    "hint": "联想输入",
    "history": true,
    "kind": "off",
@@ -39,8 +39,7 @@
     "{}"
    ],
    "jump_out_keys": [
-    "tab",
-    "enter"
+    "tab"
    ],
    "state_ttl_secs": 120
   },
@@ -95,7 +94,8 @@
    "state_scope": "app"
   },
   "dual_lookup": {
-   "enable": false
+   "enable": false,
+   "assoc_pos": 1
   },
   "email": {
    "candidate_layout": "follow",
@@ -542,6 +542,10 @@
    "grid_pageupdown_screen": false,
    "grid_rows": 2,
    "hide_window": false,
+   "hide_window_show_on_candidates": 0,
+   "hide_window_show_on_guide": false,
+   "hide_window_show_on_prefix": "",
+   "hide_window_show_on_wildcard": false,
    "index_labels": [],
    "layout": "horizontal",
    "max_chars": 22,

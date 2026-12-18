@@ -1108,8 +1108,7 @@
     },
     {
       "default": [
-        "tab",
-        "enter"
+        "tab"
       ],
       "key": "input.auto_pair.jump_out_keys",
       "type": "strlist"
@@ -1537,6 +1536,11 @@
       "type": "bool"
     },
     {
+      "default": 1,
+      "key": "input.dual_lookup.assoc_pos",
+      "type": "int"
+    },
+    {
       "default": "off",
       "key": "input.association.kind",
       "type": "enum",
@@ -1581,7 +1585,7 @@
       "type": "bool"
     },
     {
-      "default": 5000,
+      "default": 2500,
       "key": "input.association.hide_after_ms",
       "type": "int"
     },
@@ -1863,7 +1867,7 @@
     {
       "default": "",
       "key": "ui.candidate.hide_window_show_on_prefix",
-      "type": "string"
+      "type": "str"
     },
     {
       "default": "instant",
