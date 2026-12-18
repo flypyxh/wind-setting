@@ -588,8 +588,11 @@ mod tests {
         "input.correction.rules.n_before_g",
         "input.correction.rules.on_ong",
         "input.correction.rules.vowel_swap",
-        // 双检总开关：默认关、按方案配规则表的高级功能，只在全局 config.toml 里改，不进设置页。
+        // 双检总开关与 & 联想链位次：默认关、按方案配规则表的高级功能，只在全局
+        // config.toml 里改，不进设置页。assoc_pos 仅影响 & 行联想链，0/1/2 需对照
+        // 方案里的联想表才有意义，普通用户无从判断，故与 enable 同列豁免。
         "input.dual_lookup.enable",
+        "input.dual_lookup.assoc_pos",
         "input.email.candidate_layout",
         "input.email.enabled",
         "input.email.suffixes",
