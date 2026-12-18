@@ -1846,6 +1846,26 @@
       "type": "bool"
     },
     {
+      "default": false,
+      "key": "ui.candidate.hide_window_show_on_guide",
+      "type": "bool"
+    },
+    {
+      "default": 0,
+      "key": "ui.candidate.hide_window_show_on_candidates",
+      "type": "int"
+    },
+    {
+      "default": false,
+      "key": "ui.candidate.hide_window_show_on_wildcard",
+      "type": "bool"
+    },
+    {
+      "default": "",
+      "key": "ui.candidate.hide_window_show_on_prefix",
+      "type": "string"
+    },
+    {
       "default": "instant",
       "key": "ui.candidate.first_show_mode",
       "type": "enum",
