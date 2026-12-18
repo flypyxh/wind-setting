@@ -1850,22 +1850,22 @@
       "type": "bool"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.candidate.hide_window_show_on_guide",
       "type": "bool"
     },
     {
-      "default": 0,
+      "default": 2,
       "key": "ui.candidate.hide_window_show_on_candidates",
       "type": "int"
     },
     {
-      "default": false,
+      "default": true,
       "key": "ui.candidate.hide_window_show_on_wildcard",
       "type": "bool"
     },
     {
-      "default": "",
+      "default": "oa:3,ob:3,oc:3,od:3,oe:3,of:3,og:3,oh:3,oi:3,oj:3,ok:3,ol:3,om:3,op:3,oq:3,os:3,ot:3,ov:3,ow:3,ox:3,oz",
       "key": "ui.candidate.hide_window_show_on_prefix",
       "type": "str"
     },
