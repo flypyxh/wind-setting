@@ -16,8 +16,8 @@ use windui::prelude::*;
 
 use super::reactive::{reactive_effect, toast_sink};
 use super::spec::{
-    ALL_CODES_KIND, ALL_CODES_NOTE, CategorySpec, ColumnSpec, WordCategory, WordField, WordRow,
-    kind_label,
+    ALL_CODES_KIND, ALL_CODES_NOTE, CategorySpec, ColumnSpec, LogicalTab, WordCategory, WordField,
+    WordRow, kind_label,
 };
 #[cfg(test)]
 use super::state::{DOMAIN_PHRASE, DOMAIN_QUICK, GLOBAL_DOMAINS};
@@ -150,6 +150,7 @@ pub fn build_page_for(mgr: DictManagerState) -> Element {
         .cross(Align::Center)
         .spacing(8)
         .child(back)
+        .child(build_head_switch(&mgr))
         .child(pane_heading(&mgr))
         .child(mixed_hint)
         .child(edit_file)
@@ -699,6 +700,76 @@ fn build_table(mgr: &DictManagerState) -> Element {
 fn col_weights_key(spec: &CategorySpec) -> String {
     let heads: Vec<&str> = spec.columns.iter().map(|c| c.header).collect();
     format!("{:?}|{}", spec.category, heads.join("|"))
+}
+
+/// 右栏头部的「主词库 / 候选调整」切换（仅方案域显示；混输域只有候选调整，无需切换）。
+///
+/// 定制版把中栏 category_nav 整列移除，原中栏里要保留的两项提到这里。**刻意不用
+/// `Element::segmented`**：它写的是「第几段」的下标（0/1），而内核 `sub_tab` 的下标是
+/// 0=用户词库、3=候选调整（中间还有临时词库、词频），绑上去会把「候选调整」错写成 1
+/// 即临时词库。这里用两枚按钮显式写 3 与 0，内核 `tabs_for_kind` 与 `sub_tab` 语义一行不改，
+/// 避开几十处按下标硬编码的测试与数据逻辑。
+///
+/// 高亮判据走 `current_tab()`（它把越界下标钳到末项），而非直接读 `sub_tab`——这样从深链
+/// 或临时词库/词频（已无入口，但数据逻辑仍可能在内部置位）落过来时，头部不会两枚都不亮。
+fn build_head_switch(mgr: &DictManagerState) -> Element {
+    let show = mgr.clone();
+
+    // 一枚 tab：选中/未选中两层叠放，靠 visible_when 切换（windui 无响应式样式）。
+    // 两层都参与布局占位并各自挂 on_click——若让未选中层直接消失，切换时整行按钮会横移。
+    let one = |label: &'static str, is_shadow: bool| {
+        // 主词库显式写 0、候选调整显式写 3：内核 sub_tab 的中间两位（临时词库/词频）
+        // 虽已无入口，数据逻辑仍在用，不能靠 segmented 的段序号覆盖。
+        let target = if is_shadow { 3 } else { 0 };
+        let (m_sel, m_sel_click) = (mgr.clone(), mgr.clone());
+        let (m_off, m_off_click) = (mgr.clone(), mgr.clone());
+
+        let row = |active: bool| {
+            let el = Element::label(label)
+                .font_size(12.5)
+                .font_weight(if active { 600 } else { 500 })
+                .fg_role(if active {
+                    Role::Accent
+                } else {
+                    Role::TextMuted
+                })
+                .height(24)
+                .corner(6.0)
+                .padding_xy(8, 3);
+            if active {
+                el.bg_role_alpha(Role::Accent, windui::theme::SELECTED_ALPHA)
+            } else {
+                el.border_role(Role::Border, 1)
+            }
+        };
+
+        let selected = row(true)
+            .clickable()
+            .on_click(move |_| m_sel_click.sub_tab.set(target))
+            .visible_when(move || (m_sel.current_tab() == LogicalTab::Shadow) == is_shadow);
+        let normal = row(false)
+            .clickable()
+            .on_click(move |_| m_off_click.sub_tab.set(target))
+            .visible_when(move || (m_off.current_tab() == LogicalTab::Shadow) != is_shadow);
+
+        Element::stack().child(normal).child(selected)
+    };
+
+    Element::row()
+        .cross(Align::Center)
+        .spacing(4)
+        .child(one("主词库", false))
+        .child(one("候选调整", true))
+        .visible_when(move || {
+            let k = show.domain_kind();
+            matches!(
+                k,
+                DomainKind::Codetable
+                    | DomainKind::Pinyin
+                    | DomainKind::English
+                    | DomainKind::Other
+            )
+        })
 }
 
 /// 右栏标题：主标题（类别或分组名，15px 半粗）+「 · 」+ 副标题（对象名，14px 常规、淡色）。

@@ -1548,6 +1548,22 @@ impl DictManagerState {
         GLOBAL_DOMAINS + self.folded_domains().len()
     }
 
+    /// 小鹤音形定制：左栏全局组只露出「快捷输入」，「命令短语」「字符集」「输入补全」
+    /// 三个全局域的入口已从侧栏移除。内核默认落点是 [`DOMAIN_PHRASE`]（=0），若不在开窗
+    /// 时收敛，首次打开词库窗会停在一个侧栏没有任何高亮项的隐藏域上。
+    ///
+    /// 只把停留在这三个隐藏域的情况挪到 [`DOMAIN_QUICK`]；方案域与快捷输入域保持不动，
+    /// 用户上次停在哪就还是哪。放在开窗路径调用而非改 `new()` 的默认值——内核几十处测试
+    /// 依赖默认域 0 的短语语义，动默认值会连锁破坏且无收益。
+    pub fn ensure_visible_domain(&self) {
+        match domain_slot(self.domain.get()) {
+            DomainSlot::Phrase | DomainSlot::CommonChars | DomainSlot::Completion => {
+                self.domain.set(DOMAIN_QUICK);
+            }
+            DomainSlot::QuickFormat | DomainSlot::Schema(_) => {}
+        }
+    }
+
     /// 切到上一个数据域（循环，用于下拉右侧 ‹ 按钮）。
     pub fn prev_domain(&self) {
         let n = self.domain_count();

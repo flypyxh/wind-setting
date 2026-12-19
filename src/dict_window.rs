@@ -6,7 +6,10 @@
 //! 天然联动，不需要任何窗间通信机制。
 //!
 //! 窗内结构：自绘标题栏（同主窗三段式，末段作「词库管理」）+ 左栏词库类型 + 右侧沿用
-//! 词库页原有的子标签/工具栏/表格/分页 + 全部浮层对话框。
+//! 词库页原有的头部切换/工具栏/表格/分页 + 全部浮层对话框。
+//!
+//! 定制版为两栏布局：中栏 category_nav 整列移除，方案域的「主词库/候选调整」提到右栏
+//! 头部切换；全局域只剩「快捷输入」一项，无需切换。
 //!
 //! ## 三条约束（违反都是静默失败，不会编译报错）
 //!
@@ -60,7 +63,12 @@ pub(crate) const SINGLE_KEY: &str = "dict_manager";
 /// 这条能成立的前提是 windui 把 `App::channel` 的通道挂到了 App 级：主窗关闭后通道仍
 /// 活着，由还在出帧的窗口（也就是本窗）接手排空，「再点一次设置」才能重新开出主窗。
 pub fn open(ctx: &mut EventCtx, app: &Rc<RefCell<AppState>>) {
-    app.borrow().dict_mgr.reload();
+    {
+        let mgr = app.borrow().dict_mgr.clone();
+        mgr.reload();
+        // 定制版左栏隐藏了「命令短语」等全局域，内核默认落点 0 会停在无高亮的隐藏域上。
+        mgr.ensure_visible_domain();
+    }
     let app_for_content = app.clone();
     let mgr_for_close = app.borrow().dict_mgr.clone();
 
@@ -99,7 +107,7 @@ pub fn open_at(ctx: &mut EventCtx, app: &Rc<RefCell<AppState>>, schema_id: &str)
     open(ctx, app);
 }
 
-/// 窗内容：标题栏 + 三栏主体（数据域 | 类别 | 内容）+ 全部浮层对话框。
+/// 窗内容：标题栏 + 两栏主体（数据域 | 内容）+ 全部浮层对话框。
 ///
 /// 对话框挂在**本窗**的根 stack 上，不再是主窗那份（`shell::build` 里已摘掉）。挂错窗
 /// 的症状是「点删除没有任何反应」—— 遮罩确实弹了，弹在另一个窗口里。
@@ -128,12 +136,14 @@ pub fn build_content(app: Rc<RefCell<AppState>>) -> Element {
         crate::pages::config_import::import_menu_items_via_main_window(&app_menu)
     });
 
+    // 小鹤音形定制：三栏压成两栏——中栏（category_nav：系统词库列表/临时词库/词频/
+    // 分库管理）整列移除，只留数据域 + 内容。原先中栏里要保留的「用户词库-主词库」与
+    // 「其他-候选调整」提到右栏头部切换（见 view.rs 的 build_page_for）。数据/加载
+    // 逻辑一律不动，`sub_tab` 下标语义（0=主词库、3=候选调整）维持原样。
     let body = Element::row()
         .fill()
         .weight(1.0)
         .child(sidebar)
-        .child(vdivider())
-        .child(crate::pages::dict::category_nav::build_category_nav(&mgr))
         .child(vdivider())
         // 右侧沿用词库页原有的子标签/工具栏/表格/分页。显式 `weight(1.0)` 而不只靠
         // `fill()`：在 row 里没有权重的话它按内容宽度收缩，表格会缩成窄窄一条。
@@ -253,10 +263,13 @@ mod tests {
             .unwrap_or_default()
     }
 
-    /// 接线守护：三栏各就各位，左栏条目与中栏节点右击各弹自己的菜单（而不是左栏空白处那份
+    /// 接线守护：两栏各就各位，左栏条目右击弹它自己的菜单（而不是左栏空白处那份
     /// 快速导入菜单，也不是什么都不弹）。
+    ///
+    /// 定制版把三栏压成两栏：中栏 category_nav 整列移除，「用户词库/候选调整」移到右栏
+    /// 头部切换。主体因此只剩 [左栏, 竖线, 右栏] 三件（竖线仍要守着两栏分界）。
     #[test]
-    fn three_columns_and_their_context_menus() {
+    fn two_columns_and_their_context_menus() {
         let _g = crate::rpc::ENV_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());
@@ -264,25 +277,19 @@ mod tests {
         let app = Rc::new(RefCell::new(AppState::empty()));
         let mut tree = build_tree(&app);
 
-        // 根 stack → 主列 [标题栏, 分隔线, 主体]；主体 [左栏, 竖线, 中栏, 竖线, 右栏]
+        // 根 stack → 主列 [标题栏, 分隔线, 主体]；主体 [左栏, 竖线, 右栏]
         let root = tree.root.unwrap();
         let main_col = tree.get(root).unwrap().children[0];
         let body = tree.get(main_col).unwrap().children[2];
         let cols = tree.get(body).unwrap().children.clone();
-        assert_eq!(cols.len(), 5, "数据域 | 类别 | 内容");
+        assert_eq!(cols.len(), 3, "数据域 | 内容（中栏已移除）");
         let side = tree.abs_bounds(cols[0]);
-        let nav = tree.abs_bounds(cols[2]);
-        assert_eq!(nav.w, crate::pages::dict::category_nav::CATNAV_W);
-        assert!(tree.abs_bounds(cols[4]).w > 300, "内容区要有宽度");
+        assert_eq!(tree.abs_bounds(cols[1]).w, 1, "两栏之间一条竖分隔线");
+        assert!(tree.abs_bounds(cols[2]).w > 300, "内容区要有宽度");
 
-        // 左栏第一项（短语）：上内边距 10 + 分组标题 26 之后的第一行
+        // 左栏第一项（快捷输入——命令短语已隐藏）：上内边距 10 + 分组标题 26 之后的第一行。
         let item_h = crate::pages::dict::sidebar::ITEM_H;
         let labels = right_click(&mut tree, side.x + 60, side.y + 10 + 26 + item_h / 2);
-        assert_eq!(labels, ["打开数据目录"]);
-
-        // 中栏第一项（系统短语）：上内边距 10 + 栏顶 28 + 间距 4 之后的第一行。系统短语只读，
-        // 没有编辑与导入导出，只剩打开数据目录。
-        let labels = right_click(&mut tree, nav.x + 60, nav.y + 10 + 28 + 4 + item_h / 2);
         assert_eq!(labels, ["打开数据目录"]);
         unsafe { std::env::remove_var("WIND_RPC_MOCK") };
     }
