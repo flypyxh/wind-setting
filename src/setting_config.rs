@@ -198,7 +198,7 @@ const CONFIG_FILE_NAME: &str = "wind_setting.toml";
 
 /// 本文件与 core 的 `config.toml` **同目录**，目录选择完全交给 [`crate::user_dir`]：
 /// 便携 → `<exe 目录>\userdata\`；自定义数据目录 → `datadir.conf` 里那个路径；
-/// 否则 → `%APPDATA%\WindInput[Dev]`（macOS `~/Library/Application Support/WindInput[Dev]`）。
+/// 否则 → `%APPDATA%\flypyQF[Dev]`（macOS `~/Library/Application Support/flypyQF[Dev]`）。
 ///
 /// 这里不再自己拼 `dirs::config_dir()`：那样只覆盖第三种形态，便携包与自定义数据目录
 /// 的用户会出现「输入法读 A、设置程序写 B」，表现为设置项存了但下次启动读不回来。
@@ -344,7 +344,7 @@ mod tests {
         );
     }
 
-    /// macOS 上落在 `~/Library/Application Support/WindInput[Dev]`，
+    /// macOS 上落在 `~/Library/Application Support/flypyQF[Dev]`，
     /// 与 core 的 `Config::user_config_dir()` 同一个目录 —— 两边不得各写各的。
     #[cfg(target_os = "macos")]
     #[test]

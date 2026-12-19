@@ -38,7 +38,7 @@ pub fn pipe_suffix() -> &'static str {
     }
 }
 
-/// 应用数据目录名：Release `WindInput`、Dev `WindInputDev`。
+/// 应用数据目录名：Release `flypyQF`(小鹤音形独立版)、Dev `WindInputDev`。
 ///
 /// 与 core `variant::app_dir_name()` 同值 —— 两边靠它拼出同一个 `%APPDATA%` 子目录。
 /// **便携部署下这个名字不参与路径**（见 [`portable_userdata_dir`]）。
