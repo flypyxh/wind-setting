@@ -54,14 +54,14 @@ pub(crate) const SIDE_PAD: i32 = 10;
 pub(crate) const ITEM_PAD_X: i32 = 8;
 
 /// 构建左栏。`back` 是底栏左侧的「返回设置」按钮，由窗口层构造（它要 `AppState`，
-/// 而本模块只认识 `DictManagerState`）。
+/// 而本模块只认识 `DictManagerState`）；词库页嵌进主窗后本来就在设置窗里，传 `None`。
 ///
 /// 整个列表挂在 `host_signal(domain_items)` 上：方案是运行期才由 `set_schemas` 注入的
 /// （冷启动时后台 RPC 还没回来，列表是空的），且用户在方案页增删方案后也会变。不挂响应式
 /// 就会停在建窗那一刻的快照上 —— 症状是「装了新方案，词库窗里死活看不到」。
 ///
-/// `back` 为 `None` 时底栏只有「刷新」独占整行——词库页嵌进主窗后本来就在设置窗里，
-/// 「← 设置」按钮没有意义；独立窗版本传 `Some(返回按钮)`。
+/// 底栏原有一枚「刷新」，按定制要求移除：便捷输入与用户词库码表都经右栏「编辑文件」改完
+/// 即重载，手动刷新在这里没有实际用处。底栏只剩状态文字（有内容才占行）。
 pub fn build_sidebar(mgr: &DictManagerState, back: Option<Element>) -> Element {
     let mgr_list = mgr.clone();
     // 挂 `domain_epoch`（单元素计数器）而**不是** `domain_items`：`host_signal` 按 Vec 的
@@ -70,40 +70,28 @@ pub fn build_sidebar(mgr: &DictManagerState, back: Option<Element>) -> Element {
     let list = Element::host_signal(mgr.domain_epoch, move |_| build_list(&mgr_list))
         .padding_xy(SIDE_PAD, 0);
 
-    let mgr_refresh = mgr.clone();
     let status = mgr.status;
-    // 状态与按钮**分两行**：200 宽的左栏放不下「一行状态 + 两个按钮」，挤在一行会把
-    // 状态压成两三个字。状态为空时整行隐藏且不占位（`visible_when` 语义），故通常看到的
-    // 就是紧贴底边的一排按钮。
-    let footer = Element::col()
+    let mut footer = Element::col()
         .width_match()
         .padding_xy(SIDE_PAD + ITEM_PAD_X, 8)
         .spacing(6)
         .child(
-            // 状态文字（「已加载 250 条」「未连接」等）。原先挤在页顶下拉右侧，那里同时还要
-            // 放刷新按钮与 ‹ ›，长一点的状态就被 max_lines(1) 截掉；挪到左栏底部后有整行可用。
+            // 状态文字（「已加载 250 条」「未连接」等）。
             Element::label_signal(status)
                 .font_size(11.0)
                 .fg_role(Role::TextMuted)
                 .width_match()
                 .max_lines(2)
                 .visible_when(move || !status.get().is_empty()),
-        )
-        .child({
-            // 有返回按钮时两者等宽平分（一个靠左一个靠右在窄栏里显得散，等宽是这一栏
-            // 里唯一能同时对齐左右边缘的排法）；嵌入主窗时没有返回按钮，刷新独占整行。
-            let refresh = Element::button("刷新")
-                .small()
-                .outline_soft()
-                .weight(1.0)
-                .tooltip("重新读取数据文件并刷新列表（在外面改过文件后也用它）")
-                .on_click(move |_| mgr_refresh.refresh_all());
-            let row = Element::row().width_match().cross(Align::Center).spacing(6);
-            match back {
-                Some(back) => row.child(back.weight(1.0)).child(refresh),
-                None => row.child(refresh),
-            }
-        });
+        );
+    if let Some(back) = back {
+        footer = footer.child(
+            Element::row()
+                .width_match()
+                .cross(Align::Center)
+                .child(back.weight(1.0)),
+        );
+    }
 
     // 横向 padding 归零（下放给 list/footer），滚动区因此能铺满整栏；分隔线也随之
     // 变成通栏，与底栏的"一条横杠隔开"读法一致。纵向 10 仍留在这里：那是整栏的上下留白。
@@ -190,7 +178,7 @@ fn build_list(mgr: &DictManagerState) -> Element {
     // 一个方案都没装（或 core 没连上）时不画这个标题：光秃秃一个「输入方案」下面什么
     // 都没有，比不画更像出了错。空态提示由右侧的 empty_msg 覆盖层负责。
     if !schemas.is_empty() {
-        col = col.child(group_title("输入方案"));
+        col = col.child(group_title("用户词库"));
         for e in schemas {
             col = col.child(nav_item(mgr, e.domain, &e.name, &e.tag));
         }

@@ -554,7 +554,7 @@ pub(crate) const GLOBAL_DOMAINS: usize = 4;
 /// 与 `GLOBAL_DOMAINS` 毫无编译期关联。加第三个全局域时它们照旧只产出两项，症状正是那段
 /// 注释描述的：侧栏少画一项、其后的方案域整体错位一格，且不报错不 panic。
 pub(crate) const GLOBAL_DOMAIN_LABELS: [&str; GLOBAL_DOMAINS] =
-    ["命令短语", "快捷输入", "字符集", "输入补全"];
+    ["命令短语", "便捷输入", "字符集", "输入补全"];
 
 /// 域下标的语义。
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -4869,7 +4869,7 @@ mod tests {
         assert_eq!(st.domain_kind(), DomainKind::QuickFormat);
         assert_eq!(st.current_category(), WordCategory::QuickFormat);
         assert_eq!(st.current_schema_id(), None, "全局域没有方案");
-        assert_eq!(st.domain_label_at(DOMAIN_QUICK), "快捷输入");
+        assert_eq!(st.domain_label_at(DOMAIN_QUICK), "便捷输入");
         // 只有一个子标签（五个类别在同一张表里靠「类别」列区分）
         assert_eq!(st.tabs_for_domain(), vec![LogicalTab::QuickFormat]);
         let p = st.build_list_params();
@@ -5956,7 +5956,7 @@ mod tests {
         let labels = st.domain_labels();
         // 前两项是全局域（不按方案），方案域从 GLOBAL_DOMAINS 起。
         assert_eq!(labels[DOMAIN_PHRASE], "命令短语");
-        assert_eq!(labels[DOMAIN_QUICK], "快捷输入");
+        assert_eq!(labels[DOMAIN_QUICK], "便捷输入");
         assert_eq!(labels[GLOBAL_DOMAINS], "五笔86 · 码表");
         // 拼音方案折叠后统一显示"拼音"（不再拼接各方案的 name · 拼音）
         assert_eq!(labels[GLOBAL_DOMAINS + 1], "拼音");
@@ -8447,7 +8447,7 @@ mod tests {
             items[DOMAIN_PHRASE].badge.as_ref().map(|(t, _)| t.as_str()),
             Some("全局")
         );
-        assert_eq!(items[DOMAIN_QUICK].label, "快捷输入");
+        assert_eq!(items[DOMAIN_QUICK].label, "便捷输入");
         assert_eq!(
             items[DOMAIN_QUICK].badge.as_ref().map(|(t, _)| t.as_str()),
             Some("全局")

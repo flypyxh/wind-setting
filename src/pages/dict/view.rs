@@ -704,7 +704,9 @@ fn col_weights_key(spec: &CategorySpec) -> String {
     format!("{:?}|{}", spec.category, heads.join("|"))
 }
 
-/// 右栏头部的「主词库 / 候选调整」切换（仅方案域显示；混输域只有候选调整，无需切换）。
+/// 右栏头部的「用户加词 / 删词调频」切换（仅方案域显示；混输域只有删词调频，无需切换）。
+///
+/// 显示名按用户定制改过（原「主词库 / 候选调整」），但内核 `sub_tab` 的下标语义不变。
 ///
 /// 定制版把中栏 category_nav 整列移除，原中栏里要保留的两项提到这里。**刻意不用
 /// `Element::segmented`**：它写的是「第几段」的下标（0/1），而内核 `sub_tab` 的下标是
@@ -767,8 +769,8 @@ fn build_head_switch(mgr: &DictManagerState) -> Element {
     Element::row()
         .cross(Align::Center)
         .spacing(4)
-        .child(one("主词库", false))
-        .child(one("候选调整", true))
+        .child(one("用户加词", false))
+        .child(one("删词调频", true))
         .visible_when(move || {
             let k = show.domain_kind();
             matches!(
