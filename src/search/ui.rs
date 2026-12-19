@@ -89,11 +89,11 @@ pub struct SearchState {
     pub open: Signal<bool>,
     /// 方案级指示条的文案（空 = 不显示）。见 [`crate::search::hint`]。
     pub hint: Signal<String>,
-    /// 「请求打开词库窗」的计数器。
+    /// 「请求切到词库页」的计数器。
     ///
-    /// 词库是独立窗，开窗要走 `AppState::request_dict_window`，而那需要 `AppState`
-    /// ——它反过来持有本结构，直接存一份 `Rc<RefCell<AppState>>` 就成了循环引用。
-    /// 故这里只放一个计数信号，由 `shell` 侧的哨兵监听它去开窗。
+    /// 词库页已搬回主窗，切页走 `AppState::tab`，而那需要 `AppState`——它反过来持有本结构，
+    /// 直接存一份 `Rc<RefCell<AppState>>` 就成了循环引用。故这里只放一个计数信号，由
+    /// `shell` 侧的哨兵监听它去切页。
     pub dict_request: Signal<u64>,
 }
 
@@ -220,13 +220,13 @@ fn commit(st: &SearchState, tab: Signal<usize>, jmp: Signal<Option<JumpRequest>>
     }
     jump::request(tab, jmp, t);
     if opens_dict {
-        // 交给 shell 侧的哨兵去开窗（见 `SearchState::dict_request`）。
+        // 交给 shell 侧的哨兵再确认一次词库页（见 `SearchState::dict_request`）。
         st.dict_request.update(|n| *n += 1);
     }
     st.dismiss();
 }
 
-/// 「请求开词库窗」的哨兵（0×0）：计数一变就开窗。
+/// 「请求切到词库页」的哨兵（0×0）：计数一变就切 tab。
 ///
 /// 挂在 shell 里，因为只有那儿同时拿得到 `AppState` 与元素树。
 pub fn build_dict_request_watcher(
@@ -237,7 +237,11 @@ pub fn build_dict_request_watcher(
     let app = app.clone();
     crate::pages::dict::reactive::reactive_effect(
         move || req.version(),
-        move || app.borrow().request_dict_window(true),
+        move || {
+            if let Some(idx) = crate::cli::page_to_index("dict") {
+                app.borrow().tab.set(idx);
+            }
+        },
     )
 }
 
@@ -281,7 +285,7 @@ pub fn build_jump_sink(
                 }
                 JumpTarget::DictWindow => {
                     // 同 SchemaLevel：没有锚点会来认领它（`pending_anchor` 返回 None），
-                    // 开窗是 `dict_request` 哨兵的活。不在这儿消费掉的话，`jump` 信号会
+                    // 切词库页是 `dict_request` 哨兵的活。不在这儿消费掉的话，`jump` 信号会
                     // **永久**停在 Some——锚点每帧的快速返回路径（"jump 为 None 就走人"）
                     // 从此失效，`armed` 的复位通道也跟着少一条。
                     jmp.set(None);
@@ -758,34 +762,30 @@ mod tests {
         assert!(jmp.get().is_some(), "应挂上跳转请求供锚点认领");
     }
 
-    /// 词库条目不切页、改为请求开独立窗。
-    ///
-    /// 切过去只有一屏空白：`pages::dict_page` 返回的是永不显示的占位叶子，
-    /// 词库早已迁进独立窗口。
+    /// 词库条目切到词库页：定制版已把词库搬回主窗。
     #[test]
-    fn dict_entry_opens_window_instead_of_switching_tab() {
+    fn dict_entry_switches_to_dict_page() {
         let st = state();
         let tab = signal(3usize); // 停在某个非词库页
         let jmp = signal(None);
-        let before = st.dict_request.get();
+        let dict_idx = crate::cli::page_to_index("dict").expect("dict 必在 PAGES 中");
 
         commit(&st, tab, jmp, JumpTarget::DictWindow);
 
-        assert_eq!(tab.get(), 3, "词库条目不该切页——切过去是空白占位");
-        assert_eq!(st.dict_request.get(), before + 1, "应请求开词库窗");
+        assert_eq!(tab.get(), dict_idx, "词库条目应切到词库页");
     }
 
-    /// 索引里的词库条目确实都是开窗目标。
+    /// 索引里的词库条目确实都是词库页目标。
     #[test]
-    fn dict_index_entries_are_window_targets() {
+    fn dict_index_entries_are_dict_page_targets() {
         let st = state();
         st.query.set("词库".into());
         st.refresh();
-        let has_dict_window = st.rows.with(|rows| {
+        let has_dict = st.rows.with(|rows| {
             rows.iter()
                 .any(|r| matches!(r.target, JumpTarget::DictWindow))
         });
-        assert!(has_dict_window, "搜「词库」应有开窗目标的条目");
+        assert!(has_dict, "搜「词库」应有词库页目标的条目");
     }
 
     /// 结果行带上「需先选方案」标记的，正是方案级条目。

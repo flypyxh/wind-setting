@@ -1217,7 +1217,7 @@ mod tests {
     /// 叫另一个，用户只会以为那是两件不同的事。两份是分开写的（词库窗那份每项前面多了
     /// 「把主窗拉到前台」一步），漂移不会有任何编译错误。
     #[test]
-    fn dict_window_menu_mirrors_the_main_window_one() {
+    fn quick_import_menu_mirrors_the_main_window_one() {
         let _g = crate::rpc::ENV_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());
@@ -1250,7 +1250,7 @@ mod tests {
 
     /// 词库窗那份菜单也受 `feature:config_import` 管：藏了就是空表（windui 不弹空菜单）。
     #[test]
-    fn dict_window_menu_follows_config_import_hide() {
+    fn quick_import_menu_follows_config_import_hide() {
         let _g = crate::rpc::ENV_LOCK
             .lock()
             .unwrap_or_else(|e| e.into_inner());

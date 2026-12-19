@@ -21,7 +21,6 @@ mod config;
 mod correction_ui;
 mod custom_hide;
 mod dialogs;
-mod dict_window;
 mod dota2_compat;
 mod file_assoc;
 mod file_pick;
@@ -97,8 +96,6 @@ use windui::prelude::*;
 /// `App::channel` 的 `on_message`、`on_interval`），而 `single_instance` 的回调虽然也在
 /// UI 线程，却只收 argv、拿不到 ctx。经 channel 转一手，回调那侧就有 ctx 了。
 pub enum UiRequest {
-    /// 打开词库管理窗（实际开不开取决于 `take_dict_window_request`）。
-    OpenDictWindow,
     /// 打开应用兼容窗（二次实例带 `--page compat`）。
     OpenCompatWindow,
     /// 重新开出主窗（主窗已关、词库窗还开着时点「设置」）。
@@ -120,18 +117,6 @@ pub(crate) const MAIN_H: i32 = 640;
 pub(crate) const MAIN_MIN_W: i32 = 800;
 pub(crate) const MAIN_MIN_H: i32 = 440;
 
-/// 词库窗尺寸。定制版把三栏压成两栏：数据域 200 + 内容（中栏类别 168 已移除，宽度
-/// 归给内容区）。宽度常量维持三栏时的 990 不收窄——收窄会改变用户习惯的窗口大小，
-/// 还可能让表格列宽重分配；多出的 168px 直接让表格更舒展，没有副作用。
-///
-/// 两条路要用它：[`dict_window::open`]（从设置窗开词库），以及 `--page dict` 冷启动时
-/// 让 `App` 那个窗口**直接承载词库**的分叉（见 `main` 里的 `dict_as_main`）。漏掉后者
-/// 的症状是「托盘点词库管理开出来的窗比从设置里开的宽一圈」。
-pub(crate) const DICT_W: i32 = 990;
-pub(crate) const DICT_H: i32 = 640;
-pub(crate) const DICT_MIN_W: i32 = 760;
-pub(crate) const DICT_MIN_H: i32 = 440;
-
 /// 应用兼容窗尺寸：三栏（分类 184 + 进程列表 270 + 配置信息），配置信息一行要放下
 /// 标题、说明与控件，所以比词库窗宽一圈。
 pub(crate) const COMPAT_W: i32 = 1040;
@@ -145,16 +130,9 @@ pub(crate) const MAIN_SINGLE_KEY: &str = "main";
 
 /// `App` 那个窗口这一趟要登记哪个单例键。
 ///
-/// **按它承载的界面选，不能一律 `MAIN_SINGLE_KEY`**：`--page dict` 冷启动时 `App` 建的
-/// 是词库窗（见下面 `dict_as_main`），此时若把它登记成「main」，之后任何一次
-/// [`open_main_window`] 都会命中它、被平台当成"设置窗已经开着"，于是只把这个词库窗
-/// 激活到前台——用户点「设置」，跳出来的是他已经在看的词库。
-fn main_window_single_key(dict_as_main: bool) -> &'static str {
-    if dict_as_main {
-        dict_window::SINGLE_KEY
-    } else {
-        MAIN_SINGLE_KEY
-    }
+/// 词库页定制版搬回主窗后，`App` 冷启动建的一律是设置主窗（兼容窗另算），恒用 `MAIN_SINGLE_KEY`。
+fn main_window_single_key() -> &'static str {
+    MAIN_SINGLE_KEY
 }
 
 /// 重新开出主窗。
@@ -178,10 +156,10 @@ fn main_window_single_key(dict_as_main: bool) -> &'static str {
 /// 还是重建，不是本函数的前置条件。
 /// `App` 那个窗口是不是设置主窗（决定 App 级诊断定时器挂不挂）。
 ///
-/// 词库 / 兼容窗当首窗时不挂：之后开出的设置主窗由 [`open_main_window`] 自挂一份，
-/// 两份同时跑就是每 2 秒取两次。
-fn app_hosts_settings_shell(dict_as_main: bool, compat_as_main: bool) -> bool {
-    !dict_as_main && !compat_as_main
+/// 兼容窗当首窗时不挂：之后开出的设置主窗由 [`open_main_window`] 自挂一份，
+/// 两份同时跑就是每 2 秒取两次。词库页已搬回主窗，不再是单独的首窗形态。
+fn app_hosts_settings_shell(compat_as_main: bool) -> bool {
+    !compat_as_main
 }
 
 /// 主窗的窗口级快捷键处理器。绑定表与分派都在 `shortcuts`——加一条快捷键在那里加一行即可。
@@ -259,22 +237,15 @@ pub(crate) fn open_main_window(ctx: &mut EventCtx, app: &Rc<RefCell<state::AppSt
     );
 }
 
-/// 把 `--page` / `--tab` 解出的目标下标分派到「切页」或「开词库窗」。
+/// 把 `--page` / `--tab` 解出的目标下标切到那一页。
 ///
-/// `dict` 已不是一个页：词库整体迁进了独立窗，主窗那一格只剩个永不显示的占位
-/// （见 `pages::dict_page`），`tab.set(dict_idx)` 只会得到一屏空白。
+/// 词库页定制版已搬回主窗（`pages::dict_page`），`--page dict` 与别的页一样直接切 tab，
+/// 不再走"开独立窗"那条路。
 ///
-/// `notify` 透传给 [`state::AppState::request_dict_window`]：冷启动传 `false`（等
-/// `apply_loaded` 注入方案后再开），二次实例传 `true`（数据早已就绪，立刻推一帧）。
-///
-/// 冷启动与二次实例共用此入口 —— 两处各写一份 if 的话，改一边漏一边，而漏掉的那条
-/// 路径的症状是「点了词库管理，设置窗跳出来却是一片空白」。
-fn route_target(st: &state::AppState, idx: usize, notify: bool) {
-    if Some(idx) == cli::page_to_index("dict") {
-        st.request_dict_window(notify);
-    } else {
-        st.tab.set(idx);
-    }
+/// `notify` 保留是为了冷启动/二次实例共用同一入口时签名一致；词库搬回主窗后无需额外唤醒
+/// （主窗本来就随深链建出来），参数暂不参与逻辑。
+fn route_target(st: &state::AppState, idx: usize, _notify: bool) {
+    st.tab.set(idx);
 }
 
 /// 同步拉取数据并 apply；连接不存在时 fast-fail 立即返回。重连复用此入口。
@@ -430,48 +401,30 @@ fn main() {
         }
     );
 
-    // `--page dict` 冷启动（托盘/开始菜单的「词库管理」）让 `App` 的那个窗口**直接承载
-    // 词库**，不再建设置窗。此前是照建设置窗、再往上叠一个词库窗，于是点一次「词库管理」
-    // 冒出两个窗口——而用户要的就只是词库。
+    // 词库页定制版已搬回主窗：`--page dict` 冷启动跟普通设置窗一样建主窗，只是
+    // `route_target` 把 tab 切到词库那一格。不再有"词库窗当首窗"的分叉。
     //
-    // 只能在这里分叉：`App::run` 建的窗口是无条件出现的，没有"建好但不显示"这条路
-    // （`start_hidden` 要求有托盘或全局热键把它唤回来，本应用两样都没有）。
-    let dict_as_main = app_state.borrow().take_dict_window_request();
-    if dict_as_main {
-        let st = app_state.borrow();
-        st.set_dict_is_main(true);
-        // 设置窗这一趟压根没建过，故按"已关闭"记账：之后点「设置」才会走重建那条路。
-        st.mark_main_window_closed();
-    }
-    // `--page compat` 同理：让 `App` 的窗口直接承载应用兼容窗，不再多叠一个设置窗。
-    let compat_as_main = !dict_as_main && cli::parse_compat_request(&args);
+    // `--page compat` 仍让 `App` 的窗口直接承载应用兼容窗，不再多叠一个设置窗。
+    let compat_as_main = cli::parse_compat_request(&args);
     if compat_as_main {
         app_state.borrow().mark_main_window_closed();
     }
-    // 标题与尺寸都跟着这一趟承载的界面走：设置窗要多留一栏二级导航的宽度，词库窗不要
-    // （见 [`DICT_W`]）。此前两者同尺寸，只有标题在这里分叉。
+    // 标题与尺寸跟着这一趟承载的界面走：兼容窗用自己的尺寸，其余（含词库页）都是设置主窗。
     let (title, (win_w, win_h), (win_min_w, win_min_h)) = if compat_as_main {
         (
             compat_window::TITLE,
             (COMPAT_W, COMPAT_H),
             (COMPAT_MIN_W, COMPAT_MIN_H),
         )
-    } else if dict_as_main {
-        (
-            dict_window::TITLE,
-            (DICT_W, DICT_H),
-            (DICT_MIN_W, DICT_MIN_H),
-        )
     } else {
         ("小鹤音形设置", (MAIN_W, MAIN_H), (MAIN_MIN_W, MAIN_MIN_H))
     };
     memstat::mark("[App::new 前]");
     let app = App::new(title, win_w, win_h)
-        // 单例键要跟着这一趟承载的界面走（见 `main_window_single_key`）。
         .single_window(if compat_as_main {
             compat_window::SINGLE_KEY
         } else {
-            main_window_single_key(dict_as_main)
+            main_window_single_key()
         })
         .frameless()
         .centered()
@@ -553,18 +506,12 @@ fn main() {
 
     // 注册后台→UI 通道：数据就绪后在 UI 线程回调，更新 Signal 刷新界面。
     let app_state_cb = app_state.clone();
-    let tx = app.channel::<state::LoadedState>(move |ctx, data| {
+    let tx = app.channel::<state::LoadedState>(move |_ctx, data| {
         let connected = data.connected;
         app_state_cb.borrow_mut().apply_loaded(data);
         memstat::mark("[apply_loaded 后]");
         // 首启自动弹设置向导：数据就绪后才能按当前配置预填。
         wizard::maybe_auto_open(&app_state_cb, connected);
-        // 冷启动 `--page dict` 的落点：方案列表刚刚注入，此刻开窗左栏才有内容、
-        // `--schema` 也才解析得出域下标。channel 回调的副作用走
-        // `apply_dispatch_effects`，`open_window` 在这条路上是被采纳的。
-        if app_state_cb.borrow().take_dict_window_request() {
-            dict_window::open(ctx, &app_state_cb);
-        }
     });
 
     // 后台线程并行执行全部 RPC（fast-fail，管道不存在时几乎立即返回）。
@@ -655,11 +602,6 @@ fn main() {
     // 由它把请求转到这里 —— channel 的 on_message 收 `&mut EventCtx`，副作用被采纳。
     let ui_state = app_state.clone();
     let ui_tx = app.channel::<UiRequest>(move |ctx, req| match req {
-        UiRequest::OpenDictWindow => {
-            if ui_state.borrow().take_dict_window_request() {
-                dict_window::open(ctx, &ui_state);
-            }
-        }
         UiRequest::OpenCompatWindow => compat_window::open(ctx, &ui_state),
         UiRequest::OpenMainWindow => {
             if ui_state.borrow().take_main_window_request() {
@@ -724,14 +666,6 @@ fn main() {
         // 界面细节信号同理：不注册的话卡片拿到孤立的缺省信号，不跟随 `[ui.look]`。
         crate::widgets::init_look(app_state.borrow().look);
         compat_window::build_content(app_state.clone())
-    } else if dict_as_main {
-        // 词库窗自己不建设置外壳，但静态色控件（图标 tint / 渐变 / 淡底）的亮暗双态
-        // 是全局注册的，平时由 `shell::build` 顺手做掉——走这条路就得自己补上，否则
-        // 标题栏图标在暗色主题下是黑的。
-        crate::widgets::init_dark_sig(app_state.borrow().dark);
-        // 界面细节信号同理：不注册的话卡片拿到孤立的缺省信号，不跟随 `[ui.look]`。
-        crate::widgets::init_look(app_state.borrow().look);
-        dict_window::build_content(app_state.clone())
     } else {
         shell::build(&app_state)
     };
@@ -757,7 +691,7 @@ fn main() {
     // `open_main_window` 里另挂一份）。对话框关着或没勾时回调什么都不做——不写信号就不出帧
     // （见 `App::on_interval` 的文档），代价只是每 2 秒一次平台定时器唤醒。
     // 首窗不是设置主窗时不挂，保证任何时刻只有一份（见 `app_hosts_settings_shell`）。
-    if app_hosts_settings_shell(dict_as_main, compat_as_main) {
+    if app_hosts_settings_shell(compat_as_main) {
         let tick_state = app_state.clone();
         app = app.on_interval(pages::memory::TICK, move |_ctx| {
             pages::memory::on_tick(&tick_state)
@@ -787,15 +721,9 @@ fn main() {
             ctx.toast("正在安装更新，请等待完成后再关闭");
             return false;
         }
-        // 本窗承载的是词库时直接放行：词库的写操作即时生效，没有"未保存改动"这回事，
-        // 拿设置页的判据拦它只会莫名其妙地弹确认框。复位标志，好让之后的
-        // 「词库管理」重新开得出窗（此刻可能还有设置子窗开着，进程不一定退出）。
-        if st.dict_is_main() {
-            st.set_dict_is_main(false);
-            // 同词库子窗：关窗即结束外部编辑。
-            st.dict_mgr.end_all_edits();
-            return true;
-        }
+        // 词库页搬回主窗后，词库编辑（外部改词库文件的会话）随主窗关闭一并结束。
+        // 词库写操作即时落盘，不纳入下面设置项的「未保存改动」判据。
+        st.dict_mgr.end_all_edits();
         // 应用兼容窗的改动即时落盘，同样没有「未保存改动」。
         if compat_as_main {
             return true;
@@ -1098,36 +1026,18 @@ mod tests {
         assert!(!st.theme_import_dialog_visible.get());
     }
 
-    /// `--page dict` 必须**开窗**而不是切页：主窗那一格是永不显示的占位，切过去就是
-    /// 一屏空白。这是本次把词库迁出主窗后最容易回退的一条。
+    /// `--page dict` 直接切到词库页：定制版已把词库搬回主窗，切过去就是词库两栏界面。
     #[test]
-    fn dict_target_requests_window_and_leaves_tab_alone() {
+    fn dict_target_switches_to_dict_page() {
         let st = state::AppState::empty();
-        let before = st.tab.get();
+        let dict = cli::page_to_index("dict").expect("dict 必在 PAGES 中");
 
-        route_target(
-            &st,
-            cli::page_to_index("dict").expect("dict 必在 PAGES 中"),
-            false,
-        );
+        route_target(&st, dict, false);
 
-        assert_eq!(st.tab.get(), before, "开词库窗不该动主窗的当前页");
-        assert!(st.take_dict_window_request(), "应挂起一个开窗请求");
+        assert_eq!(st.tab.get(), dict);
     }
 
-    /// 开窗请求取一次即清：否则 `apply_loaded` 与 UI 通道两处都会消费到它，
-    /// 一次深链开两回窗（非单例窗就是真开两个）。
-    #[test]
-    fn dict_window_request_is_consumed_once() {
-        let st = state::AppState::empty();
-
-        st.request_dict_window(false);
-
-        assert!(st.take_dict_window_request());
-        assert!(!st.take_dict_window_request(), "第二次取应为空");
-    }
-
-    /// 其余页照旧切页，且不该顺带挂起开窗请求。
+    /// 其余页照旧切页。
     #[test]
     fn non_dict_target_switches_tab() {
         let st = state::AppState::empty();
@@ -1136,25 +1046,12 @@ mod tests {
         route_target(&st, about, false);
 
         assert_eq!(st.tab.get(), about);
-        assert!(!st.take_dict_window_request());
     }
 
-    /// 「主窗已关闭」默认为假，置位后保持 —— 二次实例据此分辨该 activate 已有主窗
-    /// 还是重建一个。默认为真的话，第一次点设置就会平白多开一个主窗。
-    /// `App` 那个窗口的单例键必须跟着它承载的界面走。
-    ///
-    /// 一律登记成「main」的后果：`--page dict` 冷启动后点「设置」，`open_main_window`
-    /// 的单例判定命中这个词库窗，平台把它激活到前台就算完事——设置窗永远开不出来，
-    /// 而这一路没有任何报错。
+    /// 词库页搬回主窗后，`App` 冷启动恒登记为主窗单例键。
     #[test]
-    fn main_window_single_key_follows_what_it_hosts() {
-        assert_eq!(main_window_single_key(false), MAIN_SINGLE_KEY);
-        assert_eq!(main_window_single_key(true), dict_window::SINGLE_KEY);
-        assert_ne!(
-            MAIN_SINGLE_KEY,
-            dict_window::SINGLE_KEY,
-            "两个键同值的话，设置窗与词库窗会互相顶替"
-        );
+    fn main_window_single_key_is_main() {
+        assert_eq!(main_window_single_key(), MAIN_SINGLE_KEY);
     }
 
     /// 主窗关了，诊断对话框的自动刷新就得停：冷启动先开的是词库 / 兼容窗时，App 级
@@ -1171,13 +1068,12 @@ mod tests {
         assert!(!st.memory.auto.get());
     }
 
-    /// App 级的 2 秒定时器只在 `App` 那个窗口就是设置主窗时挂：词库 / 兼容窗当首窗时，
+    /// App 级的 2 秒定时器只在 `App` 那个窗口就是设置主窗时挂：兼容窗当首窗时，
     /// 之后开出的主窗由 `open_main_window` 自挂一份，两份同时跑就是每 2 秒取两次。
     #[test]
     fn app_level_memory_tick_only_when_first_window_is_settings() {
-        assert!(app_hosts_settings_shell(false, false));
-        assert!(!app_hosts_settings_shell(true, false));
-        assert!(!app_hosts_settings_shell(false, true));
+        assert!(app_hosts_settings_shell(false));
+        assert!(!app_hosts_settings_shell(true));
     }
 
     #[test]
@@ -1188,33 +1084,6 @@ mod tests {
         st.mark_main_window_closed();
 
         assert!(st.main_window_closed.get());
-    }
-
-    /// 词库作为 `App` 主窗时不得再开第二个词库窗：`App::run` 建的窗口拿不到
-    /// `Window::single` 的键，单例登记表里没有它，挡不住重复开窗。
-    #[test]
-    fn dict_as_main_window_suppresses_extra_dict_window() {
-        let st = state::AppState::empty();
-        st.set_dict_is_main(true);
-
-        st.request_dict_window(false);
-
-        assert!(
-            !st.take_dict_window_request(),
-            "词库已是主窗，不该再挂起开窗请求"
-        );
-    }
-
-    /// 复位后恢复正常：词库主窗关掉、只剩设置子窗时，「词库管理」还得开得出来。
-    #[test]
-    fn dict_window_request_works_again_after_main_dict_closed() {
-        let st = state::AppState::empty();
-        st.set_dict_is_main(true);
-        st.set_dict_is_main(false);
-
-        st.request_dict_window(false);
-
-        assert!(st.take_dict_window_request());
     }
 
     /// 重开主窗的请求同样取一次即清，否则一次「点设置」会重建两个主窗。

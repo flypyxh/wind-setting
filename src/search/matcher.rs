@@ -392,7 +392,7 @@ mod tests {
 
     /// 词库同理：整块的「词库管理」压过具体设置项。
     #[test]
-    fn dict_window_entry_ranks_first() {
+    fn dict_entry_ranks_first() {
         let e = idx();
         let hits = search(&e, "词库", DEFAULT_LIMIT);
         let t = titles(&e, &hits);

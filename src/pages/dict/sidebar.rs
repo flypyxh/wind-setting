@@ -59,7 +59,10 @@ pub(crate) const ITEM_PAD_X: i32 = 8;
 /// 整个列表挂在 `host_signal(domain_items)` 上：方案是运行期才由 `set_schemas` 注入的
 /// （冷启动时后台 RPC 还没回来，列表是空的），且用户在方案页增删方案后也会变。不挂响应式
 /// 就会停在建窗那一刻的快照上 —— 症状是「装了新方案，词库窗里死活看不到」。
-pub fn build_sidebar(mgr: &DictManagerState, back: Element) -> Element {
+///
+/// `back` 为 `None` 时底栏只有「刷新」独占整行——词库页嵌进主窗后本来就在设置窗里，
+/// 「← 设置」按钮没有意义；独立窗版本传 `Some(返回按钮)`。
+pub fn build_sidebar(mgr: &DictManagerState, back: Option<Element>) -> Element {
     let mgr_list = mgr.clone();
     // 挂 `domain_epoch`（单元素计数器）而**不是** `domain_items`：`host_signal` 按 Vec 的
     // 每个元素调一次构建器，挂多元素信号会得到 N 份完整列表叠在一起。同 view.rs 的
@@ -86,23 +89,21 @@ pub fn build_sidebar(mgr: &DictManagerState, back: Element) -> Element {
                 .max_lines(2)
                 .visible_when(move || !status.get().is_empty()),
         )
-        .child(
-            Element::row()
-                .width_match()
-                .cross(Align::Center)
-                .spacing(6)
-                // 两个按钮等宽平分：一个靠左一个靠右会在窄栏里显得散，等宽是这一栏里
-                // 唯一能同时对齐左右边缘的排法。
-                .child(back.weight(1.0))
-                .child(
-                    Element::button("刷新")
-                        .small()
-                        .outline_soft()
-                        .weight(1.0)
-                        .tooltip("重新读取数据文件并刷新列表（在外面改过文件后也用它）")
-                        .on_click(move |_| mgr_refresh.refresh_all()),
-                ),
-        );
+        .child({
+            // 有返回按钮时两者等宽平分（一个靠左一个靠右在窄栏里显得散，等宽是这一栏
+            // 里唯一能同时对齐左右边缘的排法）；嵌入主窗时没有返回按钮，刷新独占整行。
+            let refresh = Element::button("刷新")
+                .small()
+                .outline_soft()
+                .weight(1.0)
+                .tooltip("重新读取数据文件并刷新列表（在外面改过文件后也用它）")
+                .on_click(move |_| mgr_refresh.refresh_all());
+            let row = Element::row().width_match().cross(Align::Center).spacing(6);
+            match back {
+                Some(back) => row.child(back.weight(1.0)).child(refresh),
+                None => row.child(refresh),
+            }
+        });
 
     // 横向 padding 归零（下放给 list/footer），滚动区因此能铺满整栏；分隔线也随之
     // 变成通栏，与底栏的"一条横杠隔开"读法一致。纵向 10 仍留在这里：那是整栏的上下留白。
@@ -495,7 +496,7 @@ mod tests {
         let root = Element::row()
             .width(820)
             .height(640)
-            .child(build_sidebar(&mgr, Element::button("返回")))
+            .child(build_sidebar(&mgr, Some(Element::button("返回"))))
             .child(Element::leaf().weight(1.0).height_match());
         let mut tree = Tree::new();
         let rid = root.build(&mut tree);

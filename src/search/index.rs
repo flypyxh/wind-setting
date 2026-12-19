@@ -46,11 +46,10 @@ pub enum JumpTarget {
     /// 不在引擎卡上的方案设置项（清单 `on_card = false`）：打开那张卡所绑方案的方案对话框，
     /// 停在 `tab` 页（`SettingsTab` 下标）。没有锚点可落，由跳转副作用汇直接执行。
     SchemeForm { card: String, tab: usize },
-    /// 打开词库窗。
+    /// 跳到词库页。
     ///
-    /// 词库**不是**主窗的一页：它早已迁进独立窗口，主窗那一格只剩个永不显示的占位
-    /// （`pages::dict_page` 返回空叶子）。所以词库相关的条目不能切页——切过去是一屏
-    /// 空白——只能请求开窗，主窗停在原页不动（与侧栏那个「词库」动作项同一语义）。
+    /// 定制版已把词库从独立窗搬回主窗，词库是正常的一页（`pages::dict_page`），
+    /// 搜索到词库相关条目时直接切到这一页。
     DictWindow,
 }
 
@@ -60,8 +59,6 @@ impl JumpTarget {
         match self {
             Self::Row { tab, .. } | Self::RowInDialog { tab, .. } | Self::Card { tab, .. } => *tab,
             Self::SchemaLevel { .. } | Self::SchemeForm { .. } => page_tab("schema"),
-            // 归属上算词库页（`every_page_has_entries` 据此计数），但**不会**被切过去：
-            // `jump::request` 对本变体不动 tab。
             Self::DictWindow => page_tab("dict"),
         }
     }
@@ -466,7 +463,7 @@ const HANDWRITTEN: &[Handwritten] = &[
     Handwritten { id: "schema:import", anchor: "schema:list", page: "schema", title: "导入方案包", section: "输入方案", keywords: "wpkg 安装 添加", feature: "" },
     Handwritten { id: "schema:export", anchor: "schema:list", page: "schema", title: "导出方案包", section: "输入方案", keywords: "wpkg 备份 分享", feature: "" },
     Handwritten { id: "schema:url-import", anchor: "schema:list", page: "schema", title: "从网址导入方案", section: "输入方案", keywords: "url 在线 下载", feature: "" },
-    // ── 词库：走开窗，锚点用不上（见 JumpTarget::DictWindow）──
+    // ── 词库：切到词库页，锚点用不上（见 JumpTarget::DictWindow）──
     Handwritten { id: "dict:manage", anchor: "dict:manage", page: "dict", title: "词库管理", section: "词库", keywords: "词条 编辑 删除 查找", feature: "" },
     Handwritten { id: "dict:add-word", anchor: "dict:manage", page: "dict", title: "添加词条", section: "词库", keywords: "造词 新增 自定义", feature: "" },
     Handwritten { id: "dict:import", anchor: "dict:manage", page: "dict", title: "导入词库", section: "词库", keywords: "文本 合并 覆盖", feature: "" },
@@ -540,7 +537,7 @@ fn handwritten_entries(manifest: &Manifest) -> Vec<SearchEntry> {
             title: h.title.to_string(),
             keywords: h.keywords.split_whitespace().map(str::to_string).collect(),
             path: vec![page_label(h.page).to_string(), h.section.to_string()],
-            // 词库条目走开窗而不是切页（见 `JumpTarget::DictWindow`）。
+            // 词库条目切到词库页（词库已搬回主窗，见 `JumpTarget::DictWindow`）。
             target: if h.page == "dict" {
                 JumpTarget::DictWindow
             } else {

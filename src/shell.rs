@@ -47,7 +47,7 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         app.borrow_mut().refold_manifest_if_needed();
         let st = app.borrow();
         // 先清空上一棵设置树的登记项，再构建新的。主窗可以关掉再开（见
-        // `dict_window` 与 `main::open_main_window`），本函数因此不再是"一辈子只跑一次"
+        // `main::open_main_window`），本函数因此不再是"一辈子只跑一次"
         // ——不清的话，旧树那批 Signal 句柄会连同新的一起留在注册表里，而它们的槽位
         // 早已随上一个窗口的 `SignalScope` 回收、并被新信号复用。详见 `FieldRegistry::reset`。
         reset_registrations(app);
@@ -61,12 +61,14 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         // 注意：tabs_vec 必须先求值——all_tabs 构建各 dialog_button 时把对话框登记进
         // st.fields.dialogs，随后才能在本元组里 take 出来挂到根窗口（元组按从左到右求值）。
         let tabs_vec = pages::all_tabs(app, &st);
-        // 方案设置对话框里的「前往设置」链接：它自己拿不到 AppState，由这里注入开词库窗的入口。
-        // 用弱引用，避免 AppState → schema_mgr → 回调 → AppState 的环。
+        // 方案设置对话框里的「前往词库」链接：它自己拿不到 AppState，由这里注入"切到词库页
+        // 并定位到该方案数据域"的入口。用弱引用，避免 AppState → schema_mgr → 回调 → AppState 的环。
         let weak_app = Rc::downgrade(app);
-        st.schema_mgr.set_open_dict_at(Rc::new(move |ctx, id| {
+        let dict_idx = crate::cli::page_to_index("dict").unwrap_or(0);
+        st.schema_mgr.set_open_dict_at(Rc::new(move |_ctx, id| {
             if let Some(app) = weak_app.upgrade() {
-                crate::dict_window::open_at(ctx, &app, id);
+                app.borrow().dict_mgr.open_sys_list_of(id);
+                app.borrow().tab.set(dict_idx);
             }
         }));
         // all_tabs 后各「支持全局」的功能键已登记 global_flags，汇总为 keys.global_hotkeys 写回/回填。
@@ -135,7 +137,7 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
             }
         }
     }
-    let nav = build_nav(&names, &nav_empty, tab_sig, app);
+    let nav = build_nav(&names, &nav_empty, tab_sig);
     let empty_redirect = redirect_off_empty_tabs(nav_empty, tab_sig);
     let (search_state, jump_sig) = {
         let st = app.borrow();
@@ -291,7 +293,11 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         .child(theme_pkg_confirm_dlg)
         .child(downloaded_theme_pkg_release(app))
         .child(dialog)
-        // 词库对话框已随词库页迁进独立窗（见 `dict_window::build_content`），不在这里挂。
+        // 词库对话框：词库页已搬回主窗（见 `pages::dict::build_main_page`），对话框随主窗
+        // 挂根 stack 才能拿到全窗模态遮罩 + 居中。挂错窗的症状是「点删除没有任何反应」。
+        .child(crate::pages::dict::build_dict_dialogs(
+            &app.borrow().dict_mgr,
+        ))
         .child(theme_import_dialog)
         .child(theme_import_picker)
         .child(backup_dialog)
@@ -469,11 +475,11 @@ fn build_subnav_col(
 /// 渐变图标块与淡底走 accent 角色色，换明暗 / 换强调色自动跟随。
 /// 「高级」项前插分隔线（参考稿 nav-sep）。
 ///
-/// 「词库」是**动作项**而非页项：点它开独立窗（[`crate::dict_window::open`]），主窗停在
-/// 原页不动。故它没有选中态、没有指示条，改在右侧挂一枚「外开」角标把这件事说出来——
-/// 不给提示的话，点一下侧栏而当前页纹丝不动，看着就是按钮坏了。
 /// 定制版藏空了的页没有侧栏入口，可深链（`--page`、命令直通车）仍会切过去：落到这种页
 /// 就改回首页，免得停在一张白板上。建窗时先校一次（冷启动的深链早于建窗），之后跟着切页信号。
+///
+/// 词库页此前曾是"动作项"（点它开独立窗、无选中态、带外开角标），定制版已把它搬回主窗，
+/// 现在它和别的页一样是正常页项：点它切 tab、有选中态和指示条。
 fn redirect_off_empty_tabs(empty: Vec<bool>, tab: Signal<usize>) -> Element {
     let fix = move || {
         if empty.get(tab.get()).copied().unwrap_or(false) {
@@ -484,17 +490,8 @@ fn redirect_off_empty_tabs(empty: Vec<bool>, tab: Signal<usize>) -> Element {
     crate::pages::dict::reactive::reactive_effect(move || tab.version(), fix)
 }
 
-fn build_nav(
-    names: &[String],
-    empty: &[bool],
-    sel: Signal<usize>,
-    app: &Rc<RefCell<AppState>>,
-) -> Element {
-    use crate::icons::{CHIP_PX, EXTERNAL, ICON_PX, nav_icon, tinted_role};
-
-    // 动作项下标经 `page_to_index` 取，不写字面量 4：PAGES 与 `all_tabs` 的顺序本来就
-    // 靠约定对齐，这里再手抄一个下标，将来插一页就会指到隔壁那项上。
-    let dict_idx = crate::cli::page_to_index("dict");
+fn build_nav(names: &[String], empty: &[bool], sel: Signal<usize>) -> Element {
+    use crate::icons::{CHIP_PX, ICON_PX, nav_icon, tinted_role};
 
     // 顶上那行「设置」小标题已撤：窗口标题栏就写着「设置」，侧栏里再说一遍是重复，
     // 白占 26px 还把导航整体往下推。二级导航加进来之后左边有两栏清单，少一层无谓的
@@ -516,7 +513,6 @@ fn build_nav(
             );
         }
         let svg = nav_icon(name);
-        let is_action = dict_idx == Some(i);
 
         // ── 选中态（渐变图标块 + accent 文字 + 左指示条）──
         //
@@ -604,16 +600,9 @@ fn build_nav(
             .visible_when(move || sel.get() == i && li.get() == crate::look::nav::SOLID);
 
         // ── 未选中态（可点击；图标取弱化正文色，随主题）──
-        let app_for_click = app.clone();
-        let mut off = Element::row()
+        let off = Element::row()
             .clickable()
-            .on_click(move |ctx| {
-                if is_action {
-                    crate::dict_window::open(ctx, &app_for_click);
-                } else {
-                    sel.set(i);
-                }
-            })
+            .on_click(move |_| sel.set(i))
             .width_match()
             .height(36)
             .corner(9.0)
@@ -636,26 +625,16 @@ fn build_nav(
                     .max_lines(1)
                     .height(18),
             );
-        if is_action {
-            // 角标比正文更淡：它是对「点了会发生什么」的注解，不该与条目本身争视线。
-            off = off.child(tinted_role(EXTERNAL, 13, Role::TextSubtle).align(Align::Center));
-        }
-        // 动作项永不选中，`visible_when` 恒真即可 —— 但仍写成同一个判据，免得哪天
-        // `--tab <词库下标>` 之类的路径真把 sel 设成了它，整行凭空消失。
-        // （不写死那个数字：`cli::PAGES` 的顺序改过，词库现在是 5 不是 4。）
         let off = off.visible_when(move || sel.get() != i);
 
-        // 层叠顺序保持 on → off → indicator 不变（on/off 互斥显示，但指示条要压在最上）。
-        // 动作项不生成选中态与指示条：它们的 `visible_when` 恒假，留着只是两棵永不显示
-        // 的子树，白占布局签名。
-        let mut item = Element::stack().width_match().height(36);
-        if !is_action {
-            item = item.child(on).child(on_solid);
-        }
-        item = item.child(off);
-        if !is_action {
-            item = item.child(indicator);
-        }
+        // 层叠顺序 on → off → indicator：on/off 互斥显示，指示条压在最上。
+        let item = Element::stack()
+            .width_match()
+            .height(36)
+            .child(on)
+            .child(on_solid)
+            .child(off)
+            .child(indicator);
         col = col.child(item);
     }
     Element::scroll().fill().child(col)

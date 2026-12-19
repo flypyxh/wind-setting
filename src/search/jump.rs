@@ -74,10 +74,8 @@ fn send(tab: Signal<usize>, jump: Signal<Option<JumpRequest>>, target: JumpTarge
         s.set(n);
         n
     });
-    // 词库条目开的是独立窗，主窗停在原页——切过去只会得到一屏空白占位。
-    if !matches!(target, JumpTarget::DictWindow) {
-        tab.set(target.tab());
-    }
+    // 词库页定制版已搬回主窗，`DictWindow` 目标也走正常切页（tab() 返回词库页下标）。
+    tab.set(target.tab());
     jump.set(Some(JumpRequest {
         seq,
         target,

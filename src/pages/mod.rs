@@ -64,7 +64,7 @@ pub fn all_tabs(app: &Rc<RefCell<AppState>>, state: &AppState) -> Vec<TabDef> {
         tab_def("统计", stats::build_page(state, &stats_nav), stats_nav),
         // 「词库」是动作项（点了开独立窗、主窗不切页），故排在纯切页的那五格之后。
         // ⚠ 顺序必须与 `cli::PAGES` 逐格一致，见那里的说明。
-        tab_def("词库", dict_page(state), dict),
+        tab_def("词库", dict_page(app, state), dict),
         cards_tab_def("同步", sync_page(app, state, &sync_nav), sync_nav),
         tab_def("高级", advanced_page(app, state, &advanced), advanced),
         tab_def("关于", about_page(app, state), about),
@@ -1263,15 +1263,16 @@ fn url_desc(url: &str) -> String {
 
 // ───────────────────────── 词库 ─────────────────────────
 
-/// 词库在主窗里只剩一个**永不显示的占位格**：这一页已整体迁进独立窗
-/// （[`crate::dict_window`]），侧栏那一项是开窗的动作项、不切页，故 `tab` 永远不会等于
-/// 它的下标。
+/// 词库页：定制版把它从独立窗搬回主窗，侧栏「词库」是正常页项、点了切到这一格。
 ///
-/// 保留占位而不是把这一格从 `all_tabs` 里删掉：`cli::PAGES` 与本函数的顺序是靠约定对齐的
+/// 两栏主体（左栏数据域 + 右栏表格/头部切换）见 [`crate::pages::dict::build_main_page`]；
+/// 词库对话框由 `shell::build` 统一挂到主窗根 stack（全窗模态遮罩 + 居中）。
+///
+/// 这一格不能从 `all_tabs` 里删掉：`cli::PAGES` 与 `all_tabs` 的顺序靠约定对齐
 /// （`page_to_index("dict") == 5`），少一格就会让它后面的「高级/关于」整体前移一位，
 /// 于是 `--page about` 打开的是高级页 —— 不报错、不 panic，只是每一条深链都错一格。
-fn dict_page(_state: &AppState) -> Element {
-    Element::leaf()
+fn dict_page(app: &Rc<RefCell<AppState>>, _state: &AppState) -> Element {
+    crate::pages::dict::build_main_page(app)
 }
 
 // ───────────────────────── 关于 ─────────────────────────
