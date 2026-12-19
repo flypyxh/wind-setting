@@ -118,6 +118,10 @@ const BUILTIN_SETTINGS_HIDE: &[&str] = &[
     "key:ui.candidate.comment_max_chars_horizontal",
     "key:ui.candidate.comment_above",
     "key:ui.candidate.auto_comment_dicts",
+    // 系统集成、导入卡及其搜索锚点已物理撤掉；这两条保留用于快速导入菜单等
+    // 取用方的 feature 判据（主窗快捷导入菜单因此为空表），并守住相关测试。
+    "feature:integration",
+    "feature:config_import",
     "feature:sync",
     "feature:extensions",
     "feature:compat",
@@ -1041,7 +1045,7 @@ mod user_hide_tests {
             "被藏的手写卡查询时不该列出来"
         );
         assert!(
-            idx.iter().any(|e| e.id == "advanced:backup" && visible(e)),
+            idx.iter().any(|e| e.id == "compat:main" && visible(e)),
             "别的条目仍在"
         );
     }
