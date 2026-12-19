@@ -151,7 +151,9 @@ pub fn build_page_for(mgr: DictManagerState) -> Element {
         .spacing(8)
         .child(back)
         .child(build_head_switch(&mgr))
-        .child(pane_heading(&mgr))
+        // 定制版撤掉右栏标题备注（原 pane_heading 的「用户词库 · 主词库」等）——
+        // 只留一枚弹性占位把右侧「编辑文件/导入/导出」顶到行尾，避免按钮左移贴住切换页。
+        .child(Element::leaf().weight(1.0))
         .child(mixed_hint)
         .child(edit_file)
         .child(import_entry)
@@ -777,40 +779,6 @@ fn build_head_switch(mgr: &DictManagerState) -> Element {
                     | DomainKind::Other
             )
         })
-}
-
-/// 右栏标题：主标题（类别或分组名，15px 半粗）+「 · 」+ 副标题（对象名，14px 常规、淡色）。
-/// 整块占标题行的剩余宽度；窄时主标题保持原样、副标题自己截断，右边的按钮不会被挤出可视区。
-/// 副标题为空（无对象的类别）时分隔点与副标题都不占位。
-fn pane_heading(mgr: &DictManagerState) -> Element {
-    let sub = mgr.pane_subtitle;
-    let has_sub = move || !sub.get().is_empty();
-    Element::row()
-        .cross(Align::Center)
-        .spacing(6)
-        .weight(1.0)
-        .child(
-            Element::label_signal(mgr.pane_title)
-                .font_size(15.0)
-                .font_weight(600)
-                .fg_role(Role::Text)
-                .max_lines(1),
-        )
-        .child(
-            Element::label("·")
-                .font_size(14.0)
-                .fg_role(Role::TextMuted)
-                .visible_when(has_sub),
-        )
-        .child(
-            Element::label_signal(sub)
-                .font_size(14.0)
-                .fg_role(Role::TextMuted)
-                .max_lines(1)
-                .truncate(Truncate::End)
-                .weight(1.0)
-                .visible_when(has_sub),
-        )
 }
 
 /// 双击整行的激活动作：可编辑类别进入编辑对话框（候选调整走 shadow 编辑，其余走 open_edit）。

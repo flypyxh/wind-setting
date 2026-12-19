@@ -85,7 +85,6 @@ const BUILTIN_SETTINGS_HIDE: &[&str] = &[
     "key:schema.mix_modes.*",
     "key:schema.quick_input.*",
     "key:schema.quick_input.decimal_places",
-    "key:input.correction.*",
     "key:input.phrase.*",
     "key:keys.ctrl_space_toggle",
     "key:keys.quick_input_select",
@@ -119,8 +118,6 @@ const BUILTIN_SETTINGS_HIDE: &[&str] = &[
     "key:ui.candidate.comment_max_chars_horizontal",
     "key:ui.candidate.comment_above",
     "key:ui.candidate.auto_comment_dicts",
-    "feature:integration",
-    "feature:config_import",
     "feature:sync",
     "feature:extensions",
     "feature:compat",
@@ -550,22 +547,18 @@ mod tests {
                 .collect()
         };
         let full = ids(&[]);
-        // 小鹤定制：同步页与扩展程序卡是整块撤掉的，基线索引里就不该有它们。
+        // 小鹤定制：同步页、扩展程序卡、系统集成、导入卡都是整块撤掉的，
+        // 基线索引里就不该有它们的锚点。
         assert!(!full.contains("sync"));
         assert!(!full.contains("advanced:extensions"));
+        assert!(!full.contains("advanced:integration"));
+        assert!(!full.contains("advanced:protocol"));
+        assert!(!full.contains("advanced:file-assoc"));
+        assert!(!full.contains("advanced:import-export"));
         let cases: &[(&str, &[&str])] = &[
             ("theme_transfer", &["ui:theme-import", "ui:theme-export"]),
             ("theme_editor", &["ui:theme-editor"]),
             ("shuangpin_layout", &["schema:shuangpin-layout"]),
-            (
-                "integration",
-                &[
-                    "advanced:integration",
-                    "advanced:protocol",
-                    "advanced:file-assoc",
-                ],
-            ),
-            ("config_import", &["advanced:import-export"]),
             ("backup", &["advanced:backup"]),
             (
                 "compat",
@@ -621,13 +614,12 @@ mod tests {
             .expect("前提：默认清单有该分区")
     }
 
-    /// 四张独立的手写卡：藏谁谁不建，别的卡不受牵连。
+    /// 两张独立的手写卡：藏谁谁不建，别的卡不受牵连。
+    /// 定制版已物理撤掉「系统集成」「导入」两张卡，不再参与此测试。
     #[test]
     fn hidden_feature_cards_are_not_built() {
         let full = nav_labels(&[], "advanced");
         for (feature, card) in [
-            ("integration", "系统集成"),
-            ("config_import", "导入"),
             ("backup", "备份与还原"),
             ("compat", "应用兼容性"),
         ] {
@@ -1053,7 +1045,7 @@ mod user_hide_tests {
         );
         assert!(
             idx.iter()
-                .any(|e| e.id == "advanced:integration" && visible(e)),
+                .any(|e| e.id == "advanced:backup" && visible(e)),
             "别的条目仍在"
         );
     }

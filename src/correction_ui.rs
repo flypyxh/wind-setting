@@ -532,8 +532,8 @@ fn open_misread_table() -> Result<(), String> {
 mod tests {
     use super::*;
 
-    /// 定制版从 UI 清单物理删除了纠错规则与提示项（运行时常量仍供内核逻辑使用），
-    /// 索引里不该再出现这些可搜到的行；误读表入口仍在。
+    /// 定制版从 UI 清单物理删除了整节「纠错与提示」（运行时常量仍供内核逻辑使用），
+    /// 索引里不该再出现这些可搜到的行。
     #[test]
     fn rules_match_manifest() {
         let m = crate::manifest::Manifest::from_embedded();
@@ -556,8 +556,11 @@ mod tests {
         for (k, _) in HINT_SOURCES {
             assert!(m.get(k).is_none(), "{k} 已被物理删除，不该在清单里");
         }
-        let row = m.get("local.misread_table").expect("清单缺误读表那一行");
-        assert_eq!(row.typ, "open_misread_table");
+        // 「纠错与提示」整节撤掉，误读表入口也不再登记。
+        assert!(
+            m.get("local.misread_table").is_none(),
+            "误读表入口已随整节物理删除"
+        );
     }
 
     #[test]

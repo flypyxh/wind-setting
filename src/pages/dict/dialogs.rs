@@ -266,8 +266,6 @@ fn io_type_row(mgr: &DictManagerState) -> Element {
         .cross(Align::Center)
         .spacing(18)
         .child(cb("用户词库", mgr.io_user_words, "userWords", mgr.clone()))
-        .child(cb("临时词库", mgr.io_temp_words, "tempWords", mgr.clone()))
-        .child(cb("词频", mgr.io_freq, "freq", mgr.clone()))
         .child(cb("候选调整", mgr.io_shadow, "shadow", mgr.clone()))
 }
 

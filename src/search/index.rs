@@ -486,10 +486,8 @@ const HANDWRITTEN: &[Handwritten] = &[
     Handwritten { id: "compat:export", anchor: "advanced:compat", page: "advanced", title: "导出应用兼容规则", section: "应用兼容性", keywords: "compat.toml 备份 分享", feature: "compat" },
     Handwritten { id: "compat:reset", anchor: "advanced:compat", page: "advanced", title: "还原应用兼容规则", section: "应用兼容性", keywords: "默认 恢复 全部还原", feature: "compat" },
     // ── 高级 ──
-    Handwritten { id: "advanced:integration", anchor: "advanced:integration", page: "advanced", title: "桌面集成", section: "桌面集成", keywords: "协议 关联 注册", feature: "integration" },
-    Handwritten { id: "advanced:protocol", anchor: "advanced:integration", page: "advanced", title: "协议关联", section: "桌面集成", keywords: "windinput 链接 深链", feature: "integration" },
-    Handwritten { id: "advanced:file-assoc", anchor: "advanced:integration", page: "advanced", title: "文件关联", section: "桌面集成", keywords: "wpkg 双击 打开方式", feature: "integration" },
-    Handwritten { id: "advanced:import-export", anchor: "advanced:import-export", page: "advanced", title: "导入与导出", section: "导入与导出", keywords: "配置 迁移 剪贴板", feature: "config_import" },
+    // 定制版已物理撤掉「系统集成」「导入」两张卡，对应搜索锚点一并删除
+    // （advanced:integration / advanced:protocol / advanced:file-assoc / advanced:import-export）。
     Handwritten { id: "advanced:backup", anchor: "advanced:backup", page: "advanced", title: "备份与还原", section: "备份与还原", keywords: "快照 恢复 存档", feature: "backup" },
     // 锚点即 `softkbd_editor::ANCHOR`。
     Handwritten { id: "input:softkeyboard", anchor: "input:softkeyboard", page: "input", title: "自定义软键盘", section: "软键盘", keywords: "软键盘 符号 键盘面 特殊符号 自定义 编辑 soft keyboard", feature: "softkeyboard" },
@@ -918,8 +916,8 @@ mod tests {
         );
     }
 
-    /// 「纠错与提示」一节：行序照设计，规则与自定义规则在「拼写纠错」对话框里，
-    /// 模糊音区不再有提示项。
+    /// 「纠错与提示」一节：定制版已整节物理撤掉（连误读表入口一并删除），
+    /// 输入页不再有这张卡，搜索索引里也不该残留任何相关项。
     #[test]
     fn correction_section_layout() {
         let m = manifest();
@@ -939,20 +937,16 @@ mod tests {
             "input.correction.rules.ai_ia",
             "input.correction.rules.on_ong",
             "input.correction.custom",
+            "local.misread_table",
         ] {
             assert!(m.get(old).is_none(), "{old} 应已删除");
         }
-        // 整节没有可渲染的**配置行**，只剩「误读表」本机按钮（local.*，没有配置写入
-        // 落点）；按钮本身是一张可点的卡，`sections_of` 会照常返回它。
-        let keys = m
-            .sections_of("input")
-            .into_iter()
-            .find(|(s, _)| s == "纠错与提示")
-            .map(|(_, keys)| keys)
-            .unwrap_or_default();
+        // 整节撤掉，`sections_of` 不再返回「纠错与提示」。
         assert!(
-            keys.iter().all(|k| k.starts_with("local.")),
-            "纠错与提示卡不该还有配置行，实得 {keys:?}"
+            !m.sections_of("input")
+                .iter()
+                .any(|(s, _)| s == "纠错与提示"),
+            "纠错与提示分区应已随误读表入口一并撤掉"
         );
         let idx = build_index(&m);
         assert!(

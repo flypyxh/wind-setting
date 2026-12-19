@@ -193,60 +193,15 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
         })
         .collect();
 
-    // 四张手写卡各有一个 `feature:` id，被定制版藏掉的不建（二级导航随之不登记）。
+    // 手写卡各有一个 `feature:` id，被定制版藏掉的不建（二级导航随之不登记）。
     // 用户精简清单里藏的**照建**，由 `wrap_feature_runtime` 挂运行期显隐——用户藏完要
     // 当场看效果，不能等重开窗口（见 `crate::user_hide`）。
+    //
+    // 定制版物理撤掉「系统集成」与「导入」两张卡：原先靠 `feature:integration` /
+    // `feature:config_import` 隐藏，逃生口一开就回来；这里不建卡，任何开关下都不出现。
+    // 两个模块本体仍被 shell/main/state 用（协议调用的对话框、深链导入等），只撤高级页入口。
     let shown = |id: &str| !state.manifest.feature_hidden(id);
     let mut secs: Vec<Element> = Vec::new();
-    if shown("integration") {
-        // 搜索锚点：桌面集成/协议关联/文件关联三条都落在集成卡上。
-        secs.push(nav_feature(
-            nav,
-            state,
-            "integration",
-            "系统集成",
-            crate::search::anchor::wrap(
-                crate::manifest::wrap_feature_runtime(
-                    state,
-                    "integration",
-                    crate::manifest::wrap_feature_menu(
-                        state,
-                        "integration",
-                        integration::build_integration_section(app, state),
-                    ),
-                ),
-                "advanced:integration",
-                state.jump,
-            ),
-        ));
-    }
-    if shown("config_import") {
-        // 导航名与卡片标题必须一致，否则用户点了「导入与导出」滚到一张写着「导入」的卡上，
-        // 会以为跳错了地方。这张卡的标题就是「导入」（`build_import_export_section`）。
-        secs.push(nav_feature(
-            nav,
-            state,
-            "config_import",
-            "导入",
-            crate::search::anchor::wrap(
-                crate::manifest::wrap_feature_runtime(
-                    state,
-                    "config_import",
-                    crate::manifest::wrap_feature_menu(
-                        state,
-                        "config_import",
-                        config_import::build_import_export_section(
-                            &state.config_import,
-                            &state.schema_mgr,
-                            config_import::ThemePkgConfirmSignals::of(state),
-                        ),
-                    ),
-                ),
-                "advanced:import-export",
-                state.jump,
-            ),
-        ));
-    }
     if shown("backup") {
         secs.push(nav_feature(
             nav,
