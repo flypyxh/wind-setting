@@ -619,10 +619,7 @@ mod tests {
     #[test]
     fn hidden_feature_cards_are_not_built() {
         let full = nav_labels(&[], "advanced");
-        for (feature, card) in [
-            ("backup", "备份与还原"),
-            ("compat", "应用兼容性"),
-        ] {
+        for (feature, card) in [("backup", "备份与还原"), ("compat", "应用兼容性")] {
             assert!(full.iter().any(|l| l == card), "前提：高级页有「{card}」");
             let got = nav_labels(&[format!("feature:{feature}")], "advanced");
             assert!(
@@ -1044,8 +1041,7 @@ mod user_hide_tests {
             "被藏的手写卡查询时不该列出来"
         );
         assert!(
-            idx.iter()
-                .any(|e| e.id == "advanced:backup" && visible(e)),
+            idx.iter().any(|e| e.id == "advanced:backup" && visible(e)),
             "别的条目仍在"
         );
     }
