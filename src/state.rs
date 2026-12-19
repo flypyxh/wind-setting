@@ -3048,6 +3048,9 @@ impl AppState {
         let dict_schemas =
             order_schemas_for_dict(&self.schemas, &self.schema_mgr.enabled_order.borrow());
         self.dict_mgr.set_schemas(&dict_schemas);
+        // 无深链时把默认隐藏域收敛到「小鹤音形」码表域，避免点「词库」落到空白页；
+        // 放在深链消费之前，带 --schema 的深链会随后覆盖这个落点。
+        self.dict_mgr.ensure_visible_domain();
         // 深链必须在 set_schemas 之后：那之前 folded_domains 为空，--schema 无从解析；
         // 且 set_schemas_no_reload 会清空 sub_tab_memory、把越界 domain 收敛回 0。
         self.data_loaded = true;

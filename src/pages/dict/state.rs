@@ -1548,17 +1548,24 @@ impl DictManagerState {
         GLOBAL_DOMAINS + self.folded_domains().len()
     }
 
-    /// 小鹤音形定制：左栏全局组只露出「快捷输入」，「命令短语」「字符集」「输入补全」
+    /// 小鹤音形定制：左栏全局组只露出「便捷输入」，「命令短语」「字符集」「输入补全」
     /// 三个全局域的入口已从侧栏移除。内核默认落点是 [`DOMAIN_PHRASE`]（=0），若不在开窗
-    /// 时收敛，首次打开词库窗会停在一个侧栏没有任何高亮项的隐藏域上。
+    /// 时收敛，首次打开词库页会停在侧栏没有任何高亮项的隐藏域上（右侧空白「暂无数据」）。
     ///
-    /// 只把停留在这三个隐藏域的情况挪到 [`DOMAIN_QUICK`]；方案域与快捷输入域保持不动，
-    /// 用户上次停在哪就还是哪。放在开窗路径调用而非改 `new()` 的默认值——内核几十处测试
-    /// 依赖默认域 0 的短语语义，动默认值会连锁破坏且无收益。
+    /// 隐藏域一律收敛到**第一个方案域**（`GLOBAL_DOMAINS`，即「小鹤音形」码表项）——用户
+    /// 点「词库」第一眼要看到的就是码表数据，而不是空白的便捷输入。便捷输入域本身与方案域
+    /// 保持不动：用户上次停在哪就还是哪。放在加载路径调用而非改 `new()` 的默认值——内核
+    /// 几十处测试依赖默认域 0 的短语语义，动默认值会连锁破坏且无收益。
     pub fn ensure_visible_domain(&self) {
         match domain_slot(self.domain.get()) {
             DomainSlot::Phrase | DomainSlot::CommonChars | DomainSlot::Completion => {
-                self.domain.set(DOMAIN_QUICK);
+                // 第一个方案域（小鹤音形码表）；若还没有方案可用则退回便捷输入。
+                let target = if self.folded_domains().is_empty() {
+                    DOMAIN_QUICK
+                } else {
+                    GLOBAL_DOMAINS
+                };
+                self.domain.set(target);
             }
             DomainSlot::QuickFormat | DomainSlot::Schema(_) => {}
         }
