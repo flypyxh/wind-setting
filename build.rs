@@ -93,12 +93,12 @@ fn main() {
     // ID 2 供 `.wpkg` 关联的 DefaultIcon 引用（注册表写 `<exe>,-2`，负号 = 按资源 ID
     // 而非位置序号取；位置序号会随资源表顺序变动而错位）。
     res.set_icon_with_id(wpkg_icon.to_str().expect("wpkg icon 路径含非 UTF-8"), "2");
-    res.set("ProductName", "清风输入法");
-    res.set("CompanyName", "清风输入法");
-    res.set("FileDescription", "清风输入法设置");
+    res.set("ProductName", "小鹤音形");
+    res.set("CompanyName", "小鹤音形");
+    res.set("FileDescription", "小鹤音形设置");
     res.set("InternalName", "wind_setting");
     res.set("OriginalFilename", "wind_setting.exe");
-    res.set("LegalCopyright", "Copyright © 清风输入法");
+    res.set("LegalCopyright", "Copyright © 小鹤音形");
     res.set("ProductVersion", &ver_str);
     res.set("FileVersion", &ver_str);
     res.set_version_info(winresource::VersionInfo::FILEVERSION, ver_u64);
