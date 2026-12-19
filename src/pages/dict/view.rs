@@ -725,17 +725,24 @@ fn build_head_switch(mgr: &DictManagerState) -> Element {
         let (m_off, m_off_click) = (mgr.clone(), mgr.clone());
 
         let row = |active: bool| {
-            let el = Element::label(label)
-                .font_size(12.5)
-                .font_weight(if active { 600 } else { 500 })
-                .fg_role(if active {
-                    Role::Accent
-                } else {
-                    Role::TextMuted
-                })
+            // clickable() 只能加在容器上，label 是叶子控件（debug_assert 会 panic）——
+            // 故把文字包进一层 row，底色/描边/内边距都加在容器上（同侧栏 selectable
+            // 的 content 骨架：它返回的也是 row 容器，才能叠 clickable）。
+            let el = Element::row()
+                .cross(Align::Center)
                 .height(24)
                 .corner(6.0)
-                .padding_xy(8, 3);
+                .padding_xy(8, 3)
+                .child(
+                    Element::label(label)
+                        .font_size(12.5)
+                        .font_weight(if active { 600 } else { 500 })
+                        .fg_role(if active {
+                            Role::Accent
+                        } else {
+                            Role::TextMuted
+                        }),
+                );
             if active {
                 el.bg_role_alpha(Role::Accent, windui::theme::SELECTED_ALPHA)
             } else {
