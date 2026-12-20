@@ -10,7 +10,7 @@
 use serde::{Deserialize, Serialize};
 use windui::prelude::*;
 
-/// 一个选项的取值表。**下标 0 = 缺省**（2026-10-14 用户在真机比较后定下的写法）。
+/// 一个选项的取值表。缺省下标见 [`DEFAULT`]（不一定是第一项）。
 /// 代码里一律用下面各模块的具名下标比较，别写裸数字——顺序调过一次，以后还可能再调。
 pub struct LookOption {
     pub title: &'static str,
@@ -32,8 +32,23 @@ pub const TITLE_WEIGHT: usize = 8;
 /// 选项个数。
 pub const N: usize = 9;
 
-/// 各选项的缺省下标（未写 `[ui.look]` 时用它）：各表第一项。
-pub const DEFAULT: [usize; N] = [0; N];
+/// 各选项的缺省下标（未写 `[ui.look]` 时用它）。
+///
+/// 2026-12-20 用户在真机对比后定的默认写法：导航选中「竖条+淡底」、分组标题「卡外」、
+/// 选项说明「悬浮提示(i 图标)」三项为各表第二项，其余仍取第一项。改这里只影响未写
+/// `[ui.look]` 的用户（全新配置 / 重置后）；已显式写过值的本机配置不受影响。
+/// 顺序与 [`OPTIONS`] 一致，具名下标见上面各 mod。
+pub const DEFAULT: [usize; N] = [
+    nav::BAR,        // 导航选中样式：竖条+淡底
+    chip::TINT_ONLY, // 主导航图标块：仅图标变色
+    header::OUTSIDE, // 分组标题：卡外
+    divider::FULL,   // 行分割线：通栏
+    sub::BAND,       // 卡内二级分类：浅色底条
+    edge::BORDER_SHADOW, // 卡片边界：边框+阴影
+    desc::TOOLTIP,   // 选项说明：悬浮提示(i 图标)
+    tsize::BASE,     // 图标模式标题字号：标准
+    tweight::REGULAR, // 图标模式标题字重：常规
+];
 
 /// 导航选中样式的下标。
 pub mod nav {
