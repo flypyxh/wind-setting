@@ -56,13 +56,29 @@ pub const FILE_NAME: &str = "wind_setting_hide.toml";
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub struct UserHideConfig {
     /// 总开关。`false` = 下面 `hide` 整份不生效（文件保留）。
-    #[serde(default)]
+    /// 缺省（新用户/首次安装）默认开启，用户可随时关掉。
+    #[serde(default = "enabled_default_true")]
     pub enabled: bool,
     /// 「显示已隐藏的设置」逃生口。打开后已隐藏的项重新出现，便于右键取消隐藏。
     #[serde(default)]
     pub show_hidden: bool,
     #[serde(default)]
     pub hide: Vec<String>,
+}
+
+/// 新用户/首次安装的缺省值：开启「设置项隐藏功能」。
+fn enabled_default_true() -> bool {
+    true
+}
+
+impl UserHideConfig {
+    /// `load()` 在配置缺失或读取失败时采用的默认配置（功能默认开启）。
+    fn load_default() -> Self {
+        Self {
+            enabled: true,
+            ..Self::default()
+        }
+    }
 }
 
 /// 一条解析过的隐藏规则。
@@ -267,7 +283,7 @@ impl UserHideStore {
             crate::user_dir::user_config_dir_for_mode(crate::mode::get()).map(|d| d.join(FILE_NAME))
         };
         let Some(path) = path else {
-            return Self::from_config(UserHideConfig::default(), None, Vec::new());
+            return Self::from_config(UserHideConfig::load_default(), None, Vec::new());
         };
         match fs::read_to_string(&path) {
             Ok(text) => match text.parse::<toml::Value>() {
@@ -277,7 +293,7 @@ impl UserHideStore {
                         tracing::warn!("{FILE_NAME} 字段类型不符，已按默认处理：{e}");
                         backup_broken(&path);
                         Self::from_config(
-                            UserHideConfig::default(),
+                            UserHideConfig::load_default(),
                             Some(path),
                             vec![e.to_string()],
                         )
@@ -286,16 +302,24 @@ impl UserHideStore {
                 Err(e) => {
                     tracing::warn!("{FILE_NAME} 语法错误，已按默认处理：{e}");
                     backup_broken(&path);
-                    Self::from_config(UserHideConfig::default(), Some(path), vec![e.to_string()])
+                    Self::from_config(
+                        UserHideConfig::load_default(),
+                        Some(path),
+                        vec![e.to_string()],
+                    )
                 }
             },
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                Self::from_config(UserHideConfig::default(), Some(path), Vec::new())
+                Self::from_config(UserHideConfig::load_default(), Some(path), Vec::new())
             }
             Err(e) => {
                 tracing::warn!("读取 {FILE_NAME} 失败，已按默认处理：{e}");
                 backup_broken(&path);
-                Self::from_config(UserHideConfig::default(), Some(path), vec![e.to_string()])
+                Self::from_config(
+                    UserHideConfig::load_default(),
+                    Some(path),
+                    vec![e.to_string()],
+                )
             }
         }
     }
