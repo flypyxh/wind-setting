@@ -39,15 +39,15 @@ pub const N: usize = 9;
 /// `[ui.look]` 的用户（全新配置 / 重置后）；已显式写过值的本机配置不受影响。
 /// 顺序与 [`OPTIONS`] 一致，具名下标见上面各 mod。
 pub const DEFAULT: [usize; N] = [
-    nav::BAR,        // 导航选中样式：竖条+淡底
-    chip::TINT_ONLY, // 主导航图标块：仅图标变色
-    header::OUTSIDE, // 分组标题：卡外
-    divider::FULL,   // 行分割线：通栏
-    sub::BAND,       // 卡内二级分类：浅色底条
+    nav::BAR,            // 导航选中样式：竖条+淡底
+    chip::TINT_ONLY,     // 主导航图标块：仅图标变色
+    header::OUTSIDE,     // 分组标题：卡外
+    divider::FULL,       // 行分割线：通栏
+    sub::BAND,           // 卡内二级分类：浅色底条
     edge::BORDER_SHADOW, // 卡片边界：边框+阴影
-    desc::TOOLTIP,   // 选项说明：悬浮提示(i 图标)
-    tsize::BASE,     // 图标模式标题字号：标准
-    tweight::REGULAR, // 图标模式标题字重：常规
+    desc::TOOLTIP,       // 选项说明：悬浮提示(i 图标)
+    tsize::BASE,         // 图标模式标题字号：标准
+    tweight::REGULAR,    // 图标模式标题字重：常规
 ];
 
 /// 导航选中样式的下标。
