@@ -412,10 +412,39 @@ fn frame_fit(kind: Signal<usize>) -> Fit {
 
 fn preview_area(shown: Signal<Shown>, kind: Signal<usize>) -> Element {
     let image = Element::switcher(shown, move |s: Shown| match s {
-        Shown::Ready(png) => Element::image_bytes(&png.bytes)
-            .fit(frame_fit(kind.clone()))
-            .width_match()
-            .height_match(),
+        Shown::Ready(png) => {
+            let frame = Element::image_bytes(&png.bytes)
+                .fit(frame_fit(kind.clone()))
+                .width_match()
+                .height_match();
+            // 用户要的框外效果：候选窗 PNG 上方叠「小鹤nih」，`nih` 带下划线表示内嵌编码。
+            // 只叠在候选窗形态、且只在图已出好时；工具栏形态保持原样。这一层是设置端 UI，
+            // 不改 core 出的 PNG，也不碰主题底色/文字渲染，避免为了几个字去改渲染管线。
+            let preedit = Element::switcher(kind.clone(), move |k: usize| {
+                if k == 0 {
+                    Element::stack()
+                        .child(
+                            Element::rich(
+                                RichDoc::new().para(
+                                    Para::new()
+                                        .span("小鹤", SpanStyle::new())
+                                        .span("nih", SpanStyle::new().underline()),
+                                ),
+                            )
+                            .font_size(14.0)
+                            .fg_role(Role::Text),
+                        )
+                        .align_xy(Align::Start, Align::Start)
+                } else {
+                    Element::leaf()
+                }
+            });
+            Element::stack()
+                .width_match()
+                .height_match()
+                .child(frame)
+                .child(preedit)
+        }
         Shown::Waiting => placeholder("预览生成中…"),
         Shown::Failed => placeholder("无法生成预览"),
     });
