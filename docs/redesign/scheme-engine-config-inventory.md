@@ -13,11 +13,11 @@
 ### 码表上屏（input.code_commit.*，现在方案页「上屏行为」卡）
 | key | 标签 | 类型 | 参考近义项 |
 |---|---|---|---|
-| input.code_commit.auto_commit_at_full | 全码自动上屏 | bool | ≈满码唯一自动上屏 |
-| input.code_commit.auto_commit_block_on_pinyin | 有拼音候选时否决全码上屏 | bool | 我们独有 |
+| input.code_commit.auto_commit_at_full | 四码唯一自动上屏 | bool | ≈四码唯一自动上屏 |
+| input.code_commit.auto_commit_block_on_pinyin | 有拼音候选时否决四码唯一自动上屏 | bool | 我们独有 |
 | input.code_commit.auto_commit_min_len | 自动上屏最短码长 | int | 我们独有 |
 | input.code_commit.top_code_commit | 超长时取前 N 码顶字上屏 | bool | ≈顶码上屏 |
-| input.code_commit.clear_on_empty_max | 满码无候选时清空缓冲 | bool | ≈满码空码清空 |
+| input.code_commit.clear_on_empty_max | 四码空码自动清空 | bool | ≈四码空码自动清空 |
 
 ### 拼音（schema.pinyin.*）
 | key | 标签 | 类型 | 参考近义项 |
@@ -49,8 +49,8 @@ schema.active / schema.available / schema.mix_modes / schema.special_modes —�
 ### 码表引擎（codetable）· 基础
 | 参考标签 | 参考 key | 本项目对应 |
 |---|---|---|
-| 满码唯一自动上屏 | engine.codetable.auto_commit_unique | ≈input.code_commit.auto_commit_at_full |
-| 满码空码清空 | engine.codetable.clear_on_empty_max | ≈input.code_commit.clear_on_empty_max |
+| 四码唯一自动上屏 | engine.codetable.auto_commit_unique | ≈input.code_commit.auto_commit_at_full |
+| 四码空码自动清空 | engine.codetable.clear_on_empty_max | ≈input.code_commit.clear_on_empty_max |
 | 顶码上屏 | engine.codetable.top_code_commit | ≈input.code_commit.top_code_commit |
 | 标点顶码上屏 | engine.codetable.punct_commit | **无** |
 | 精确匹配 | engine.codetable.single_code_input | **无** |

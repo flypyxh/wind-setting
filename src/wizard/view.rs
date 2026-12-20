@@ -962,12 +962,12 @@ fn step2_body(c: Controls) -> Element {
         "五笔 / 码表",
         vec![
             switch_row(
-                "全码唯一自动上屏",
+                "四码唯一自动上屏",
                 "编码打满且只有一个候选时直接上屏，不用再按空格",
                 c.auto_commit,
             ),
             switch_row(
-                "空码时自动清空",
+                "四码空码自动清空",
                 "编码打满却没有候选时，自动清掉已打的编码",
                 c.clear_empty,
             ),

@@ -135,7 +135,7 @@
 | 输入/启动状态：启动默认中文标点 | `input.default.chinese_punct` | 默认状态 | 参考用 segmented |
 
 **迁出输入页**（移到方案页，见第七节）：
-- 输入/上屏控制：全码自动上屏 / 否决全码上屏 / 自动上屏最短码长 / 顶字上屏 / 满码无候选清空缓冲（`input.code_commit.*`）
+- 输入/上屏控制：四码唯一自动上屏 / 否决四码唯一自动上屏 / 自动上屏最短码长 / 顶字上屏 / 四码空码自动清空（`input.code_commit.*`）
 - 输入/拼音与编码：候选排序模式 `schema.pinyin.candidate_order`、显示编码提示 `schema.pinyin.show_code_hint`、智能组词 `schema.pinyin.use_smart_compose`
 - 输入/短语：短语前缀触发最小长度 / 短语候选最大显示字数（`input.phrase.*`）——**开关无作用，待核实**
 
@@ -274,11 +274,11 @@
 
 | 我们的 key | 当前位置 | 语义（参考对应分区） |
 |---|---|---|
-| `input.code_commit.auto_commit_at_full` | 输入/上屏控制 | 上屏行为·满码自动上屏 |
+| `input.code_commit.auto_commit_at_full` | 输入/上屏控制 | 上屏行为·四码唯一自动上屏 |
 | `input.code_commit.auto_commit_block_on_pinyin` | 输入/上屏控制 | 上屏行为 |
 | `input.code_commit.auto_commit_min_len` | 输入/上屏控制 | 上屏行为 |
 | `input.code_commit.top_code_commit` | 输入/上屏控制 | 上屏行为·顶码上屏 |
-| `input.code_commit.clear_on_empty_max` | 输入/上屏控制 | 上屏行为·满码空码清空 |
+| `input.code_commit.clear_on_empty_max` | 输入/上屏控制 | 上屏行为·四码空码自动清空 |
 | `schema.pinyin.candidate_order` | 输入/拼音与编码 | 候选行为·候选排序 |
 | `schema.pinyin.show_code_hint` | 输入/拼音与编码 | 常用功能·显示编码提示 |
 | `schema.pinyin.use_smart_compose` | 输入/拼音与编码 | 智能组词 |

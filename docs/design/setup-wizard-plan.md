@@ -768,8 +768,8 @@ pub fn summary(
     }
     match new.kind {
         Kind::Codetable => {
-            push("输入习惯", "全码唯一自动上屏", on_off(cur.auto_commit_at_full), on_off(new.auto_commit_at_full));
-            push("输入习惯", "满码空码清空", on_off(cur.clear_on_empty_max), on_off(new.clear_on_empty_max));
+            push("输入习惯", "四码唯一自动上屏", on_off(cur.auto_commit_at_full), on_off(new.auto_commit_at_full));
+            push("输入习惯", "四码空码自动清空", on_off(cur.clear_on_empty_max), on_off(new.clear_on_empty_max));
             push("输入习惯", "拼音反查（显示五笔编码）", on_off(cur.code_hint), on_off(new.code_hint));
         }
         Kind::Pinyin | Kind::Shuangpin => {

@@ -568,13 +568,13 @@ pub fn summary(
         Kind::Codetable => {
             push(
                 "输入习惯",
-                "全码唯一自动上屏",
+                "四码唯一自动上屏",
                 on_off(cur.auto_commit_at_full),
                 on_off(new.auto_commit_at_full),
             );
             push(
                 "输入习惯",
-                "空码时自动清空",
+                "四码空码自动清空",
                 on_off(cur.clear_on_empty_max),
                 on_off(new.clear_on_empty_max),
             );
@@ -1536,8 +1536,8 @@ mod tests {
             base(),
             &[
                 ("未动", |_| {}),
-                ("全码上屏", |d| d.auto_commit_at_full = true),
-                ("空码清空", |d| d.clear_on_empty_max = true),
+                ("四码唯一自动上屏", |d| d.auto_commit_at_full = true),
+                ("四码空码自动清空", |d| d.clear_on_empty_max = true),
                 ("反查关", |d| d.code_hint = false),
                 ("临拼关", |d| d.temp_pinyin = false),
                 ("临拼键换", |d| {

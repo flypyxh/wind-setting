@@ -104,8 +104,8 @@
 
 | 选项（说明） | 键 | 预设 | 写入 |
 |---|---|---|---|
-| 全码唯一自动上屏（编码打满且只有一个候选时直接上屏，不用再按空格） | `schema.codetable.auto_commit_at_full` | 开 | bool |
-| 空码时自动清空（编码打满却没有候选时，自动清掉已打的编码） | `schema.codetable.clear_on_empty_max` | 开 | bool |
+| 四码唯一自动上屏（编码打满且只有一个候选时直接上屏，不用再按空格） | `schema.codetable.auto_commit_at_full` | 开 | bool |
+| 四码空码自动清空（编码打满却没有候选时，自动清掉已打的编码） | `schema.codetable.clear_on_empty_max` | 开 | bool |
 | 拼音反查（打拼音时，在候选旁显示对应的码表编码，方便学习和查码） | `schema.pinyin.code_hint_source` | 开 | 开 → `codetable`，关 → `off` |
 
 拼音反查的说明：
@@ -234,7 +234,7 @@ src/wizard/
 - 首启弹出；
 - 码表 / 全拼 / 双拼主方案各走一遍；
 - 中途关闭后 `config.toml` 不变；
-- 完成后设置页显示新值，打字行为符合所选（全码自动上屏、拼音反查编码、emoji、/ 出顿号）。
+- 完成后设置页显示新值，打字行为符合所选（四码唯一自动上屏、拼音反查编码、emoji、/ 出顿号）。
 
 ## 不在本期
 
