@@ -76,7 +76,7 @@ group = "schema"
 section = "上屏行为"
 type = "toggle"
 label = "四码空码自动清空"
-hint = "编码达到最大码长且无候选时自动清空缓冲"
+hint = "输入编码达到四码且无候选时自动清空缓冲"
 
 [[items]]
 key = "schema.codetable.top_code_commit"
