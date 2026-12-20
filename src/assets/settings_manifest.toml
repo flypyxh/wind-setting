@@ -63,7 +63,7 @@ key = "schema.codetable.auto_commit_at_full"
 group = "schema"
 section = "上屏行为"
 type = "toggle"
-label = "全码唯一自动上屏"
+label = "四码唯一自动上屏"
 hint = "唯一精确且无更长后继时直接上屏"
 
 # 档位而不是数字步进器：核心里 `0` 的意思是「等于该方案的全码长」，这层语义在一个写着
@@ -75,7 +75,7 @@ key = "schema.codetable.clear_on_empty_max"
 group = "schema"
 section = "上屏行为"
 type = "toggle"
-label = "满码空码清空"
+label = "四码空码自动清空"
 hint = "编码达到最大码长且无候选时自动清空缓冲"
 
 [[items]]
@@ -2862,7 +2862,7 @@ type = "segmented"
 label = "初始字符宽度"
 hint = "每次激活输入法时的默认字符宽度（开启「记忆前次状态」后此项不生效）"
 enabled_when = "input.default.remember_last_state == false"
-options = [{ value = "false", label = "半角" }, { value = "true", label = "全角" }]
+options = [{ value = "true", label = "全角" }, { value = "false", label = "半角" }]
 
 [[items]]
 key = "input.default.chinese_punct"
