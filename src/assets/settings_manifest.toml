@@ -2049,13 +2049,13 @@ key = "ui.candidate.preedit_display"
 group = "ui"
 section = "候选排版"
 type = "select"
-label = "编码显示方式"
-hint = "编码（组合区）的显示位置；「内嵌应用光标处」时候选窗不显示编码栏，候选窗顶部/首单元两种依赖候选窗、在全屏游戏等宿主自绘候选的场合自动按内嵌显示；「首选词内嵌光标处」是实验档，光标处直接显示候选词而非编码（仅主路码表，退格仍逐码删）"
+label = "候选窗样式"
+hint = "候选窗与编码的排布方式；「嵌入编码」时编码显示在应用光标处、候选窗只列候选；「嵌入首选」时光标处直接显示候选词而非编码（实验档，仅主路码表，退格仍逐码删）；「单行候选窗」「双行候选窗」把编码画在候选窗内，后两种依赖候选窗、在全屏游戏等宿主自绘候选的场合自动按嵌入显示"
 options = [
-  { value = "app_inline", label = "内嵌应用光标处" },
-  { value = "candidate_top", label = "候选窗顶部独立栏" },
-  { value = "candidate_inline", label = "候选窗首单元内联" },
-  { value = "word_inline", label = "首选词内嵌光标处（实验）" },
+  { value = "app_inline", label = "嵌入编码" },
+  { value = "word_inline", label = "嵌入首选" },
+  { value = "candidate_inline", label = "单行候选窗" },
+  { value = "candidate_top", label = "双行候选窗" },
 ]
 
 
@@ -2208,7 +2208,7 @@ subsection = "翻页栏"
 dialog_extra_for = "ui.candidate.flip_when_above"
 type = "toggle"
 label = "并入编码栏"
-hint = "将翻页栏右对齐显示在编码所在行（竖排可省一行）；「编码显示方式」取「候选窗顶部独立栏」或「候选窗首单元内联」时均生效，横排下无影响"
+hint = "将翻页栏右对齐显示在编码所在行（竖排可省一行）；「候选窗样式」取「双行候选窗」或「单行候选窗」时均生效，横排下无影响"
 
 [[items]]
 key = "ui.candidate.pager_follow_cursor"

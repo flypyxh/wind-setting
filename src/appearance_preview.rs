@@ -329,7 +329,7 @@ impl Widget for Watcher {
             return;
         };
         let draft = st.draft_config();
-        // 编码显示方式变了：叠层文字内容跟着变（「小鹤nih」/「小鹤」），不依赖 core 回图。
+        // 编码显示方式变了：叠层文字内容跟着变（「小鹤nih」/「小鹤你好」/「小鹤」），不依赖 core 回图。
         let mode = PreeditMode::from_config(draft.get_str("ui.candidate.preedit_display"));
         if self.mode.with(|m| *m != mode) {
             self.mode.set(mode);
@@ -416,20 +416,23 @@ fn placeholder(text: &str) -> Element {
 }
 
 /// 编码显示方式（设置项 `ui.candidate.preedit_display`）——决定框外「上屏文字」叠层画什么。
-/// 与 core 的 `wind_config::PreeditDisplay` 同口径，这里只留预览用得到的三态。
+/// 与 core 的 `wind_config::PreeditDisplay` 同口径，四档各归一律。
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
 enum PreeditMode {
-    /// 内嵌应用光标处：候选窗不画编码，叠层画「小鹤」+带下划线的「nih」。
+    /// 内嵌应用光标处：候选窗不画编码，叠层画「小鹤」+带下划线的编码「nih」。
     #[default]
     AppInline,
     /// 候选窗顶部独立栏 / 首单元内联：编码已在候选窗 PNG 里，叠层只画「小鹤」。
     Candidate,
+    /// 首选词内嵌光标处：候选窗只有候选词，叠层画「小鹤」+带下划线的首选词「你好」。
+    WordInline,
 }
 
 impl PreeditMode {
     fn from_config(s: Option<&str>) -> Self {
         match s.unwrap_or_default().trim().to_ascii_lowercase().as_str() {
             "candidate_top" | "candidate_inline" => Self::Candidate,
+            "word_inline" => Self::WordInline,
             _ => Self::AppInline,
         }
     }
@@ -470,9 +473,17 @@ fn preview_area(shown: Signal<Shown>, kind: Signal<usize>, mode: Signal<PreeditM
                         return Element::leaf();
                     }
                     let mut para = Para::new().span("小鹤", SpanStyle::new());
-                    if m == PreeditMode::AppInline {
-                        // 内嵌应用：编码在宿主输入框里、带下划线；另两种编码已在候选窗内。
-                        para = para.span("nih", SpanStyle::new().underline());
+                    match m {
+                        // 内嵌应用：编码在宿主输入框里、带下划线。
+                        PreeditMode::AppInline => {
+                            para = para.span("nih", SpanStyle::new().underline());
+                        }
+                        // 首选词内嵌：光标处显示高亮首选词、带下划线，候选窗只有候选词。
+                        PreeditMode::WordInline => {
+                            para = para.span("你好", SpanStyle::new().underline());
+                        }
+                        // 候选窗两档编码已在 PNG 里，叠层只画上屏文字。
+                        PreeditMode::Candidate => {}
                     }
                     Element::stack()
                         .width_match()
@@ -525,7 +536,7 @@ pub fn build_card(app: &Rc<RefCell<AppState>>, state: &AppState, locked: bool) -
     let error: Signal<String> = signal(String::new());
     // 形态选中段：会话内记住即可（页面状态，不落盘配置）。
     let kind: Signal<usize> = signal(0);
-    // 编码显示方式：初值取当前草稿，Watch 每次更新同步；决定叠层画「小鹤nih」还是「小鹤」。
+    // 编码显示方式：初值取当前草稿，Watch 每次更新同步；决定叠层画「小鹤nih」/「小鹤你好」/「小鹤」。
     let mode: Signal<PreeditMode> = signal(PreeditMode::from_config(
         state.draft_config().get_str("ui.candidate.preedit_display"),
     ));
