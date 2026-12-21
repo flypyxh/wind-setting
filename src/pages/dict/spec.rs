@@ -907,6 +907,9 @@ const COLS_FREQ: &[ColumnSpec] = &[
 ];
 
 // 编码与类型两列要容得下「*」行的「全部」徽标与「屏蔽整词」，权重是一组配比。
+// 编码与类型两列要容得下「*」行的「全部」徽标与「屏蔽整词」，权重是一组配比。
+// 「位置」列内容只有「—」或 1~2 位数字，压到 0.7 把宽度让给操作列——
+// 候选调整的操作列要并排「编辑 / 撤销」两枚小按钮，默认 1.5 会把「撤销」截掉。
 const COLS_SHADOW: &[ColumnSpec] = &[
     ColumnSpec {
         header: "编码",
@@ -925,7 +928,7 @@ const COLS_SHADOW: &[ColumnSpec] = &[
     },
     ColumnSpec {
         header: "位置",
-        weight: 1.2,
+        weight: 0.7,
         field: WordField::Position,
     },
 ];
@@ -1752,6 +1755,10 @@ impl CategorySpec {
             // 一枚「加进用户词库」（六个字），与 COLS_SYS_ENTRIES 一组配比：窄表（三列合计 3.6）
             // 在约 350 宽时操作列约 120，按钮刚好完整。
             WordCategory::SysEntries => 2.0,
+            // 候选调整：并排「编辑 / 撤销」两枚小按钮（间距 6），默认 1.5 只够一枚，
+            // 「撤销」会被整列截掉（用户截图实测）。与 COLS_SHADOW（合计 4.7）一组配比，
+            // 2.4 约占全表 34%，990 宽默认窗里两枚按钮完整。
+            WordCategory::Shadow => 2.4,
             _ => 1.5,
         }
     }
@@ -2125,13 +2132,19 @@ mod tests {
             quick > other,
             "快捷输入的操作列要宽一档: {quick} vs {other}"
         );
+        // 候选调整的操作列要并排「编辑 / 撤销」两枚按钮，比默认宽一档，
+        // 否则「撤销」会被截断；与 COLS_SHADOW 是一组配比。
+        let shadow = spec_for(WordCategory::Shadow).actions_weight();
+        assert!(
+            shadow > other,
+            "候选调整操作列要宽到放得下编辑+撤销: {shadow} vs {other}"
+        );
         // 其余类别保持默认，不该被这次改动波及
         for cat in [
             WordCategory::PhraseSystem,
             WordCategory::UserDict,
             WordCategory::Temp,
             WordCategory::Freq,
-            WordCategory::Shadow,
         ] {
             assert_eq!(spec_for(cat).actions_weight(), other, "cat={cat:?}");
         }
