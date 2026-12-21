@@ -462,6 +462,9 @@ fn preview_area(shown: Signal<Shown>, kind: Signal<usize>, mode: Signal<PreeditM
                 // 外侧、底缘离窗口顶缘一个间隙——与真机「候选窗跟着光标/上屏文字」一致。
                 // key 用 mode：改编码显示方式时文字立即重建（不等 core 回图）；形态切换
                 // 由外层 shown 变「生成中」重建，这里读 kind 判候选窗/工具栏两种形态。
+                // 工具栏形态（kind != 0）完全不建叠层：连 place_fn 的矩形也不随图变化，
+                // 保住「换图不挪任何节点」这条防左抖前提（见 toolbar_frame 测试）。
+                // place_fn 只在候选形态分支里挂上；工具栏分支返回裸 leaf，换图节点恒定。
                 Element::switcher(mode, move |m: PreeditMode| {
                     if kind_for_text.get() != 0 {
                         return Element::leaf();
@@ -471,25 +474,29 @@ fn preview_area(shown: Signal<Shown>, kind: Signal<usize>, mode: Signal<PreeditM
                         // 内嵌应用：编码在宿主输入框里、带下划线；另两种编码已在候选窗内。
                         para = para.span("nih", SpanStyle::new().underline());
                     }
-                    Element::stack().width_match().height_match().child(
-                        Element::rich(RichDoc::new().para(para))
-                            .font_size(PREEDIT_LABEL_FONT)
-                            .fg_role(Role::Text)
-                            .align_xy(Align::End, Align::End),
-                    )
-                })
-                .place_fn(move |avail| {
-                    let scale = (avail.w as f32 / nw as f32).min(avail.h as f32 / nh as f32);
-                    let shown_w = (nw as f32 * scale).round() as i32;
-                    let shown_h = (nh as f32 * scale).round() as i32;
-                    let left = (avail.w - shown_w) / 2;
-                    let top = (avail.h - shown_h) / 2;
-                    Rect::new(
-                        0,
-                        (top - PREEDIT_LABEL_H - PREEDIT_GAP_Y).max(0),
-                        (left - PREEDIT_GAP_X).max(1),
-                        PREEDIT_LABEL_H,
-                    )
+                    Element::stack()
+                        .width_match()
+                        .height_match()
+                        .child(
+                            Element::rich(RichDoc::new().para(para))
+                                .font_size(PREEDIT_LABEL_FONT)
+                                .fg_role(Role::Text)
+                                .align_xy(Align::End, Align::End),
+                        )
+                        .place_fn(move |avail| {
+                            let scale =
+                                (avail.w as f32 / nw as f32).min(avail.h as f32 / nh as f32);
+                            let shown_w = (nw as f32 * scale).round() as i32;
+                            let shown_h = (nh as f32 * scale).round() as i32;
+                            let left = (avail.w - shown_w) / 2;
+                            let top = (avail.h - shown_h) / 2;
+                            Rect::new(
+                                0,
+                                (top - PREEDIT_LABEL_H - PREEDIT_GAP_Y).max(0),
+                                (left - PREEDIT_GAP_X).max(1),
+                                PREEDIT_LABEL_H,
+                            )
+                        })
                 })
             } else {
                 Element::leaf()
