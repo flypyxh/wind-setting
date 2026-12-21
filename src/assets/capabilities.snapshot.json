@@ -1842,7 +1842,8 @@
       "values": [
         "app_inline",
         "candidate_top",
-        "candidate_inline"
+        "candidate_inline",
+        "word_inline"
       ]
     },
     {
