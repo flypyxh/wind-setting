@@ -32,7 +32,7 @@ use windui::style::Style;
 
 use crate::net_task::{NetTasks, TaskId};
 use crate::state::AppState;
-use crate::theme_gallery::{Png, RawPng, Receipt, ThemeGallery};
+use crate::theme_gallery::{Png, RawPng, Receipt, ThemeGallery, natural_size};
 
 /// 卡片标题（二级导航里也叫这个）。
 pub const SECTION_TITLE: &str = "效果预览";
@@ -60,6 +60,12 @@ pub(crate) const FIT_W: i32 = 721;
 pub(crate) const FIT_H: i32 = AREA_H - 2 * AREA_PAD;
 const _: () = assert!(FIT_H == 184);
 const _: () = assert!(FIT_W == 721);
+/// 图区里叠在候选窗外的「上屏文字」示例：字号按真机截屏里「小鹤」与候选窗正文的配比
+/// 调（原先 14 明显偏小）。`H` 是给布局用的行高，`GAP_X/Y` 是贴候选窗的留白。
+const PREEDIT_LABEL_FONT: f32 = 24.0;
+const PREEDIT_LABEL_H: i32 = 32;
+const PREEDIT_GAP_X: i32 = 12;
+const PREEDIT_GAP_Y: i32 = 8;
 /// 草稿里出预览要带上的段（`ui.<段>`）。工具栏预览（`kind = toolbar`）取 `ui.toolbar` 段
 /// 渲染（core 端 `candidate_preview_draft` 折算 `toolbar_items`），缺了它改工具栏设置
 /// 永远出的是生效配置的图、不反映草稿；状态提示等与预览无关的段不带。
@@ -205,6 +211,8 @@ struct Watcher {
     scale: Cell<f32>,
     /// 预览形态（分段控件的选中段，与 [`build_card`] 共享同一信号）。
     kind: Signal<usize>,
+    /// 当前草稿的编码显示方式：决定框外「上屏文字」叠层画什么（与 [`build_card`] 共享）。
+    mode: Signal<PreeditMode>,
     /// 屏上那张图属于哪个形态；刚清成「生成中 / 无法生成」时不算数，只认最近一次
     /// `Ready` 时的形态。
     shown_kind: Rc<Cell<usize>>,
@@ -321,6 +329,11 @@ impl Widget for Watcher {
             return;
         };
         let draft = st.draft_config();
+        // 编码显示方式变了：叠层文字内容跟着变（「小鹤nih」/「小鹤」），不依赖 core 回图。
+        let mode = PreeditMode::from_config(draft.get_str("ui.candidate.preedit_display"));
+        if self.mode.with(|m| *m != mode) {
+            self.mode.set(mode);
+        }
         drop(st);
         let scale = crate::theme_gallery::clamp_scale(self.scale.get());
         let key = Key {
@@ -402,6 +415,26 @@ fn placeholder(text: &str) -> Element {
     )
 }
 
+/// 编码显示方式（设置项 `ui.candidate.preedit_display`）——决定框外「上屏文字」叠层画什么。
+/// 与 core 的 `wind_config::PreeditDisplay` 同口径，这里只留预览用得到的三态。
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Default)]
+enum PreeditMode {
+    /// 内嵌应用光标处：候选窗不画编码，叠层画「小鹤」+带下划线的「nih」。
+    #[default]
+    AppInline,
+    /// 候选窗顶部独立栏 / 首单元内联：编码已在候选窗 PNG 里，叠层只画「小鹤」。
+    Candidate,
+}
+
+impl PreeditMode {
+    fn from_config(s: Option<&str>) -> Self {
+        match s.unwrap_or_default().trim().to_ascii_lowercase().as_str() {
+            "candidate_top" | "candidate_inline" => Self::Candidate,
+            _ => Self::AppInline,
+        }
+    }
+}
+
 /// 形态 → 显示帧的图片适配：候选窗 Contain 恒定填满；工具栏 None 1:1 居中不放大。
 fn frame_fit(kind: Signal<usize>) -> Fit {
     match kind.get() {
@@ -410,35 +443,64 @@ fn frame_fit(kind: Signal<usize>) -> Fit {
     }
 }
 
-fn preview_area(shown: Signal<Shown>, kind: Signal<usize>) -> Element {
+fn preview_area(
+    shown: Signal<Shown>,
+    kind: Signal<usize>,
+    mode: Signal<PreeditMode>,
+) -> Element {
     let image = Element::switcher(shown, move |s: Shown| match s {
         Shown::Ready(png) => {
             let frame = Element::image_bytes(&png.bytes)
                 .fit(frame_fit(kind.clone()))
                 .width_match()
                 .height_match();
-            // 用户要的框外效果：候选窗 PNG 上方叠「小鹤nih」，`nih` 带下划线表示内嵌编码。
-            // 只叠在候选窗形态、且只在图已出好时；工具栏形态保持原样。这一层是设置端 UI，
-            // 不改 core 出的 PNG，也不碰主题底色/文字渲染，避免为了几个字去改渲染管线。
-            let preedit = Element::switcher(kind.clone(), move |k: usize| {
-                if k == 0 {
+            // 框外「上屏文字」示例：真机里它画在宿主输入框、候选窗贴着它下面，所以这一层
+            // 必须跟着候选窗走（不能钉在图区左上角），字号也按截屏里与候选正文的配比。
+            // 只叠在候选窗形态、且只在图已出好时；工具栏形态不加。这一层是设置端 UI，
+            // 不改 core 出的 PNG，也不碰主题底色/文字渲染。
+            let (nw, nh) = natural_size(&png);
+            let preedit = if nw > 0 && nh > 0 {
+                let mode = mode.clone();
+                let kind_for_text = kind.clone();
+                // 按图区可用尺寸重算候选窗 Contain 后的矩形，把示例文字右缘贴到窗口左缘
+                // 外侧、底缘离窗口顶缘一个间隙——与真机「候选窗跟着光标/上屏文字」一致。
+                // key 用 mode：改编码显示方式时文字立即重建（不等 core 回图）；形态切换
+                // 由外层 shown 变「生成中」重建，这里读 kind 判候选窗/工具栏两种形态。
+                Element::switcher(mode, move |m: PreeditMode| {
+                    if kind_for_text.get() != 0 {
+                        return Element::leaf();
+                    }
+                    let mut para = Para::new().span("小鹤", SpanStyle::new());
+                    if m == PreeditMode::AppInline {
+                        // 内嵌应用：编码在宿主输入框里、带下划线；另两种编码已在候选窗内。
+                        para = para.span("nih", SpanStyle::new().underline());
+                    }
                     Element::stack()
+                        .width_match()
+                        .height_match()
                         .child(
-                            Element::rich(
-                                RichDoc::new().para(
-                                    Para::new()
-                                        .span("小鹤", SpanStyle::new())
-                                        .span("nih", SpanStyle::new().underline()),
-                                ),
-                            )
-                            .font_size(14.0)
-                            .fg_role(Role::Text),
+                            Element::rich(RichDoc::new().para(para))
+                                .font_size(PREEDIT_LABEL_FONT)
+                                .fg_role(Role::Text)
+                                .align_xy(Align::End, Align::End),
                         )
-                        .align_xy(Align::Start, Align::Start)
-                } else {
-                    Element::leaf()
-                }
-            });
+                })
+                .place_fn(move |avail| {
+                    let scale = (avail.w as f32 / nw as f32).min(avail.h as f32 / nh as f32);
+                    let shown_w = (nw as f32 * scale).round() as i32;
+                    let shown_h = (nh as f32 * scale).round() as i32;
+                    let left = (avail.w - shown_w) / 2;
+                    let top = (avail.h - shown_h) / 2;
+                    Rect::new(
+                        0,
+                        (top - PREEDIT_LABEL_H - PREEDIT_GAP_Y).max(0),
+                        (left - PREEDIT_GAP_X).max(1),
+                        PREEDIT_LABEL_H,
+                    )
+                })
+            } else {
+                Element::leaf()
+            };
             Element::stack()
                 .width_match()
                 .height_match()
@@ -463,6 +525,10 @@ pub fn build_card(app: &Rc<RefCell<AppState>>, state: &AppState, locked: bool) -
     let error: Signal<String> = signal(String::new());
     // 形态选中段：会话内记住即可（页面状态，不落盘配置）。
     let kind: Signal<usize> = signal(0);
+    // 编码显示方式：初值取当前草稿，Watch 每次更新同步；决定叠层画「小鹤nih」还是「小鹤」。
+    let mode: Signal<PreeditMode> = signal(
+        PreeditMode::from_config(state.draft_config().get_str("ui.candidate.preedit_display")),
+    );
     // 图钉（锁定 = 预览卡固定页顶、其余内容单独滚动）：会话内记住、不落盘。
     // 两态共用一枚 pin 图标，未锁定弱化色 / 锁定强调色，状态色区分。
     // 翻转走 AppState::set_appearance_pinned(同一时刻清 fields registry,理由见其文档),
@@ -493,7 +559,7 @@ pub fn build_card(app: &Rc<RefCell<AppState>>, state: &AppState, locked: bool) -
                     .align_xy(Align::Center, Align::Center),
             )
     };
-    let area = preview_area(shown, kind.clone());
+    let area = preview_area(shown, kind.clone(), mode.clone());
     let note = Element::label_signal(error)
         .font_size(12.0)
         .fg_role(Role::TextSubtle)
@@ -520,6 +586,7 @@ pub fn build_card(app: &Rc<RefCell<AppState>>, state: &AppState, locked: bool) -
             task: Rc::new(Cell::new(None)),
             scale: Cell::new(0.0),
             kind,
+            mode,
             shown_kind: Rc::new(Cell::new(0)),
         })
         .reactive()
@@ -567,7 +634,7 @@ mod tests {
         // 测不出 200。同构地包一层列。
         let root = Element::col()
             .width_match()
-            .child(preview_area(shown, signal(0)))
+            .child(preview_area(shown, signal(0), signal(PreeditMode::AppInline)))
             .build(&mut tree);
         tree.root = Some(root);
         // 同一份 PNG 字节、两份独立分配的 `Vec`：哈希为空时按字节指针判等，指针不同才
@@ -616,7 +683,12 @@ mod tests {
         );
         shown.set(Shown::Ready(png(480)));
         let b = layout(&mut tree);
-        assert_eq!(a, b, "换到自然宽不同的图不该挪动任何节点");
+        // 图帧恒定跨度：换图不挪动主结构（外框、内容区、图帧）。框外「上屏文字」叠层
+        // 按候选窗实际位置摆放，有意跟随图片尺寸，其矩形不在此列。
+        let core = |v: &Vec<windui::geometry::Rect>| -> Vec<_> {
+            v.iter().filter(|r| r.h >= AREA_H - 16).cloned().collect()
+        };
+        assert_eq!(core(&a), core(&b), "换到自然宽不同的图不该挪动图区主结构");
     }
 
     /// 工具栏形态：显示帧物理 1:1 直出（[`frame_fit`] 给 `Fit::Physical`），且换图（不同自然宽）
@@ -630,7 +702,7 @@ mod tests {
         let mut tree = Tree::new();
         let root = Element::col()
             .width_match()
-            .child(preview_area(shown, kind))
+            .child(preview_area(shown, kind, signal(PreeditMode::AppInline)))
             .build(&mut tree);
         tree.root = Some(root);
         let png = |w: u32| {
@@ -857,6 +929,7 @@ mod tests {
             task: Rc::new(Cell::new(None)),
             scale: Cell::new(1.0),
             kind: signal(0),
+            mode: signal(PreeditMode::AppInline),
             shown_kind: Rc::new(Cell::new(0)),
         }
     }
