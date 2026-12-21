@@ -84,7 +84,7 @@ group = "schema"
 section = "上屏行为"
 type = "toggle"
 label = "顶码上屏"
-hint = "编码超过最大码长时自动顶字上屏首选"
+hint = "四码重码时第五码顶四码首选上屏"
 
 [[items]]
 key = "schema.codetable.punct_commit"
