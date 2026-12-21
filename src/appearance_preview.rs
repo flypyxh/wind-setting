@@ -443,11 +443,7 @@ fn frame_fit(kind: Signal<usize>) -> Fit {
     }
 }
 
-fn preview_area(
-    shown: Signal<Shown>,
-    kind: Signal<usize>,
-    mode: Signal<PreeditMode>,
-) -> Element {
+fn preview_area(shown: Signal<Shown>, kind: Signal<usize>, mode: Signal<PreeditMode>) -> Element {
     let image = Element::switcher(shown, move |s: Shown| match s {
         Shown::Ready(png) => {
             let frame = Element::image_bytes(&png.bytes)
@@ -475,15 +471,12 @@ fn preview_area(
                         // 内嵌应用：编码在宿主输入框里、带下划线；另两种编码已在候选窗内。
                         para = para.span("nih", SpanStyle::new().underline());
                     }
-                    Element::stack()
-                        .width_match()
-                        .height_match()
-                        .child(
-                            Element::rich(RichDoc::new().para(para))
-                                .font_size(PREEDIT_LABEL_FONT)
-                                .fg_role(Role::Text)
-                                .align_xy(Align::End, Align::End),
-                        )
+                    Element::stack().width_match().height_match().child(
+                        Element::rich(RichDoc::new().para(para))
+                            .font_size(PREEDIT_LABEL_FONT)
+                            .fg_role(Role::Text)
+                            .align_xy(Align::End, Align::End),
+                    )
                 })
                 .place_fn(move |avail| {
                     let scale = (avail.w as f32 / nw as f32).min(avail.h as f32 / nh as f32);
@@ -526,9 +519,9 @@ pub fn build_card(app: &Rc<RefCell<AppState>>, state: &AppState, locked: bool) -
     // 形态选中段：会话内记住即可（页面状态，不落盘配置）。
     let kind: Signal<usize> = signal(0);
     // 编码显示方式：初值取当前草稿，Watch 每次更新同步；决定叠层画「小鹤nih」还是「小鹤」。
-    let mode: Signal<PreeditMode> = signal(
-        PreeditMode::from_config(state.draft_config().get_str("ui.candidate.preedit_display")),
-    );
+    let mode: Signal<PreeditMode> = signal(PreeditMode::from_config(
+        state.draft_config().get_str("ui.candidate.preedit_display"),
+    ));
     // 图钉（锁定 = 预览卡固定页顶、其余内容单独滚动）：会话内记住、不落盘。
     // 两态共用一枚 pin 图标，未锁定弱化色 / 锁定强调色，状态色区分。
     // 翻转走 AppState::set_appearance_pinned(同一时刻清 fields registry,理由见其文档),
@@ -634,7 +627,11 @@ mod tests {
         // 测不出 200。同构地包一层列。
         let root = Element::col()
             .width_match()
-            .child(preview_area(shown, signal(0), signal(PreeditMode::AppInline)))
+            .child(preview_area(
+                shown,
+                signal(0),
+                signal(PreeditMode::AppInline),
+            ))
             .build(&mut tree);
         tree.root = Some(root);
         // 同一份 PNG 字节、两份独立分配的 `Vec`：哈希为空时按字节指针判等，指针不同才
