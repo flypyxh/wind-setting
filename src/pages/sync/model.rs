@@ -696,10 +696,7 @@ pub(crate) fn failure_text(label: &str, e: &str) -> (String, bool) {
     if e.contains(BUSY_MSG) || e.contains(CLEAR_BUSY) || e.trim() == LINK_IMPORT_BUSY {
         (e.to_string(), true)
     } else if e.contains(DENY_MSG) {
-        (
-            format!("{label}失败：{e}。请从小鹤音形设置程序操作"),
-            false,
-        )
+        (format!("{label}失败：{e}。请从小鹤音形设置程序操作"), false)
     } else {
         (format!("{label}失败：{e}"), false)
     }
