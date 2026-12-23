@@ -44,7 +44,7 @@ pub struct Assoc {
 pub const PACKAGE: Assoc = Assoc {
     ext: ".wpkg",
     progid: "WindInput.Package",
-    type_name: "清风输入法方案包",
+    type_name: "小鹤音形方案包",
     short_name: "方案包",
     icon_id: 2,
 };
@@ -57,7 +57,7 @@ pub const PACKAGE: Assoc = Assoc {
 pub const THEME: Assoc = Assoc {
     ext: ".wtheme",
     progid: "WindInput.Theme",
-    type_name: "清风输入法主题包",
+    type_name: "小鹤音形主题包",
     short_name: "主题包",
     icon_id: 2,
 };

@@ -2456,7 +2456,7 @@ pub(crate) fn mock_reply(method: &str, params: &Value) -> Value {
                 Some("unknown_backend") => {
                     v["phase"] = json!("error");
                     v["last_error"] =
-                        json!("这种存储类型需要更新版本的清风输入法，请升级，或重新配置存储");
+                        json!("这种存储类型需要更新版本的小鹤音形，请升级，或重新配置存储");
                     v["last_ok"] = json!(null);
                     v["pending"] = json!(0);
                     v["conflicts"] = json!(0);
@@ -2936,7 +2936,7 @@ pub(crate) fn mock_reply(method: &str, params: &Value) -> Value {
         }),
         "theme.getText" => json!({
             "slug": "default",
-            "toml": "base = \"_qingfeng\"\n\n[meta]\nname = \"清风·蓝\"\nversion = \"1.0\"\nauthor = \"清风输入法\"\n"
+            "toml": "base = \"_qingfeng\"\n\n[meta]\nname = \"清风·蓝\"\nversion = \"1.0\"\nauthor = \"小鹤音形\"\n"
         }),
         // mockdata 就是「无用户层的系统预置」，正是 getDefaults 的语义，故直接复用。
         // 此前这里返回空对象，Config::from_value({}) 拿不到任何值——mock 模式下

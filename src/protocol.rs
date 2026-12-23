@@ -114,7 +114,7 @@ pub enum Registration {
     Ours,
     /// 已注册但指向别处，携带注册表里的原始命令行。
     ///
-    /// 最常见的来源不是"别的软件抢了"，而是**另一份清风输入法**：用户装过安装版又跑便携版、
+    /// 最常见的来源不是"别的软件抢了"，而是**另一份小鹤音形**：用户装过安装版又跑便携版、
     /// 或便携目录被移动过。所以文案要把命令行原样摆出来让用户自己判断，不能一律说成"被占用"。
     Other(String),
 }
@@ -253,7 +253,7 @@ pub fn register() -> Result<(), String> {
     let (root, _) = hkcu
         .create_subkey(PROTOCOL_KEY)
         .map_err(|e| format!("创建注册表项失败：{e}"))?;
-    root.set_value("", &"URL:清风输入法协议")
+    root.set_value("", &"URL:小鹤音形协议")
         .map_err(|e| format!("写入协议描述失败：{e}"))?;
     // 这个空值不是可有可无的占位：shell 靠 `URL Protocol` 值的**存在**认定该键是
     // 协议处理器，缺了它链接点下去不会唤起任何程序。

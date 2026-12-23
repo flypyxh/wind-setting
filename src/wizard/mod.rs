@@ -402,7 +402,7 @@ mod tests {
         );
     }
 
-    /// 小鹤音形QF 定制版内置 `feature:wizard` 隐藏，重连成功后也不自动弹首启向导。
+    /// 小鹤音形 定制版内置 `feature:wizard` 隐藏，重连成功后也不自动弹首启向导。
     #[test]
     fn reconnect_auto_opens_wizard() {
         with_mock(|| {

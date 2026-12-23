@@ -130,7 +130,7 @@ fn consent_body() -> Element {
         .spacing(6)
         .padding_xy(18, 12)
         .child(
-            Element::label("检查更新需要联网，这是小鹤音形QF首次使用网络功能。")
+            Element::label("检查更新需要联网，这是小鹤音形首次使用网络功能。")
                 .font_size(12.0)
                 .fg_role(Role::Text)
                 .width_match()

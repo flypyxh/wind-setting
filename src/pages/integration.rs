@@ -6,7 +6,7 @@
 //!
 //! 状态**每次现读注册表**（[`crate::protocol::current_facts`] /
 //! [`crate::file_assoc::facts_of`]；Linux 上是现查 XDG，见 [`crate::xdg_assoc`]），不缓存判断结果：
-//! 关联可能被别的程序、或另一份清风输入法在我们运行期间改掉，缓存下来只会让界面
+//! 关联可能被别的程序、或另一份小鹤音形在我们运行期间改掉，缓存下来只会让界面
 //! 显示一个早已不成立的结论。`refresh` 在建卡片时与每次操作后各调一次。
 
 use std::cell::RefCell;
@@ -267,7 +267,7 @@ fn foreign_command(reg: &Registration) -> Option<&str> {
 fn overwrite_msg(cur: &str) -> String {
     format!(
         "windinput:// 协议当前指向：\n{cur}\n\n\
-         继续将改为由本程序处理。若上面是另一份清风输入法（例如旧的安装路径），覆盖是安全的。"
+         继续将改为由本程序处理。若上面是另一份小鹤音形（例如旧的安装路径），覆盖是安全的。"
     )
 }
 
@@ -281,7 +281,7 @@ fn remove_msg(cur: &str) -> String {
 fn assoc_overwrite_msg(cur: &str) -> String {
     format!(
         ".wpkg 文件当前由以下程序打开：\n{cur}\n\n\
-         继续将改为由本程序打开。若上面是另一份清风输入法（例如旧的安装路径），覆盖是安全的。"
+         继续将改为由本程序打开。若上面是另一份小鹤音形（例如旧的安装路径），覆盖是安全的。"
     )
 }
 

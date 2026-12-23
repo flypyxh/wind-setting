@@ -562,7 +562,7 @@ mod tests {
         // 注：㉓ 辅助码那两个键（`schema.pinyin.aux_code.*`）曾登记在此，注明「待做 GUI，
         // 不是永久豁免」。2026-08-22 已接进清单（候选行为 → 辅助码），故从名单撤出——
         // 本名单的双向断言不容许留下已被覆盖的条目。
-        // —— 小鹤音形QF 定制版精简 UI 后新产生的未覆盖键：
+        // —— 小鹤音形 定制版精简 UI 后新产生的未覆盖键：
         // fork 只保留码表方案设置项，其余引擎/功能项不暴露 GUI，内核仍读写。
         "input.association.backspace_cancels_only",
         "input.association.enter_cancels_only",
@@ -975,7 +975,7 @@ mod enum_domain_gate {
     /// 登记的门槛是「界面上少一个选项是有意的」，理由必须同时写在清单该项旁边——
     /// 这里只放键名与一句话，方便下一个人知道该去哪读。
     ///
-    /// 小鹤音形QF 定制版把联想、表情等整段 UI 从清单里删掉了，相应取值窄化不复存在，
+    /// 小鹤音形 定制版把联想、表情等整段 UI 从清单里删掉了，相应取值窄化不复存在，
     /// 原登记项（`input.association.kind` / `input.emoji.show_as`）也随之撤出。
     /// 以后若重新暴露这些项的 GUI，需要重新在这里登记窄化理由。
     const NARROWED_ON_PURPOSE: &[(&str, &str)] = &[];

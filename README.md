@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="res/wind_setting_icon.png" alt="清风输入法设置" width="128">
+  <img src="res/wind_setting_icon.png" alt="小鹤音形设置" width="128">
 </p>
 
-<h1 align="center">清风输入法设置 (wind-setting)</h1>
+<h1 align="center">小鹤音形设置 (wind-setting)</h1>
 
 <p align="center">
-  清风输入法的原生图形设置程序
+  小鹤音形的原生图形设置程序
 </p>
 
 <p align="center">
@@ -35,13 +35,13 @@
 
 ## 获取
 
-设置程序**不单独发版**，随清风输入法的安装包与便携包一起分发。请前往
-[windinput.com/download](https://windinput.com/download) 下载清风输入法，安装后从托盘菜单、
-语言栏或应用菜单打开「清风输入法设置」。
+设置程序**不单独发版**，随小鹤音形的安装包与便携包一起分发。请前往
+[windinput.com/download](https://windinput.com/download) 下载小鹤音形，安装后从托盘菜单、
+语言栏或应用菜单打开「小鹤音形设置」。
 
 ## 仓库范围
 
-本仓库是清风输入法的组件之一，只负责**设置界面**。输入引擎、词库、候选与主题等功能在主仓库
+本仓库是小鹤音形的组件之一，只负责**设置界面**。输入引擎、词库、候选与主题等功能在主仓库
 [WindInput](https://github.com/huanfeng/WindInput) 中维护，相关问题请到主仓库反馈。
 
 | 仓库 | 职责 |

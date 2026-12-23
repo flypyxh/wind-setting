@@ -1007,7 +1007,7 @@ mod tests {
     }
 
     /// 向导的快捷输入触发键下拉与设置页的触发键清单是同一份：取值、标签、次序都一致。
-    /// 小鹤音形QF 定制版删掉了临时拼音触发键的 UI 项，向导仍保留预填逻辑，但该项不再与清单对账。
+    /// 小鹤音形 定制版删掉了临时拼音触发键的 UI 项，向导仍保留预填逻辑，但该项不再与清单对账。
     #[test]
     fn trigger_keys_match_manifest() {
         let m = crate::manifest::Manifest::from_embedded();

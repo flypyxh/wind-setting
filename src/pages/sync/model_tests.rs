@@ -432,7 +432,7 @@ fn failure_texts_split_notice_from_error() {
     assert_eq!(t, "正在同步，请稍后再试");
     let (t, notice) = failure_text("保存", "拒绝：调用方权限不足");
     assert!(!notice);
-    assert!(t.contains("拒绝：调用方权限不足") && t.contains("请从清风输入法设置程序操作"));
+    assert!(t.contains("拒绝：调用方权限不足") && t.contains("请从小鹤音形设置程序操作"));
     assert!(outcome("sync_now", &Err("正在同步，请稍后再试".into())).notice);
     assert!(!outcome("sync_now", &Err("x".into())).notice);
 }
@@ -1336,9 +1336,9 @@ fn inspect_reply_is_classified_by_error_code() {
     assert_eq!(
         parse_inspect(&e(
             "too_new",
-            "配置文本来自更新版本的清风输入法，请先升级本机"
+            "配置文本来自更新版本的小鹤音形，请先升级本机"
         )),
-        LinkInspect::Invalid("配置文本来自更新版本的清风输入法，请先升级本机".into())
+        LinkInspect::Invalid("配置文本来自更新版本的小鹤音形，请先升级本机".into())
     );
     assert_eq!(
         parse_inspect(&json!({ "error_code": "broken" })),
@@ -1357,7 +1357,7 @@ fn link_errors_shown_verbatim_others_labelled() {
         "配置文本不完整或已损坏，请重新复制完整内容",
         "这段配置文本设了口令，请输入口令",
         "口令不对",
-        "配置文本来自更新版本的清风输入法，请先升级本机",
+        "配置文本来自更新版本的小鹤音形，请先升级本机",
     ] {
         assert_eq!(link_error_text(e), e);
     }
@@ -1455,10 +1455,10 @@ fn invalid_settings_lists_storage_with_reason() {
         }
         other => panic!("{other:?}"),
     }
-    let too_new = json!({ "encrypted": true, "error_code": "too_new", "error": "配置文本来自更新版本的清风输入法，请先升级本机" });
+    let too_new = json!({ "encrypted": true, "error_code": "too_new", "error": "配置文本来自更新版本的小鹤音形，请先升级本机" });
     assert_eq!(
         parse_inspect(&too_new),
-        LinkInspect::Invalid("配置文本来自更新版本的清风输入法，请先升级本机".into()),
+        LinkInspect::Invalid("配置文本来自更新版本的小鹤音形，请先升级本机".into()),
         "too_new 带 encrypted 也只报原因，不要口令"
     );
 }
@@ -1991,16 +1991,16 @@ fn needs_login_ignores_the_status_while_the_sync_process_is_starting() {
 fn update_notice_is_its_own_kind_and_wins_over_errors() {
     let v = json!({
         "installed": true, "phase": "error",
-        "last_error": "远端同步库已被新版本升级，请把清风输入法更新到最新版本后继续同步",
-        "update_notice": "远端同步库已被新版本升级，请把清风输入法更新到最新版本后继续同步",
+        "last_error": "远端同步库已被新版本升级，请把小鹤音形更新到最新版本后继续同步",
+        "update_notice": "远端同步库已被新版本升级，请把小鹤音形更新到最新版本后继续同步",
     });
     let s = StatusView::parse(&v);
     assert_eq!(s.error_kind(), ErrorKind::Update);
-    assert_eq!(status_value(&s), "需要更新清风输入法");
+    assert_eq!(status_value(&s), "需要更新小鹤音形");
     // 只拉取：本轮成功（没有错误），仍提示更新
     let v = json!({
         "installed": true, "phase": "idle",
-        "update_notice": "只能接收其他设备的改动；把清风输入法更新到最新版本后才能上传本机改动",
+        "update_notice": "只能接收其他设备的改动；把小鹤音形更新到最新版本后才能上传本机改动",
     });
     let s = StatusView::parse(&v);
     assert_eq!(s.error_kind(), ErrorKind::Update);

@@ -697,7 +697,7 @@ pub(crate) fn failure_text(label: &str, e: &str) -> (String, bool) {
         (e.to_string(), true)
     } else if e.contains(DENY_MSG) {
         (
-            format!("{label}失败：{e}。请从清风输入法设置程序操作"),
+            format!("{label}失败：{e}。请从小鹤音形设置程序操作"),
             false,
         )
     } else {
@@ -1328,7 +1328,7 @@ pub(crate) fn status_value(s: &StatusView) -> String {
     } else if s.error_kind() == ErrorKind::Notice {
         "稍后自动重试".to_string()
     } else if s.error_kind() == ErrorKind::Update {
-        "需要更新清风输入法".to_string()
+        "需要更新小鹤音形".to_string()
     } else {
         phase_text(&s.phase)
     }

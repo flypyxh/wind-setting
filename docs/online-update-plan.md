@@ -161,10 +161,10 @@ enum UpdateMsg {
   "version": "0.107.0",
   "tag": "v0.107.0",
   "channel": "stable",
-  "exeUrl": "https://flypy.cc/download/flypyQF-Setup-0.107.0.exe",
+  "exeUrl": "https://flypy.cc/download/FlyPY-Setup-0.107.0.exe",
   "sha256": "a3f5...（64 位小写 hex）",
   "size": 48234496,
-  "releaseNotesUrl": "https://flypy.cc/download/flypyQF-0.107.0-Release.md",
+  "releaseNotesUrl": "https://flypy.cc/download/FlyPY-0.107.0-Release.md",
   "publishedAt": "2026-07-19T10:00:00Z",
   "minUpgradableFrom": "0.100.0"
 }
@@ -177,7 +177,7 @@ Dev 变体的 `latest-dev.json` 结构相同，差异在三个字段：
   "version": "0.107.0-dev.3",
   "tag": "v0.107.0-dev.3",
   "channel": "dev",
-  "exeUrl": "https://flypy.cc/download/flypyQF-Setup-0.107.0-dev.3.exe",
+  "exeUrl": "https://flypy.cc/download/FlyPY-Setup-0.107.0-dev.3.exe",
   ...
 }
 ```
@@ -189,10 +189,10 @@ macOS 另有一套：`latest-mac.json` / `latest-mac-dev.json`，结构相同，
   "version": "0.116.0",
   "tag": "v0.116.0",
   "channel": "stable",
-  "pkgUrl": "https://flypy.cc/download/flypyQF-0.116.0-macOS.pkg",
+  "pkgUrl": "https://flypy.cc/download/FlyPY-0.116.0-macOS.pkg",
   "sha256": "…",
   "size": 20971520,
-  "releaseNotesUrl": "https://flypy.cc/download/flypyQF-0.116.0-Release.md",
+  "releaseNotesUrl": "https://flypy.cc/download/FlyPY-0.116.0-Release.md",
   "publishedAt": "2026-08-12T10:00:00Z"
 }
 ```

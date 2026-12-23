@@ -1779,7 +1779,7 @@ mod tests {
 
     /// mock（core 的默认文件与解析链原样）横排为主：默认写横排格，竖排没写同本行横排。
     ///
-    /// 小鹤音形QF fork 的 `data/system.comments.toml` 把全局默认改为 code_hint /
+    /// 小鹤音形 fork 的 `data/system.comments.toml` 把全局默认改为 code_hint /
     /// chaizi_code，码表类型详细态写 `inherit`（跟随全局）。这里对账的是**当前**出厂分配，
     /// 不能继续钉死上游的 code / pinyin_en / chaizi_pinyin。
     #[test]

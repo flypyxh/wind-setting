@@ -629,7 +629,7 @@ mod tests {
             version: version.to_string(),
             tag: format!("v{version}"),
             channel: "stable".to_string(),
-            download_url: "https://flypy.cc/download/flypyQF-Setup.exe".to_string(),
+            download_url: "https://flypy.cc/download/FlyPY-Setup.exe".to_string(),
             sha256: "a".repeat(64),
             size: 48_234_496,
             release_notes_url: "https://flypy.cc/download/notes.md".to_string(),
