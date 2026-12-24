@@ -1896,10 +1896,11 @@ section = "候选窗口"
 opens_dialog = "cand_position"
 type = "select"
 label = "定位方式"
-hint = "跟随光标=候选窗随输入位置移动；固定位置=停在屏幕固定处，不再随光标跑动。固定位置下直接拖动候选窗即可摆放，位置自动记住"
+hint = "跟随光标=候选窗随输入位置移动；固定位置=停在屏幕固定处，不再随光标跑动。固定位置下直接拖动候选窗即可摆放，位置自动记住；跟随工具栏=贴在输入法工具栏旁边"
 options = [
   { value = "follow_caret", label = "跟随光标" },
   { value = "fixed", label = "固定位置" },
+  { value = "follow_toolbar", label = "跟随工具栏" },
 ]
 
 [[items]]

@@ -747,6 +747,15 @@ mod tests {
         "schema.english.frequency.promote_prefix",
         "schema.english.frequency.strategy",
         "schema.pinyin.frequency.promote_prefix",
+        // 整句多行态可选键与候选截断微调（core 新键，同步快照 2026-12-24 后补登记）：
+        // - input.capslock.sentence_second_key：CapsLock 作「多条整句并列」时第二整句上屏键，
+        //   可选项、非强制，与已从设置界面移除的「整句切换键」同一口径，不提供设置入口，
+        //   需要时改 config.toml。
+        // - ui.candidate.truncate_keep_tail：候选文本被 max_chars 截断时保留末尾几个字
+        //   （0=省略号在末尾，保持旧显示）。属截断显示的细调参数，普通用户无判断依据，
+        //   需要时改配置文件。
+        "input.capslock.sentence_second_key",
+        "ui.candidate.truncate_keep_tail",
     ];
 
     /// 守护（no-silent-caps）：未被设置清单覆盖的 capability key 必须与豁免名单**逐项相等**。
