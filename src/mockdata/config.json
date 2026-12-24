@@ -47,7 +47,8 @@
   "capslock": {
    "cancel_on_mode_switch": true,
    "commit_upper": true,
-   "mode_after_cancel": "toggle"
+   "mode_after_cancel": "toggle",
+   "sentence_second_key": true
   },
   "caret": {
    "add_word_via_composition": false,
@@ -94,8 +95,8 @@
    "state_scope": "app"
   },
   "dual_lookup": {
-   "enable": false,
-   "assoc_pos": 1
+   "assoc_pos": 1,
+   "enable": false
   },
   "email": {
    "candidate_layout": "follow",
@@ -264,7 +265,7 @@
   }
  },
  "keys": {
-  "activate_ime": "ctrl+'",
+  "activate_ime": "ctrl+;",
   "add_word": "ctrl+equal",
   "commit_on_switch": true,
   "ctrl_space_toggle": true,
@@ -573,7 +574,8 @@
    "preedit_display": "app_inline",
    "shadow": "follow",
    "swap_preedit_when_above": false,
-   "syllable_separator": "'"
+   "syllable_separator": "'",
+   "truncate_keep_tail": 0
   },
   "comment": {
    "assign": {

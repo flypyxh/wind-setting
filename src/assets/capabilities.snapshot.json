@@ -1,5 +1,5 @@
 {
-  "appVersion": "0.136.0",
+  "appVersion": "v11.26.12g.137",
   "configKeys": [
     {
       "default": "flypy",
@@ -1258,6 +1258,11 @@
       "type": "bool"
     },
     {
+      "default": true,
+      "key": "input.capslock.sentence_second_key",
+      "type": "bool"
+    },
+    {
       "default": false,
       "key": "input.temp_pinyin.enabled",
       "type": "bool"
@@ -1689,7 +1694,7 @@
       "type": "str"
     },
     {
-      "default": "ctrl+'",
+      "default": "ctrl+;",
       "key": "keys.activate_ime",
       "type": "str"
     },
@@ -1940,6 +1945,11 @@
       "type": "int"
     },
     {
+      "default": 0,
+      "key": "ui.candidate.truncate_keep_tail",
+      "type": "int"
+    },
+    {
       "default": 76,
       "key": "ui.candidate.min_window_width_horizontal",
       "type": "int"
@@ -2155,7 +2165,8 @@
       "type": "enum",
       "values": [
         "follow_caret",
-        "fixed"
+        "fixed",
+        "follow_toolbar"
       ]
     },
     {
