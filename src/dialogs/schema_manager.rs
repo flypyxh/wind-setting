@@ -335,11 +335,6 @@ fn sentence_input_seed(cfg: &Value) -> Option<bool> {
     })
 }
 
-/// 码表整句的切换键可选值：`(核心键名, 显示名)`。值必须与核心 `wind_keys::keymap` 的键名
-/// 逐字相同，同拼音那份（`settings_manifest.toml` 的 `schema.pinyin.sentence_cycle_key`）。
-const SENTENCE_CYCLE_KEYS: [(&str, &str); 3] =
-    [("", "不启用"), ("tab", "Tab"), ("backtick", "反引号 `")];
-
 /// 码表整句的调参项（`schema.codetable.sentence_*`，方案可在 `[engine.codetable]` 覆盖）。
 ///
 /// 初值取核心给的 `effectiveCodetable`（全局 ⊕ 方案），保存时只写改动过的那几项——
@@ -347,8 +342,6 @@ const SENTENCE_CYCLE_KEYS: [(&str, &str); 3] =
 #[derive(Clone, Debug, PartialEq)]
 struct SentenceTuning {
     count: u8,
-    max_count: u8,
-    cycle_key: String,
     grammar_weight: f64,
 }
 
@@ -357,8 +350,6 @@ impl Default for SentenceTuning {
     fn default() -> Self {
         Self {
             count: 1,
-            max_count: 1,
-            cycle_key: String::new(),
             grammar_weight: 0.5,
         }
     }
@@ -374,11 +365,6 @@ impl SentenceTuning {
         };
         Self {
             count: int("sentence_count", d.count),
-            max_count: int("sentence_max_count", d.max_count),
-            cycle_key: eff
-                .get("sentence_cycle_key")
-                .and_then(Value::as_str)
-                .map_or(d.cycle_key, str::to_string),
             grammar_weight: eff
                 .get("sentence_grammar_weight")
                 .and_then(Value::as_f64)
@@ -395,12 +381,6 @@ impl SentenceTuning {
         };
         if self.count != at_open.count {
             put("sentence_count", json!(self.count));
-        }
-        if self.max_count != at_open.max_count {
-            put("sentence_max_count", json!(self.max_count));
-        }
-        if self.cycle_key != at_open.cycle_key {
-            put("sentence_cycle_key", json!(self.cycle_key));
         }
         if (self.grammar_weight - at_open.grammar_weight).abs() > 1e-9 {
             put("sentence_grammar_weight", json!(self.grammar_weight));
@@ -1368,13 +1348,8 @@ pub struct SchemaManagerState {
     /// 整句输入开关（`[engine.codetable] sentence_input`）与打开时的初值（脏判定用）。
     pub settings_sentence: Signal<bool>,
     settings_sentence_at_open: Rc<std::cell::Cell<bool>>,
-    /// 整句调参（露几条 / 算几条 / 切换键 / 语法模型权重），见 [`SentenceTuning`]。
+    /// 整句调参（显示条数 / 语法模型权重），见 [`SentenceTuning`]。
     pub settings_st_count: Signal<f64>,
-    pub settings_st_max: Signal<f64>,
-    /// 切换键下拉的选中索引，指向 `settings_st_key_vals`。
-    pub settings_st_key: Signal<usize>,
-    /// 切换键下拉的取值（[`SENTENCE_CYCLE_KEYS`]，方案里写了别的键名时追加在末尾，免得被冲掉）。
-    settings_st_key_vals: Rc<RefCell<Vec<String>>>,
     pub settings_st_weight: Signal<f64>,
     settings_st_at_open: Rc<RefCell<SentenceTuning>>,
     /// 子对话框标题（「码表配置 - 五笔」）：同一个浮层服务于任意方案，
@@ -1612,9 +1587,6 @@ impl SchemaManagerState {
             settings_sentence: signal(false),
             settings_sentence_at_open: Rc::new(std::cell::Cell::new(false)),
             settings_st_count: signal(1.0),
-            settings_st_max: signal(1.0),
-            settings_st_key: signal(0),
-            settings_st_key_vals: Rc::new(RefCell::new(Vec::new())),
             settings_st_weight: signal(0.5),
             settings_st_at_open: Rc::new(RefCell::new(SentenceTuning::default())),
             settings_ct_disp: signal(String::new()),
@@ -3341,32 +3313,15 @@ impl SchemaManagerState {
     /// 无改动则不入队——否则打开看一眼再关掉也会让整个设置界面变成「有未保存改动」。
     /// 整句调参的控件按 `t` 播种，并记下打开时的值（脏判定用）。
     fn seed_sentence_tuning(&self, t: &SentenceTuning) {
-        let mut vals: Vec<String> = SENTENCE_CYCLE_KEYS
-            .iter()
-            .map(|(v, _)| v.to_string())
-            .collect();
-        if !vals.contains(&t.cycle_key) {
-            vals.push(t.cycle_key.clone());
-        }
-        let idx = vals.iter().position(|v| *v == t.cycle_key).unwrap_or(0);
-        *self.settings_st_key_vals.borrow_mut() = vals;
         self.settings_st_count.set(f64::from(t.count));
-        self.settings_st_max.set(f64::from(t.max_count));
-        self.settings_st_key.set(idx);
         self.settings_st_weight.set(t.grammar_weight);
         *self.settings_st_at_open.borrow_mut() = t.clone();
     }
 
     /// 控件当前值。
     fn sentence_tuning(&self) -> SentenceTuning {
-        let vals = self.settings_st_key_vals.borrow();
         SentenceTuning {
             count: self.settings_st_count.get().round().clamp(1.0, 8.0) as u8,
-            max_count: self.settings_st_max.get().round().clamp(1.0, 8.0) as u8,
-            cycle_key: vals
-                .get(self.settings_st_key.get())
-                .cloned()
-                .unwrap_or_default(),
             // 步进 0.1；存一位小数，免得浮点累加写出 0.30000000000000004。
             grammar_weight: (self.settings_st_weight.get() * 10.0).round() / 10.0,
         }
@@ -5858,17 +5813,6 @@ fn build_section(kind: SettingsSection, state: &SchemaManagerState) -> Element {
                  （如 q'j）划定边界；开启后顶码上屏、四码唯一自动上屏、四码空码自动清空不再生效。",
                 {
                     let on = state.settings_sentence;
-                    let key_labels: Vec<String> = state
-                        .settings_st_key_vals
-                        .borrow()
-                        .iter()
-                        .map(|v| {
-                            SENTENCE_CYCLE_KEYS
-                                .iter()
-                                .find(|(k, _)| k == v)
-                                .map_or_else(|| v.clone(), |(_, l)| l.to_string())
-                        })
-                        .collect();
                     vec![
                         crate::widgets::setting_row(
                             "启用整句输入",
@@ -5881,22 +5825,6 @@ fn build_section(kind: SettingsSection, state: &SchemaManagerState) -> Element {
                             "整句显示条数",
                             Some("候选里同时列出几种整句解读，1 = 只出一条"),
                             Element::stepper(state.settings_st_count, 1.0, 8.0, 1.0)
-                                .width(AUX_CTRL_W)
-                                .enabled_when(move || on.get()),
-                        ),
-                        crate::widgets::setting_row(
-                            "整句备选条数",
-                            Some("一共算几种整句解读，供切换键轮换；少于显示条数时按显示条数算"),
-                            Element::stepper(state.settings_st_max, 1.0, 8.0, 1.0)
-                                .width(AUX_CTRL_W)
-                                .enabled_when(move || on.get()),
-                        ),
-                        crate::widgets::setting_row(
-                            "整句切换键",
-                            Some(
-                                "在几种整句解读间轮换，需把备选条数调到 2 以上；只在算出两条以上时占用这个键",
-                            ),
-                            Element::dropdown(key_labels, state.settings_st_key)
                                 .width(AUX_CTRL_W)
                                 .enabled_when(move || on.get()),
                         ),
@@ -8365,14 +8293,12 @@ mod section_build_tests {
     #[test]
     fn sentence_tuning_seeds_from_effective_and_writes_only_changes() {
         let t = SentenceTuning::from_effective(&json!({
-            "sentence_count": 2, "sentence_cycle_key": "tab", "sentence_max_count": 99
+            "sentence_count": 99
         }));
         assert_eq!(
             t,
             SentenceTuning {
-                count: 2,
-                max_count: 8,
-                cycle_key: "tab".into(),
+                count: 8,
                 grammar_weight: 0.5,
             },
             "越界夹到 8，缺项回落默认"
@@ -8389,20 +8315,6 @@ mod section_build_tests {
             cfg,
             json!({ "engine": { "codetable": { "sentence_grammar_weight": 0.3 } } })
         );
-    }
-
-    /// 方案里写了不在下拉里的键名：追加成一项，原样保留，不被冲成「不启用」。
-    #[test]
-    fn unknown_cycle_key_survives_round_trip() {
-        let state = SchemaManagerState::new();
-        let t = SentenceTuning {
-            cycle_key: "shift+tab".into(),
-            ..Default::default()
-        };
-        state.seed_sentence_tuning(&t);
-        assert_eq!(state.sentence_tuning(), t);
-        let mut cfg = json!({});
-        assert!(!state.sentence_tuning().write_changed(&t, &mut cfg));
     }
 
     /// ★ 打开即关不脏：默认跟随时来源这一行不往 cfg 里写任何东西（尤其不写 null——

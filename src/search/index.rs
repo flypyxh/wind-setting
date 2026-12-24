@@ -585,8 +585,6 @@ const SCHEMA_LEVEL: &[SchemaLevelItem] = &[
     SchemaLevelItem { title: "输入行为", tab: "方案设置", section: "输入行为", keywords: "方案设置 码表 上屏 调频 恢复默认" },
     SchemaLevelItem { title: "启用整句输入", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 组句 连续输入 切分 实验性 sentence_input" },
     SchemaLevelItem { title: "整句显示条数", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 条数 备选 N-best sentence_count" },
-    SchemaLevelItem { title: "整句备选条数", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 条数 轮换 sentence_max_count" },
-    SchemaLevelItem { title: "整句切换键", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 切换 轮换 tab 反引号 sentence_cycle_key" },
     SchemaLevelItem { title: "语法模型权重", tab: "实验性功能", section: "整句输入（实验性）", keywords: "整句 语法模型 权重 sentence_grammar_weight" },
     SchemaLevelItem { title: "特殊模式", tab: "特殊模式", section: "特殊模式", keywords: "overlay 引导键 快符 生僻字 临时" },
     SchemaLevelItem { title: "进入即展示候选", tab: "特殊模式", section: "特殊模式", keywords: "overlay 引导键 首屏" },
