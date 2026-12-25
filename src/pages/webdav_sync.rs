@@ -520,7 +520,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             n.spawn(
                 move |_| {
                     let Ok(paths) = ConfigPaths::resolve() else {
-                        return Ok::<Option<String>, String>(None);
+                        return Ok::<Option<(String, String)>, String>(None);
                     };
                     let Ok(cfg) = wind_webdav_sync::load_config(&paths) else {
                         return Ok(None);
@@ -529,20 +529,26 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                         return Ok(None);
                     }
                     match ensure_cloud_dir(&paths) {
-                        Ok((dir, count, created, total)) => {
-                            usage.set(format_size(total));
-                            Ok(Some(if created {
+                        Ok((dir, count, created, total)) => Ok(Some((
+                            if created {
                                 format!("设置已保存；已创建云端文件夹「{dir}」，文件 {count} 个")
                             } else {
                                 format!("设置已保存；云端文件夹「{dir}」已存在，文件 {count} 个")
-                            }))
-                        }
-                        Err(e) => Ok(Some(format!("设置已保存；云端文件夹暂未建立：{e}"))),
+                            },
+                            format_size(total),
+                        ))),
+                        Err(e) => Ok(Some((
+                            format!("设置已保存；云端文件夹暂未建立：{e}"),
+                            String::new(),
+                        ))),
                     }
                 },
                 move |result| {
-                    if let Some(Ok(Some(text))) = result {
+                    if let Some(Ok(Some((text, used)))) = result {
                         notice.set(text);
+                        if !used.is_empty() {
+                            usage.set(used);
+                        }
                     }
                 },
             );

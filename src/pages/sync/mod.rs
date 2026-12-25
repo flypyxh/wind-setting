@@ -40,6 +40,7 @@
 
 mod dialogs;
 pub(crate) mod model;
+#[allow(dead_code)]
 mod page;
 mod wizard;
 
@@ -53,7 +54,6 @@ use windui::prelude::*;
 use crate::rpc;
 
 pub(crate) use model::*;
-pub use page::build_page;
 pub(crate) use wizard::{IdentityView, LoginPhase, WizOp, WizStep};
 
 /// 搜索锚点（`search::index::HANDWRITTEN` 的 `sync` 条目指向这里）。
