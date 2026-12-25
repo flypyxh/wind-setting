@@ -39,6 +39,7 @@ struct WebdavUi {
     status: Signal<String>,
     notice: Signal<String>,
     last_sync: Signal<String>,
+    sync_mode: Signal<String>,
 }
 
 fn list_str(v: &[String]) -> String {
@@ -63,6 +64,7 @@ impl WebdavUi {
             status: signal(String::new()),
             notice: signal(String::new()),
             last_sync: signal(String::new()),
+            sync_mode: signal(String::new()),
         };
         ui.seed();
         ui
@@ -94,10 +96,17 @@ impl WebdavUi {
             Ok(paths) => {
                 let state = SyncState::load(&paths.state);
                 self.local_dir.set(paths.data_dir.display().to_string());
-                self.status.set(if self.auto_enabled.get() {
+                let auto_on = self.auto_enabled.get();
+                self.status.set(if auto_on {
                     format!("空闲，已同步文件 {}", state.files.len())
                 } else {
                     "未启用".into()
+                });
+                // 开关开通的是「定时」这一项；手动上传/下载始终可用，与开关无关。
+                self.sync_mode.set(if auto_on {
+                    "定时 / 手动".into()
+                } else {
+                    "手动".into()
                 });
                 self.last_sync.set(
                     std::fs::metadata(&paths.state)
@@ -117,6 +126,7 @@ impl WebdavUi {
                 self.local_dir.set("未知".into());
                 self.status.set(e);
                 self.last_sync.set("尚未同步".into());
+                self.sync_mode.set("手动".into());
             }
         }
     }
@@ -329,12 +339,12 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                                 && (toggle_ui.username.get().trim().is_empty()
                                     || toggle_ui.password.get().is_empty())
                             {
-                                ctx.toast("已开启定时同步，填写账号与密码后才会执行");
+                                ctx.toast("已开通定时同步功能，填写账号与密码后才会按间隔执行");
                             } else {
                                 ctx.toast(if on {
-                                    "已开启定时同步，立即生效"
+                                    "已开通定时同步功能"
                                 } else {
-                                    "已关闭定时同步，立即生效"
+                                    "已关闭定时同步功能"
                                 });
                             }
                         }
@@ -366,8 +376,8 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             ),
             setting_row(
                 "同步方式",
-                Some("实时同步尚未实现，当前支持定时与手动"),
-                Element::label("定时 / 手动").weight(1.0),
+                Some("手动上传/下载始终可用；定时由上方开关开通，实时同步尚未实现"),
+                Element::label_signal(ui.sync_mode).weight(1.0),
             ),
             setting_row(
                 "同步间隔",
