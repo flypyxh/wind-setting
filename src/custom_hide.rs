@@ -554,9 +554,8 @@ mod tests {
                 .collect()
         };
         let full = ids(&[]);
-        // 小鹤定制：官方同步、扩展程序卡、系统集成、导入卡都是整块撤掉的，
-        // 基线索引里就不该有它们的锚点（WebDAV 数据源同步另挂在同步页，见下方条目）。
-        assert!(!full.contains("sync"));
+        // 完整基线含官方同步（小鹤定制随包清单再折掉它）；WebDAV 数据源同步另挂同步页。
+        assert!(full.contains("sync"));
         assert!(!full.contains("advanced:extensions"));
         assert!(!full.contains("advanced:integration"));
         assert!(!full.contains("advanced:protocol"));
