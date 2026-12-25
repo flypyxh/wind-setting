@@ -312,6 +312,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     );
 
     let refresh_ui = ui.clone();
+    let toggle_ui = ui.clone();
     let ae = ui.auto_enabled;
     let im = ui.interval_minutes;
     let status_card = section(
@@ -319,8 +320,30 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         vec![
             setting_row(
                 "数据同步",
-                Some("定时自动同步；手动上传/下载始终可用"),
-                Element::switch(ae),
+                Some("定时自动同步；拨动即生效，手动上传/下载始终可用"),
+                Element::switch(ae).on_switch_change(move |ctx, on| {
+                    match set_user_config("auto_enabled", if on { "on" } else { "off" }) {
+                        Ok(()) => {
+                            toggle_ui.refresh_status();
+                            if on
+                                && (toggle_ui.username.get().trim().is_empty()
+                                    || toggle_ui.password.get().is_empty())
+                            {
+                                ctx.toast("已开启定时同步，填写账号与密码后才会执行");
+                            } else {
+                                ctx.toast(if on {
+                                    "已开启定时同步，立即生效"
+                                } else {
+                                    "已关闭定时同步，立即生效"
+                                });
+                            }
+                        }
+                        Err(e) => {
+                            toggle_ui.auto_enabled.set(!on);
+                            ctx.toast_err(format!("保存数据同步开关失败: {e}"));
+                        }
+                    }
+                }),
             ),
             setting_row(
                 "状态",
