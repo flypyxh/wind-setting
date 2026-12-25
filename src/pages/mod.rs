@@ -299,29 +299,22 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
 /// 定制版 `feature:sync` 藏掉的是官方同步卡片；数据源级 WebDAV 同步独立挂在这一页，
 /// 与 core 的 `webdav` 直通命令共用同一配置与状态表，不受官方同步隐藏影响。
 fn sync_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) -> Element {
-    let mut cards = if state.manifest.feature_hidden("sync") {
-        Vec::new()
-    } else {
-        sync::build_page(app, state)
-    };
-    cards.push((
-        Some(webdav_sync::SECTION),
+    nav.keep_single();
+    let secs = vec![nav.wrap_when(
+        webdav_sync::SECTION,
+        0,
         crate::search::anchor::wrap(
             webdav_sync::build_section(app, state),
             webdav_sync::ANCHOR,
             state.jump,
         ),
-        Rc::new(|| true) as crate::widgets::Vis,
-    ));
-    nav.keep_single();
-    let secs = cards
-        .into_iter()
-        .map(|(name, el, vis)| match name {
-            Some(n) => nav.wrap_when(n, 0, el, move || vis()),
-            None => el.visible_when(move || vis()),
-        })
-        .collect();
-    sections_page("同步", "在多台设备间同步词库、方案与设置", secs)
+        || true,
+    )];
+    sections_page(
+        "同步",
+        "WebDAV 数据源同步：在多台设备间同步词库、方案与设置",
+        secs,
+    )
 }
 
 /// 「精简设置」卡：一个「显示默认隐藏的设置」开关。只在本机定制版的 `[settings] hide`

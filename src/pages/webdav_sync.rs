@@ -392,18 +392,6 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         ],
     );
 
-    let save_ui = ui.clone();
-    let buttons = Element::row()
-        .width_match()
-        .spacing(8)
-        .child(
-            Element::button("保存设置")
-                .small()
-                .on_click(move |_| save_ui.save()),
-        )
-        .child(run_button(&ui, state, "上传", SyncMode::Upload))
-        .child(run_button(&ui, state, "下载", SyncMode::Download));
-
     let list_card = section(
         "黑白名单",
         vec![
@@ -423,9 +411,23 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                 "下载黑名单",
                 Element::text_input(ui.download_deny, "黑名单优先；例 config.toml,*.tmp"),
             ),
-            buttons,
         ],
     );
+
+    // 保存设置落盘本页全部 10 项配置，故按钮行独立成行、右对齐，不混在黑白名单卡里。
+    let save_ui = ui.clone();
+    let buttons = Element::row()
+        .width_match()
+        .cross(Align::Center)
+        .spacing(8)
+        .child(Element::col().weight(1.0))
+        .child(
+            Element::button("保存设置")
+                .small()
+                .on_click(move |_| save_ui.save()),
+        )
+        .child(run_button(&ui, state, "上传", SyncMode::Upload))
+        .child(run_button(&ui, state, "下载", SyncMode::Download));
 
     Element::col()
         .width_match()
@@ -433,4 +435,5 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .child(server_card)
         .child(status_card)
         .child(list_card)
+        .child(buttons)
 }
