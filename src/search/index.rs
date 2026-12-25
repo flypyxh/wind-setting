@@ -1116,10 +1116,8 @@ mod tests {
     /// 官方同步随包撤掉，但数据源级 WebDAV 同步在搜索里必须有落点。
     #[test]
     fn webdav_sync_entry_is_present() {
-        let ids: std::collections::BTreeSet<&str> = build_index(&manifest())
-            .iter()
-            .map(|e| e.id.as_str())
-            .collect();
+        let entries = build_index(&manifest());
+        let ids: std::collections::BTreeSet<&str> = entries.iter().map(|e| e.id.as_str()).collect();
         assert!(!ids.contains("sync"), "官方同步条目不该出现");
         assert!(
             ids.contains("sync:webdav_sync"),
