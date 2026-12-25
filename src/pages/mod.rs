@@ -20,6 +20,7 @@ pub mod memory;
 pub mod phrase_import;
 pub mod stats;
 pub mod sync;
+pub mod webdav_sync;
 
 use crate::dialogs::schema_manager::build_schema_inline_list;
 use crate::manifest::scheme_config_section;
@@ -275,6 +276,16 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
             ),
         ));
     }
+    // 数据源级 WebDAV 同步：与 core 的 webdav 直通命令共用同一配置与状态表。
+    secs.push(nav.wrap(
+        webdav_sync::SECTION,
+        0,
+        crate::search::anchor::wrap(
+            webdav_sync::build_section(app, state),
+            webdav_sync::ANCHOR,
+            state.jump,
+        ),
+    ));
     if let Some(card) = custom_hidden_section(app) {
         secs.push(nav.wrap("精简设置", 0, card));
     }

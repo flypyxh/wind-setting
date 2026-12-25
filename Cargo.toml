@@ -17,6 +17,8 @@ wind-hook = { path = "../WindInput/wind_input/crates/wind-hook" }
 # 词条正文的转义：对话框里是原文，RPC 上是转义形态，两边换算用 core 同一对函数
 # （`escape_text_field` / `unescape_text_field`，含命令栏语法判据）。
 wind-wdict = { path = "../WindInput/wind_input/crates/wind-wdict" }
+# 高级 → WebDAV 数据源同步：与 core 共用同一套配置、状态与同步实现。
+wind-webdav-sync = { path = "../WindInput/wind_input/crates/wind-webdav-sync" }
 serde = { version = "1", features = ["derive"] }
 # 用户配置/本机状态目录：与 core（wind-config）同一 crate 同一大版本，
 # 保证两边算出的目录在各平台上落到同一处。

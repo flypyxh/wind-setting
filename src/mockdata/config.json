@@ -756,5 +756,17 @@
    ],
    "wrap_width": 40
   }
+ },
+ "webdav_sync": {
+  "auto_enabled": false,
+  "cloud_dir": "FlyPY-Data",
+  "download_allow": [],
+  "download_deny": [],
+  "interval_minutes": 30,
+  "password": "",
+  "server_url": "https://dav.jianguoyun.com/dav/",
+  "upload_allow": [],
+  "upload_deny": [],
+  "username": ""
  }
 }

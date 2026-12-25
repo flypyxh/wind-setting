@@ -2715,6 +2715,56 @@
       "default": "wanxiang-mini.gram",
       "key": "mobile.grammar.model",
       "type": "str"
+    },
+    {
+      "default": "https://dav.jianguoyun.com/dav/",
+      "key": "webdav_sync.server_url",
+      "type": "str"
+    },
+    {
+      "default": "",
+      "key": "webdav_sync.username",
+      "type": "str"
+    },
+    {
+      "default": "",
+      "key": "webdav_sync.password",
+      "type": "str"
+    },
+    {
+      "default": "FlyPY-Data",
+      "key": "webdav_sync.cloud_dir",
+      "type": "str"
+    },
+    {
+      "default": false,
+      "key": "webdav_sync.auto_enabled",
+      "type": "bool"
+    },
+    {
+      "default": 30,
+      "key": "webdav_sync.interval_minutes",
+      "type": "int"
+    },
+    {
+      "default": [],
+      "key": "webdav_sync.upload_allow",
+      "type": "strlist"
+    },
+    {
+      "default": [],
+      "key": "webdav_sync.upload_deny",
+      "type": "strlist"
+    },
+    {
+      "default": [],
+      "key": "webdav_sync.download_allow",
+      "type": "strlist"
+    },
+    {
+      "default": [],
+      "key": "webdav_sync.download_deny",
+      "type": "strlist"
     }
   ]
 }
