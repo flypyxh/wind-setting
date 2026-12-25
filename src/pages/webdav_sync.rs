@@ -130,7 +130,9 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
     let status = ui.status;
     let done_ui = ui.clone();
     let paths = ConfigPaths::resolve().ok();
-    Element::button(label)
+    let button_label = label.to_string();
+    let click_label = button_label.clone();
+    Element::button(button_label.as_str())
         .small()
         .outline_soft()
         .enabled_when(move || !busy.get())
@@ -140,17 +142,19 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
                 return;
             };
             busy.set(true);
-            status.set(format!("{label}中…"));
+            status.set(format!("{click_label}中…"));
+            let done_label = click_label.clone();
+            let value = done_ui.clone();
             net.spawn(
                 move |_| run_sync(mode, &paths),
                 move |result| {
                     busy.set(false);
                     match result {
                         Some(Ok(report)) => status.set(report.summary()),
-                        Some(Err(e)) => status.set(format!("{label}失败: {e}")),
-                        None => status.set(format!("{label}异常中断")),
+                        Some(Err(e)) => status.set(format!("{done_label}失败: {e}")),
+                        None => status.set(format!("{done_label}异常中断")),
                     }
-                    done_ui.refresh_status();
+                    value.refresh_status();
                 },
             );
         })
