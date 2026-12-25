@@ -9,7 +9,7 @@ use std::rc::Rc;
 use wind_config::Config;
 use wind_webdav_sync::{
     ConfigPaths, SyncMode,
-    client::{agent, propfind},
+    client::{agent, ensure_remote_dirs, propfind},
     config::set_user_config,
     run_sync,
     state::SyncState,
@@ -266,15 +266,22 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                         move |_| {
                             let cfg = wind_webdav_sync::load_config(&paths)?;
                             let (files, exists) = propfind(&agent(), &cfg)?;
-                            Ok::<String, String>(format!(
-                                "连接成功：云端目录{}，文件 {} 个",
-                                if exists {
-                                    "存在"
-                                } else {
-                                    "尚不存在（上传时自动创建）"
-                                },
-                                files.len()
-                            ))
+                            if exists {
+                                Ok::<String, String>(format!(
+                                    "连接成功：云端文件夹「{}」已存在，文件 {} 个",
+                                    cfg.cloud_dir,
+                                    files.len()
+                                ))
+                            } else {
+                                // 目录不存在时按设定名 MKCOL 建立，再复查一次。
+                                ensure_remote_dirs(&agent(), &cfg, &[])?;
+                                let (files, _) = propfind(&agent(), &cfg)?;
+                                Ok(format!(
+                                    "连接成功：已创建云端文件夹「{}」，文件 {} 个",
+                                    cfg.cloud_dir,
+                                    files.len()
+                                ))
+                            }
                         },
                         move |result| {
                             u.busy.set(false);
