@@ -61,6 +61,7 @@ jobs:
             FAILED=$(grep -E '^test .* FAILED$' test.log \
               | sed -E 's/^test ([^ ]+) \.\.\. FAILED$/\1/' | paste -sd, -)
             echo "::error::TEST_FAILED| $FAILED"
+            tail -n 120 test.log
             # 每个失败块摘前 8 行，按 60 行切成若干条 annotation：
             # 单条太长会被截断，总条数又要压在 GitHub 约 10 条的上限内。
             awk '
