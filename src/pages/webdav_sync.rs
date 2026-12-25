@@ -29,6 +29,7 @@ struct WebdavUi {
     password: Signal<String>,
     cloud_dir: Signal<String>,
     local_dir: Signal<String>,
+    cloud_usage: Signal<String>,
     auto_enabled: Signal<bool>,
     interval_minutes: Signal<String>,
     upload_allow: Signal<String>,
@@ -54,6 +55,7 @@ impl WebdavUi {
             password: signal(String::new()),
             cloud_dir: signal(String::new()),
             local_dir: signal(String::new()),
+            cloud_usage: signal("未统计".into()),
             auto_enabled: signal(false),
             interval_minutes: signal(String::new()),
             upload_allow: signal(String::new()),
@@ -188,16 +190,48 @@ impl WebdavUi {
     }
 }
 
-/// 后台检查云端文件夹，不存在则按 `cloud_dir` 设定名 MKCOL 建立；返回 `(目录名, 文件数, 是否新建)`。
-fn ensure_cloud_dir(paths: &ConfigPaths) -> Result<(String, usize, bool), String> {
+/// 把字节数格式化成易读体积。
+fn format_size(bytes: u64) -> String {
+    const UNITS: [&str; 4] = ["B", "KB", "MB", "GB"];
+    let mut v = bytes as f64;
+    let mut unit = 0;
+    while v >= 1024.0 && unit + 1 < UNITS.len() {
+        v /= 1024.0;
+        unit += 1;
+    }
+    if unit == 0 {
+        format!("{bytes} B")
+    } else {
+        format!("{v:.2} {}", UNITS[unit])
+    }
+}
+
+/// 统计云端文件夹已用空间；未填凭据时返回「未统计」，不发网络请求。
+fn estimate_cloud_usage(paths: &ConfigPaths) -> Result<String, String> {
+    let cfg = wind_webdav_sync::load_config(paths)?;
+    if cfg.username.trim().is_empty() || cfg.password.is_empty() {
+        return Ok("未统计".into());
+    }
+    let (files, exists) = propfind(&agent(), &cfg)?;
+    Ok(if exists {
+        format_size(files.values().map(|f| f.size).sum())
+    } else {
+        "0 B".into()
+    })
+}
+
+/// 后台检查云端文件夹，不存在则按 `cloud_dir` 设定名 MKCOL 建立；返回 `(目录名, 文件数, 是否新建, 已用字节)`。
+fn ensure_cloud_dir(paths: &ConfigPaths) -> Result<(String, usize, bool, u64), String> {
     let cfg = wind_webdav_sync::load_config(paths)?;
     let (files, exists) = propfind(&agent(), &cfg)?;
     if exists {
-        Ok((cfg.cloud_dir, files.len(), false))
+        let total = files.values().map(|f| f.size).sum();
+        Ok((cfg.cloud_dir, files.len(), false, total))
     } else {
         ensure_remote_dirs(&agent(), &cfg, &[])?;
         let (files, _) = propfind(&agent(), &cfg)?;
-        Ok((cfg.cloud_dir, files.len(), true))
+        let total = files.values().map(|f| f.size).sum();
+        Ok((cfg.cloud_dir, files.len(), true, total))
     }
 }
 
@@ -251,6 +285,9 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let busy = ui.busy;
     let test_ui = ui.clone();
     let clear_ui = ui.clone();
+    let usage_ui = ui.clone();
+    let usage_net = state.net.clone();
+    let usage_busy = ui.busy;
     let net = state.net.clone();
     let server_buttons = Element::row()
         .width_match()
@@ -277,17 +314,21 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     u.status.set("测试联通中…".into());
                     n.spawn(
                         move |_| {
-                            let (dir, count, created) = ensure_cloud_dir(&paths)?;
-                            Ok::<String, String>(if created {
+                            let (dir, count, created, total) = ensure_cloud_dir(&paths)?;
+                            let msg = if created {
                                 format!("连接成功：已创建云端文件夹「{dir}」，文件 {count} 个")
                             } else {
                                 format!("连接成功：云端文件夹「{dir}」已存在，文件 {count} 个")
-                            })
+                            };
+                            Ok::<(String, String), String>((msg, format_size(total)))
                         },
                         move |result| {
                             u.busy.set(false);
                             match result {
-                                Some(Ok(text)) => u.notice.set(text),
+                                Some(Ok((text, usage))) => {
+                                    u.notice.set(text);
+                                    u.cloud_usage.set(usage);
+                                }
                                 Some(Err(e)) => u.notice.set(format!("连接失败: {e}")),
                                 None => u.notice.set("测试联通异常中断".into()),
                             }
@@ -318,6 +359,41 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             row(
                 "密码",
                 Element::text_input(ui.password, "坚果云应用密码（非登录密码）"),
+            ),
+            setting_row(
+                "已用空间",
+                Some("云端文件夹已占用空间；点「统计」或「测试联通情况」刷新"),
+                Element::row()
+                    .cross(Align::Center)
+                    .spacing(6)
+                    .child(Element::label_signal(ui.cloud_usage).weight(1.0))
+                    .child(
+                        Element::button("统计")
+                            .small()
+                            .outline_soft()
+                            .enabled_when(move || !usage_busy.get())
+                            .on_click(move |_| {
+                                let u = usage_ui.clone();
+                                let n = usage_net.clone();
+                                u.busy.set(true);
+                                n.spawn(
+                                    move |_| {
+                                        let Ok(paths) = ConfigPaths::resolve() else {
+                                            return Ok::<String, String>("未统计".into());
+                                        };
+                                        estimate_cloud_usage(&paths)
+                                    },
+                                    move |result| {
+                                        u.busy.set(false);
+                                        match result {
+                                            Some(Ok(text)) => u.cloud_usage.set(text),
+                                            Some(Err(e)) => u.notice.set(format!("统计失败: {e}")),
+                                            None => u.notice.set("统计异常中断".into()),
+                                        }
+                                    },
+                                );
+                            }),
+                    ),
             ),
             setting_row(
                 "本地目录",
@@ -426,6 +502,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let save_ui = ui.clone();
     let save_net = state.net.clone();
     let save_notice = ui.notice;
+    let save_usage = ui.cloud_usage;
     let buttons = Element::row()
         .width_match()
         .cross(Align::Center)
@@ -439,6 +516,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             // 云端可达时顺手确认文件夹：不存在就按设定名建立，不阻塞界面。
             let n = save_net.clone();
             let notice = save_notice;
+            let usage = save_usage;
             n.spawn(
                 move |_| {
                     let Ok(paths) = ConfigPaths::resolve() else {
@@ -451,11 +529,14 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                         return Ok(None);
                     }
                     match ensure_cloud_dir(&paths) {
-                        Ok((dir, count, created)) => Ok(Some(if created {
-                            format!("设置已保存；已创建云端文件夹「{dir}」，文件 {count} 个")
-                        } else {
-                            format!("设置已保存；云端文件夹「{dir}」已存在，文件 {count} 个")
-                        })),
+                        Ok((dir, count, created, total)) => {
+                            usage.set(format_size(total));
+                            Ok(Some(if created {
+                                format!("设置已保存；已创建云端文件夹「{dir}」，文件 {count} 个")
+                            } else {
+                                format!("设置已保存；云端文件夹「{dir}」已存在，文件 {count} 个")
+                            }))
+                        }
                         Err(e) => Ok(Some(format!("设置已保存；云端文件夹暂未建立：{e}"))),
                     }
                 },
