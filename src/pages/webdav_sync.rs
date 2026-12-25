@@ -1,14 +1,18 @@
-//! 高级 → WebDAV 数据源同步：安装目录 `data/` 级的轻量 WebDAV 同步。
+//! 同步 → WebDAV 数据源同步：安装目录 `data/` 级的轻量 WebDAV 同步。
 //!
 //! 配置直接读写 core 的四层配置 `[webdav_sync]`，与直通命令 `wind_input webdav set`
-//! 共用同一份真相源；上传/下载走 `NetTasks` 后台线程，不阻塞设置界面。
+//! 共用同一份真相源；上传/下载/联通测试走 `NetTasks` 后台线程，不阻塞设置界面。
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use wind_config::Config;
 use wind_webdav_sync::{
-    ConfigPaths, SyncMode, config::set_user_config, run_sync, state::SyncState,
+    ConfigPaths, SyncMode,
+    client::{agent, propfind},
+    config::set_user_config,
+    run_sync,
+    state::SyncState,
 };
 use windui::prelude::*;
 
@@ -16,7 +20,7 @@ use crate::state::AppState;
 use crate::widgets::{section, setting_row};
 
 pub const SECTION: &str = "WebDAV 数据同步";
-pub const ANCHOR: &str = "advanced:webdav_sync";
+pub const ANCHOR: &str = "sync:webdav_sync";
 
 #[derive(Clone)]
 struct WebdavUi {
@@ -24,6 +28,7 @@ struct WebdavUi {
     username: Signal<String>,
     password: Signal<String>,
     cloud_dir: Signal<String>,
+    local_dir: Signal<String>,
     auto_enabled: Signal<bool>,
     interval_minutes: Signal<String>,
     upload_allow: Signal<String>,
@@ -32,6 +37,8 @@ struct WebdavUi {
     download_deny: Signal<String>,
     busy: Signal<bool>,
     status: Signal<String>,
+    notice: Signal<String>,
+    last_sync: Signal<String>,
 }
 
 fn list_str(v: &[String]) -> String {
@@ -45,6 +52,7 @@ impl WebdavUi {
             username: signal(String::new()),
             password: signal(String::new()),
             cloud_dir: signal(String::new()),
+            local_dir: signal(String::new()),
             auto_enabled: signal(false),
             interval_minutes: signal(String::new()),
             upload_allow: signal(String::new()),
@@ -53,6 +61,8 @@ impl WebdavUi {
             download_deny: signal(String::new()),
             busy: signal(false),
             status: signal(String::new()),
+            notice: signal(String::new()),
+            last_sync: signal(String::new()),
         };
         ui.seed();
         ui
@@ -78,19 +88,50 @@ impl WebdavUi {
         self.refresh_status();
     }
 
+    /// 刷新同步状态、上次同步时间与本地目录（只读展示）。
     fn refresh_status(&self) {
-        let info = match ConfigPaths::resolve() {
+        match ConfigPaths::resolve() {
             Ok(paths) => {
                 let state = SyncState::load(&paths.state);
-                format!(
-                    "本地目录: {}  |  已记账文件: {}",
-                    paths.data_dir.display(),
-                    state.files.len()
-                )
+                self.local_dir.set(paths.data_dir.display().to_string());
+                self.status.set(if self.auto_enabled.get() {
+                    format!("空闲，已同步文件 {}", state.files.len())
+                } else {
+                    "未启用".into()
+                });
+                self.last_sync.set(
+                    std::fs::metadata(&paths.state)
+                        .and_then(|m| m.modified())
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .and_then(|d| chrono::DateTime::from_timestamp(d.as_secs() as i64, 0))
+                        .map(|dt| {
+                            dt.with_timezone(&chrono::Local)
+                                .format("%Y-%m-%d %H:%M:%S")
+                                .to_string()
+                        })
+                        .unwrap_or_else(|| "尚未同步".into()),
+                );
             }
-            Err(e) => e,
-        };
-        self.status.set(info);
+            Err(e) => {
+                self.local_dir.set("未知".into());
+                self.status.set(e);
+                self.last_sync.set("尚未同步".into());
+            }
+        }
+    }
+
+    /// 保存连接四项（测试联通前先落盘，保证测的是界面当前输入）。
+    fn save_connection(&self) -> Result<(), String> {
+        for (key, value) in [
+            ("server_url", self.server_url.get()),
+            ("username", self.username.get()),
+            ("password", self.password.get()),
+            ("cloud_dir", self.cloud_dir.get()),
+        ] {
+            set_user_config(key, &value).map_err(|e| format!("保存失败（{key}）: {e}"))?;
+        }
+        Ok(())
     }
 
     fn save(&self) {
@@ -115,12 +156,25 @@ impl WebdavUi {
         ];
         for (key, value) in pairs {
             if let Err(e) = set_user_config(key, &value) {
-                self.status.set(format!("保存失败（{key}）: {e}"));
+                self.notice.set(format!("保存失败（{key}）: {e}"));
                 return;
             }
         }
         self.refresh_status();
-        self.status.set("WebDAV 设置已保存，立即生效".into());
+        self.notice.set("WebDAV 设置已保存，立即生效".into());
+    }
+
+    /// 只清账号与密码，不动服务器地址、云端目录与黑白名单。
+    fn clear_credentials(&self) {
+        for key in ["username", "password"] {
+            if let Err(e) = set_user_config(key, "") {
+                self.notice.set(format!("清空失败（{key}）: {e}"));
+                return;
+            }
+        }
+        self.username.set(String::new());
+        self.password.set(String::new());
+        self.notice.set("已清空账号与密码".into());
     }
 }
 
@@ -128,6 +182,7 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
     let net = state.net.clone();
     let busy = ui.busy;
     let status = ui.status;
+    let notice = ui.notice;
     let done_ui = ui.clone();
     let paths = ConfigPaths::resolve().ok();
     let button_label = label.to_string();
@@ -138,7 +193,7 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
         .enabled_when(move || !busy.get())
         .on_click(move |_| {
             let Some(paths) = paths.clone() else {
-                status.set("无法确定本地 data 目录".into());
+                notice.set("无法确定本地 data 目录".into());
                 return;
             };
             busy.set(true);
@@ -150,9 +205,12 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
                 move |result| {
                     busy.set(false);
                     match result {
-                        Some(Ok(report)) => status.set(report.summary()),
-                        Some(Err(e)) => status.set(format!("{done_label}失败: {e}")),
-                        None => status.set(format!("{done_label}异常中断")),
+                        Some(Ok(report)) => {
+                            status.set("空闲，已是最新".into());
+                            notice.set(report.summary());
+                        }
+                        Some(Err(e)) => notice.set(format!("{done_label}失败: {e}")),
+                        None => notice.set(format!("{done_label}异常中断")),
                     }
                     value.refresh_status();
                 },
@@ -160,38 +218,146 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
         })
 }
 
-/// 构建高级页的 WebDAV 同步卡片。
+/// 构建同步页的 WebDAV 同步卡片（服务器 / 状态 / 黑白名单三张卡）。
 pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let _ = app;
     let ui = WebdavUi::new();
+    let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
 
-    let u = ui.clone();
-    let status_row = setting_row(
-        "同步状态",
-        None,
-        Element::row()
-            .cross(Align::Center)
-            .spacing(6)
-            .child(Element::label_signal(ui.status).weight(1.0))
-            .child(
-                Element::button("刷新")
-                    .small()
-                    .outline_soft()
-                    .on_click(move |_| u.refresh_status()),
+    let notice = ui.notice;
+    let busy = ui.busy;
+    let test_ui = ui.clone();
+    let clear_ui = ui.clone();
+    let net = state.net.clone();
+    let server_buttons = Element::row()
+        .width_match()
+        .cross(Align::Center)
+        .spacing(8)
+        .child(Element::col().weight(1.0))
+        .child(
+            Element::button("测试联通情况")
+                .small()
+                .outline_soft()
+                .enabled_when(move || !busy.get())
+                .on_click(move |_| {
+                    let u = test_ui.clone();
+                    let n = net.clone();
+                    if let Err(e) = u.save_connection() {
+                        notice.set(e);
+                        return;
+                    }
+                    let Ok(paths) = ConfigPaths::resolve() else {
+                        notice.set("无法确定本地 data 目录".into());
+                        return;
+                    };
+                    u.busy.set(true);
+                    u.status.set("测试联通中…".into());
+                    n.spawn(
+                        move |_| {
+                            let cfg = wind_webdav_sync::load_config(&paths)?;
+                            let (files, exists) = propfind(&agent(), &cfg)?;
+                            Ok::<String, String>(format!(
+                                "连接成功：云端目录{}，文件 {} 个",
+                                if exists {
+                                    "存在"
+                                } else {
+                                    "尚不存在（上传时自动创建）"
+                                },
+                                files.len()
+                            ))
+                        },
+                        move |result| {
+                            u.busy.set(false);
+                            match result {
+                                Some(Ok(text)) => u.notice.set(text),
+                                Some(Err(e)) => u.notice.set(format!("连接失败: {e}")),
+                                None => u.notice.set("测试联通异常中断".into()),
+                            }
+                            u.refresh_status();
+                        },
+                    );
+                }),
+        )
+        .child(
+            Element::button("清空账号密码")
+                .small()
+                .outline_soft()
+                .on_click(move |_| clear_ui.clear_credentials()),
+        );
+
+    let server_card = section(
+        "WebDAV 服务器",
+        vec![
+            row(
+                "服务器地址",
+                Element::text_input(ui.server_url, "https://dav.jianguoyun.com/dav/"),
             ),
+            row(
+                "云端文件夹",
+                Element::text_input(ui.cloud_dir, "FlyPY-Data"),
+            ),
+            row("账号", Element::text_input(ui.username, "注册邮箱")),
+            row(
+                "密码",
+                Element::text_input(ui.password, "坚果云应用密码（非登录密码）"),
+            ),
+            setting_row(
+                "本地目录",
+                None,
+                Element::label_signal(ui.local_dir).weight(1.0),
+            ),
+            server_buttons,
+            Element::label_signal(notice).visible_when(move || !notice.get().is_empty()),
+        ],
     );
 
-    let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
-    let sv = ui.server_url;
-    let un = ui.username;
-    let pw = ui.password;
-    let cd = ui.cloud_dir;
+    let refresh_ui = ui.clone();
     let ae = ui.auto_enabled;
     let im = ui.interval_minutes;
-    let ua = ui.upload_allow;
-    let ud = ui.upload_deny;
-    let da = ui.download_allow;
-    let dd = ui.download_deny;
+    let status_card = section(
+        "状态",
+        vec![
+            setting_row(
+                "数据同步",
+                Some("定时自动同步；手动上传/下载始终可用"),
+                Element::switch(ae),
+            ),
+            setting_row(
+                "状态",
+                None,
+                Element::row()
+                    .cross(Align::Center)
+                    .spacing(6)
+                    .child(Element::label_signal(ui.status).weight(1.0))
+                    .child(
+                        Element::button("刷新")
+                            .small()
+                            .outline_soft()
+                            .on_click(move |_| refresh_ui.refresh_status()),
+                    ),
+            ),
+            setting_row(
+                "上次同步",
+                None,
+                Element::label_signal(ui.last_sync).weight(1.0),
+            ),
+            setting_row(
+                "同步方式",
+                Some("实时同步尚未实现，当前支持定时与手动"),
+                Element::label("定时 / 手动").weight(1.0),
+            ),
+            setting_row(
+                "同步间隔",
+                None,
+                Element::row()
+                    .cross(Align::Center)
+                    .spacing(6)
+                    .child(Element::text_input(im, "30").width(70))
+                    .child(Element::label("分钟")),
+            )
+            .visible_when(move || ae.get()),
+        ],
+    );
 
     let save_ui = ui.clone();
     let buttons = Element::row()
@@ -202,49 +368,36 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                 .small()
                 .on_click(move |_| save_ui.save()),
         )
-        .child(run_button(&ui, state, "手动上传", SyncMode::Upload))
-        .child(run_button(&ui, state, "手动下载", SyncMode::Download));
+        .child(run_button(&ui, state, "上传", SyncMode::Upload))
+        .child(run_button(&ui, state, "下载", SyncMode::Download));
 
-    section(
-        SECTION,
+    let list_card = section(
+        "黑白名单",
         vec![
-            status_row,
-            row(
-                "服务器地址",
-                Element::text_input(sv, "https://dav.jianguoyun.com/dav/"),
-            ),
-            row("云端文件夹", Element::text_input(cd, "FlyPY-Data")),
-            row("账号", Element::text_input(un, "注册邮箱")),
-            row(
-                "第三方应用密码",
-                Element::text_input(pw, "坚果云应用密码（非登录密码）"),
-            ),
-            setting_row(
-                "定时自动同步",
-                Some("按状态表时间新覆盖旧，不传播删除；间隔单位为分钟（1–1440）"),
-                Element::row()
-                    .cross(Align::Center)
-                    .spacing(8)
-                    .child(Element::switch(ae))
-                    .child(Element::text_input(im, "30").width(70)),
-            ),
             row(
                 "上传白名单",
-                Element::text_input(ua, "留空=全部；例 schemas/**,config.toml"),
+                Element::text_input(ui.upload_allow, "留空=全部；例 schemas/**,config.toml"),
             ),
             row(
                 "上传黑名单",
-                Element::text_input(ud, "黑名单优先；例 *.tmp"),
+                Element::text_input(ui.upload_deny, "黑名单优先；例 *.tmp"),
             ),
             row(
                 "下载白名单",
-                Element::text_input(da, "留空=全部；例 schemas/**"),
+                Element::text_input(ui.download_allow, "留空=全部；例 schemas/**"),
             ),
             row(
                 "下载黑名单",
-                Element::text_input(dd, "黑名单优先；例 config.toml,*.tmp"),
+                Element::text_input(ui.download_deny, "黑名单优先；例 config.toml,*.tmp"),
             ),
             buttons,
         ],
-    )
+    );
+
+    Element::col()
+        .width_match()
+        .spacing(18)
+        .child(server_card)
+        .child(status_card)
+        .child(list_card)
 }

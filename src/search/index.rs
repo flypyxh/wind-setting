@@ -493,8 +493,10 @@ const HANDWRITTEN: &[Handwritten] = &[
     Handwritten { id: "input:softkeyboard", anchor: "input:softkeyboard", page: "input", title: "自定义软键盘", section: "软键盘", keywords: "软键盘 符号 键盘面 特殊符号 自定义 编辑 soft keyboard", feature: "softkeyboard" },
     // 锚点即 `pages::extensions::ANCHOR`；扩展自己的选项运行时才知道，索引只收卡片入口。
     Handwritten { id: "advanced:extensions", anchor: "advanced:extensions", page: "advanced", title: "扩展程序", section: "扩展程序（实验性）", keywords: "扩展程序 实验性 插件 按键音 音效 朗读 extension plugin", feature: "extensions" },
-    // 锚点即 `pages::sync::ANCHOR`。
+    // 锚点即 `pages::sync::ANCHOR`（官方同步随包撤掉，仅保留索引过滤）。
     Handwritten { id: "sync", anchor: "sync", page: "sync", title: "数据同步", section: "服务器", keywords: "同步 云同步 官方同步 账号中心 已用空间 服务器 webdav s3 备份 多设备 同步密钥 配置文本 导入配置文本 导出配置文本 重新配置 更换存储 清除同步配置 加密 sync", feature: "sync" },
+    // 锚点即 `pages::webdav_sync::ANCHOR`；数据源级同步不依赖官方同步功能。
+    Handwritten { id: "sync:webdav_sync", anchor: "sync:webdav_sync", page: "sync", title: "WebDAV 数据同步", section: "WebDAV 数据同步", keywords: "webdav 数据源同步 服务器地址 云端文件夹 账号 密码 本地目录 联通 清空账号密码 上传 下载 黑白名单 定时 坚果云", feature: "" },
     // 两条都落在「内存占用」那一行（「诊断信息…」按钮所在行）；锚点即 `pages::memory::ANCHOR`。
     Handwritten { id: "advanced:memory", anchor: "advanced:memory", page: "advanced", title: "内存占用", section: "性能与诊断", keywords: "内存 诊断 复制 反馈 占用 方案 memory", feature: "memory" },
     Handwritten { id: "advanced:diagnostics", anchor: "advanced:memory", page: "advanced", title: "诊断信息", section: "性能与诊断", keywords: "内存 复制 反馈 自动刷新 排查 diagnostics", feature: "memory" },
@@ -525,7 +527,7 @@ fn handwritten_entries(manifest: &Manifest) -> Vec<SearchEntry> {
         .iter()
         // 被定制版 `feature:` 藏掉的卡片：页面上没有落点，搜到了点过去什么都没有。
         .filter(|h| h.feature.is_empty() || !manifest.feature_hidden(h.feature))
-        // 整块撤掉的功能（同步页 / 扩展程序）：逃生口打开时也不能搜回来。
+        // 整块撤掉的功能（扩展程序）：逃生口打开时也不能搜回来。
         .filter(|h| !crate::custom_hide::permanently_hidden(h.feature))
         .filter(|h| {
             h.feature != crate::pages::extensions::FEATURE || crate::pages::extensions::SUPPORTED
@@ -1111,14 +1113,18 @@ mod tests {
         assert!(chars.iter().all(|c| is_cjk(*c)));
     }
 
-    /// 同步页从界面整块撤掉：搜索也不该再给出落点（逃生口打开时同样不放回）。
+    /// 官方同步随包撤掉，但数据源级 WebDAV 同步在搜索里必须有落点。
     #[test]
-    fn sync_entry_is_gone_when_permanently_hidden() {
-        let has_sync = build_index(&manifest()).iter().any(|e| e.id == "sync");
-        assert_eq!(
-            has_sync,
-            !crate::custom_hide::permanently_hidden("sync"),
-            "同步搜索条目的有无必须与永久隐藏判据一致"
+    fn webdav_sync_entry_is_present() {
+        let ids: std::collections::BTreeSet<&str> = build_index(&manifest())
+            .iter()
+            .map(|e| e.id.as_str())
+            .collect();
+        assert!(!ids.contains("sync"), "官方同步条目不该出现");
+        assert!(
+            ids.contains("sync:webdav_sync"),
+            "WebDAV 数据源同步必须在搜索索引中"
         );
+        assert!(!crate::custom_hide::permanently_hidden("sync"));
     }
 }

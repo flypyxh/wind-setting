@@ -276,16 +276,6 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
             ),
         ));
     }
-    // 数据源级 WebDAV 同步：与 core 的 webdav 直通命令共用同一配置与状态表。
-    secs.push(nav.wrap(
-        webdav_sync::SECTION,
-        0,
-        crate::search::anchor::wrap(
-            webdav_sync::build_section(app, state),
-            webdav_sync::ANCHOR,
-            state.jump,
-        ),
-    ));
     if let Some(card) = custom_hidden_section(app) {
         secs.push(nav.wrap("精简设置", 0, card));
     }
@@ -306,16 +296,23 @@ fn advanced_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) ->
 
 /// 同步页：未配置与已配置两套卡片按状态切换，二级导航跟着只列可见的；未配置时只剩向导一项也照列。
 ///
-/// 定制版 `feature:sync` 藏掉时整页不建（不触发同步状态加载），页被标成空页，侧栏无入口。
-/// 小鹤定制里它是永久撤掉的，逃生口打开时也不建。
+/// 定制版 `feature:sync` 藏掉的是官方同步卡片；数据源级 WebDAV 同步独立挂在这一页，
+/// 与 core 的 `webdav` 直通命令共用同一配置与状态表，不受官方同步隐藏影响。
 fn sync_page(app: &Rc<RefCell<AppState>>, state: &AppState, nav: &SubNav) -> Element {
-    let cards = if crate::custom_hide::permanently_hidden("sync")
-        || state.manifest.feature_hidden("sync")
-    {
+    let mut cards = if state.manifest.feature_hidden("sync") {
         Vec::new()
     } else {
         sync::build_page(app, state)
     };
+    cards.push((
+        Some(webdav_sync::SECTION),
+        crate::search::anchor::wrap(
+            webdav_sync::build_section(app, state),
+            webdav_sync::ANCHOR,
+            state.jump,
+        ),
+        Rc::new(|| true) as crate::widgets::Vis,
+    ));
     nav.keep_single();
     let secs = cards
         .into_iter()

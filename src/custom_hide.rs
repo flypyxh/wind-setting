@@ -220,13 +220,16 @@ pub fn update_check_hidden(hide: &SettingsHide) -> bool {
     hide.hides_feature("update_check")
 }
 
-/// 小鹤音形定制：整块从界面撤掉的功能——同步页与高级页的「扩展程序」卡。
+/// 小鹤音形定制：整块从界面撤掉的功能——高级页的「扩展程序」卡。
 ///
 /// 同 [`wizard_hidden`]：**只看随包内嵌清单，不看逃生口**。打开「显示默认隐藏的设置」
-/// 可以找回普通隐藏项，但这两个入口不该再放出来。侧栏、高级页卡片与搜索索引共用这一判据，
-/// 免得三处各自决定是否放出。
+/// 可以找回普通隐藏项，但这个入口不该再放出来。高级页卡片与搜索索引共用这一判据，
+/// 免得两处各自决定是否放出。
+///
+/// 官方同步（`feature:sync`）仍随包撤掉，但数据源级 WebDAV 同步已独立放到「同步」页，
+/// 故同步页本身不再永久隐藏。
 pub fn permanently_hidden(feature: &str) -> bool {
-    const PERMANENT: &[&str] = &["sync", "extensions"];
+    const PERMANENT: &[&str] = &["extensions"];
     PERMANENT.contains(&feature) && installed().hides_feature(feature)
 }
 
@@ -551,8 +554,8 @@ mod tests {
                 .collect()
         };
         let full = ids(&[]);
-        // 小鹤定制：同步页、扩展程序卡、系统集成、导入卡都是整块撤掉的，
-        // 基线索引里就不该有它们的锚点。
+        // 小鹤定制：官方同步、扩展程序卡、系统集成、导入卡都是整块撤掉的，
+        // 基线索引里就不该有它们的锚点（WebDAV 数据源同步另挂在同步页，见下方条目）。
         assert!(!full.contains("sync"));
         assert!(!full.contains("advanced:extensions"));
         assert!(!full.contains("advanced:integration"));

@@ -127,16 +127,8 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         subnavs.push(t.subnav);
         empty.push(t.empty);
     }
-    // 小鹤定制：同步页整块撤掉。「显示默认隐藏的设置」打开时清单不再折它，
-    // 这里按内嵌清单再判一次，侧栏不给入口，深链也按空页处理（回首页）。
-    let mut nav_empty = empty;
-    if crate::custom_hide::permanently_hidden("sync") {
-        for (name, hidden) in names.iter().zip(nav_empty.iter_mut()) {
-            if name.as_str() == "同步" {
-                *hidden = true;
-            }
-        }
-    }
+    // 小鹤定制：同步页承载数据源级 WebDAV 同步，侧栏入口保留。
+    let nav_empty = empty;
     let nav = build_nav(&names, &nav_empty, tab_sig);
     let empty_redirect = redirect_off_empty_tabs(nav_empty, tab_sig);
     let (search_state, jump_sig) = {
