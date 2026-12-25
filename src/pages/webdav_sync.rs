@@ -188,6 +188,19 @@ impl WebdavUi {
     }
 }
 
+/// 后台检查云端文件夹，不存在则按 `cloud_dir` 设定名 MKCOL 建立；返回 `(目录名, 文件数, 是否新建)`。
+fn ensure_cloud_dir(paths: &ConfigPaths) -> Result<(String, usize, bool), String> {
+    let cfg = wind_webdav_sync::load_config(paths)?;
+    let (files, exists) = propfind(&agent(), &cfg)?;
+    if exists {
+        Ok((cfg.cloud_dir, files.len(), false))
+    } else {
+        ensure_remote_dirs(&agent(), &cfg, &[])?;
+        let (files, _) = propfind(&agent(), &cfg)?;
+        Ok((cfg.cloud_dir, files.len(), true))
+    }
+}
+
 fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> Element {
     let net = state.net.clone();
     let busy = ui.busy;
@@ -264,24 +277,12 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     u.status.set("测试联通中…".into());
                     n.spawn(
                         move |_| {
-                            let cfg = wind_webdav_sync::load_config(&paths)?;
-                            let (files, exists) = propfind(&agent(), &cfg)?;
-                            if exists {
-                                Ok::<String, String>(format!(
-                                    "连接成功：云端文件夹「{}」已存在，文件 {} 个",
-                                    cfg.cloud_dir,
-                                    files.len()
-                                ))
+                            let (dir, count, created) = ensure_cloud_dir(&paths)?;
+                            Ok::<String, String>(if created {
+                                format!("连接成功：已创建云端文件夹「{dir}」，文件 {count} 个")
                             } else {
-                                // 目录不存在时按设定名 MKCOL 建立，再复查一次。
-                                ensure_remote_dirs(&agent(), &cfg, &[])?;
-                                let (files, _) = propfind(&agent(), &cfg)?;
-                                Ok(format!(
-                                    "连接成功：已创建云端文件夹「{}」，文件 {} 个",
-                                    cfg.cloud_dir,
-                                    files.len()
-                                ))
-                            }
+                                format!("连接成功：云端文件夹「{dir}」已存在，文件 {count} 个")
+                            })
                         },
                         move |result| {
                             u.busy.set(false);
@@ -423,16 +424,48 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
 
     // 保存设置落盘本页全部 10 项配置，故按钮行独立成行、右对齐，不混在黑白名单卡里。
     let save_ui = ui.clone();
+    let save_net = state.net.clone();
+    let save_notice = ui.notice;
     let buttons = Element::row()
         .width_match()
         .cross(Align::Center)
         .spacing(8)
         .child(Element::col().weight(1.0))
-        .child(
-            Element::button("保存设置")
-                .small()
-                .on_click(move |_| save_ui.save()),
-        )
+        .child(Element::button("保存设置").small().on_click(move |_| {
+            save_ui.save();
+            if save_ui.notice.get().starts_with("保存失败") {
+                return;
+            }
+            // 云端可达时顺手确认文件夹：不存在就按设定名建立，不阻塞界面。
+            let n = save_net.clone();
+            let notice = save_notice;
+            n.spawn(
+                move |_| {
+                    let Ok(paths) = ConfigPaths::resolve() else {
+                        return Ok::<Option<String>, String>(None);
+                    };
+                    let Ok(cfg) = wind_webdav_sync::load_config(&paths) else {
+                        return Ok(None);
+                    };
+                    if cfg.username.trim().is_empty() || cfg.password.is_empty() {
+                        return Ok(None);
+                    }
+                    match ensure_cloud_dir(&paths) {
+                        Ok((dir, count, created)) => Ok(Some(if created {
+                            format!("设置已保存；已创建云端文件夹「{dir}」，文件 {count} 个")
+                        } else {
+                            format!("设置已保存；云端文件夹「{dir}」已存在，文件 {count} 个")
+                        })),
+                        Err(e) => Ok(Some(format!("设置已保存；云端文件夹暂未建立：{e}"))),
+                    }
+                },
+                move |result| {
+                    if let Some(Ok(Some(text))) = result {
+                        notice.set(text);
+                    }
+                },
+            );
+        }))
         .child(run_button(&ui, state, "上传", SyncMode::Upload))
         .child(run_button(&ui, state, "下载", SyncMode::Download));
 
