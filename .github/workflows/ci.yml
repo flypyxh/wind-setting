@@ -55,6 +55,7 @@ jobs:
         working-directory: wind-setting
         run: |
           if ! cargo test > test.log 2>&1; then
+            tail -n 160 test.log
             # 失败的测试名/断言正文写进 annotation，便于从公开 API 读到（日志下载需 admin）。
             # 单个 annotation 汇总所有失败测试名，避免 GitHub 约 10 条 annotation 的上限
             # 把后面的失败项截掉；再附少量 panic/断言正文供定位。
