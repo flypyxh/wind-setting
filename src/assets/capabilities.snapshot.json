@@ -2737,6 +2737,13 @@
       "type": "str"
     },
     {
+      "default": [
+        "data"
+      ],
+      "key": "webdav_sync.sync_roots",
+      "type": "strlist"
+    },
+    {
       "default": false,
       "key": "webdav_sync.auto_enabled",
       "type": "bool"

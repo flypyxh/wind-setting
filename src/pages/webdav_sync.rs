@@ -31,6 +31,8 @@ struct WebdavUi {
     password: Signal<String>,
     cloud_dir: Signal<String>,
     local_dir: Signal<String>,
+    userdata_dir: Signal<String>,
+    userdata_enabled: Signal<bool>,
     cloud_usage: Signal<String>,
     auto_enabled: Signal<bool>,
     interval_minutes: Signal<String>,
@@ -58,6 +60,8 @@ impl WebdavUi {
             password: signal(String::new()),
             cloud_dir: signal(String::new()),
             local_dir: signal(String::new()),
+            userdata_dir: signal(String::new()),
+            userdata_enabled: signal(false),
             cloud_usage: signal("未统计".into()),
             auto_enabled: signal(false),
             interval_minutes: signal(String::new()),
@@ -86,6 +90,8 @@ impl WebdavUi {
         self.username.set(c.username.clone());
         self.password.set(c.password.clone());
         self.cloud_dir.set(c.cloud_dir.clone());
+        self.userdata_enabled
+            .set(c.sync_roots.iter().any(|r| r == "userdata"));
         self.auto_enabled.set(c.auto_enabled);
         self.interval_minutes.set(c.interval_minutes.to_string());
         self.upload_allow.set(list_str(&c.upload_allow));
@@ -101,6 +107,8 @@ impl WebdavUi {
             Ok(paths) => {
                 let state = SyncState::load(&paths.state);
                 self.local_dir.set(paths.data_dir.display().to_string());
+                self.userdata_dir
+                    .set(paths.userdata_dir.display().to_string());
                 let auto_on = self.auto_enabled.get();
                 self.status.set(if auto_on {
                     format!("空闲，已同步文件 {}", state.files.len())
@@ -129,6 +137,7 @@ impl WebdavUi {
             }
             Err(e) => {
                 self.local_dir.set("未知".into());
+                self.userdata_dir.set("未知".into());
                 self.status.set(e);
                 self.last_sync.set("尚未同步".into());
                 self.sync_mode.set("手动".into());
@@ -200,7 +209,7 @@ fn sync_baseline(app: &Rc<RefCell<AppState>>, keys: &[&str]) {
     }
 }
 
-/// 把本页 10 项登记进全局 FieldRegistry：writers 交给底栏「应用」「确定」统一落盘，
+/// 把本页 11 项登记进全局 FieldRegistry：writers 交给底栏「应用」「确定」统一落盘，
 /// loaders 供「重载」与数据到达时回填 Signal，与 core `config_schema.rs` 的键一一对应。
 fn register_fields(ui: &WebdavUi, app: &Rc<RefCell<AppState>>) {
     let fields = app.borrow().fields.clone();
@@ -232,6 +241,17 @@ fn register_fields(ui: &WebdavUi, app: &Rc<RefCell<AppState>>) {
                 }
             }));
         }
+        let ud = ui.userdata_enabled;
+        writers.push(Box::new(move |cfg| {
+            let mut roots = vec!["data".to_string()];
+            if ud.get() {
+                roots.push("userdata".to_string());
+            }
+            cfg.set_path(
+                "webdav_sync.sync_roots",
+                Value::Array(roots.into_iter().map(Value::String).collect()),
+            );
+        }));
         let sig = ui.auto_enabled;
         writers.push(Box::new(move |cfg| {
             cfg.set_path("webdav_sync.auto_enabled", Value::Bool(sig.get()));
@@ -274,6 +294,18 @@ fn register_fields(ui: &WebdavUi, app: &Rc<RefCell<AppState>>) {
                 }),
             );
         }
+        let path = "webdav_sync.sync_roots".to_string();
+        let sig = ui.userdata_enabled;
+        loaders.insert(
+            path.clone(),
+            Box::new(move |cfg| {
+                let on = cfg
+                    .get_array(&path)
+                    .map(|a| a.iter().any(|v| v.as_str() == Some("userdata")))
+                    .unwrap_or(false);
+                sig.set(on);
+            }),
+        );
         let path = "webdav_sync.auto_enabled".to_string();
         let sig = ui.auto_enabled;
         loaders.insert(
@@ -385,6 +417,8 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
 /// 构建同步页的 WebDAV 同步卡片（服务器 / 状态 / 黑白名单三张卡）。
 pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let ui = WebdavUi::new(app.clone());
+    let ud_state = ui.userdata_enabled;
+    let ud_click = ui.userdata_enabled;
     register_fields(&ui, app);
     let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
 
@@ -506,6 +540,34 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                 "本地目录",
                 None,
                 Element::label_signal(ui.local_dir).weight(1.0),
+            ),
+            setting_row(
+                "userdata 目录",
+                Some("用户主题、用户词库等；启用后与 data 并列同步，同样受黑白名单限制"),
+                Element::row()
+                    .cross(Align::Center)
+                    .spacing(8)
+                    .child(Element::label_signal(ui.userdata_dir).weight(1.0))
+                    .child(
+                        Element::button("启用")
+                            .small()
+                            .outline_soft()
+                            .visible_when(move || !ud_state.get())
+                            .on_click(move |ctx| {
+                                ud_click.set(true);
+                                ctx.toast("已启用 userdata 同步，点「应用」或「确定」后生效");
+                            }),
+                    )
+                    .child(
+                        Element::button("停用")
+                            .small()
+                            .outline_soft()
+                            .visible_when(move || ud_state.get())
+                            .on_click(move |ctx| {
+                                ud_click.set(false);
+                                ctx.toast("已停用 userdata 同步，点「应用」或「确定」后生效");
+                            }),
+                    ),
             ),
             server_buttons,
             Element::label_signal(notice).visible_when(move || !notice.get().is_empty()),
