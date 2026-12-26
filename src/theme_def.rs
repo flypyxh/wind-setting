@@ -59,6 +59,10 @@ pub fn light_theme() -> Theme {
     // 取值与 placeholder 相同是参考稿如此，语义则分家：windui 0.12 起有正牌的
     // `Role::TextSubtle`，此前本仓借 `Role::Placeholder` 上色，把可读说明说成了待填写。
     p.text_subtle = Color::hex(0x97A1B2);
+    // 输入框单独给「可填写」底色与描边：windui 默认 `input.bg` 取 `surface`，
+    // 与卡片同色，表单里看不出哪块能写。淡蓝灰内凹底 + 略深描边，聚焦仍走强调色。
+    t.input.bg = Some(Color::hex(0xF1F5FC));
+    t.input.border = Some(Color::hex(0xC6D1E4));
     // 反色表面按 windui 的约定取正文色 / 窗口底：亮档 tooltip、toast 随之用本仓的蓝灰，
     // 暗档实底按钮换深字时的深字候选也是 `on_surface_inverse`。
     p.surface_inverse = p.text;
@@ -100,6 +104,9 @@ pub fn dark_theme() -> Theme {
     p.placeholder = Color::hex(0x6C7890);
     // 设置行描述这类三级弱化正文（参考稿 text3 ≈ 白 42% 合成色）。选型同亮色主题。
     p.text_subtle = Color::hex(0x6C7890);
+    // 同上：暗档卡片 #1A2333，输入框用更深的内凹底 + 略亮描边，聚焦仍走强调色。
+    t.input.bg = Some(Color::hex(0x101724));
+    t.input.border = Some(Color::hex(0x3A4762));
     // 反色表面同亮档。
     p.surface_inverse = p.text;
     p.on_surface_inverse = p.bg;
