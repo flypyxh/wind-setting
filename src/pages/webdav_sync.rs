@@ -719,22 +719,43 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         ],
     );
 
+    // 黑白名单四行标签列定宽贴近文字，输入框左移、多留显示空间
+    // （setting_row 的左列 weight(1.0) 会把输入框挤到右半边）。
+    let list_row = |label: &str, input: Element| {
+        let th = windui::theme::current();
+        let (f, m) = (&th.form, &th.metrics);
+        Element::row()
+            .width_match()
+            .cross(Align::Center)
+            .height(f.row_height())
+            .spacing(f.gap(m))
+            .child(
+                Element::label(label)
+                    .font_size(f.label_size(m))
+                    .font_weight(f.label_weight())
+                    .fg_role(Role::Text)
+                    .width(100)
+                    .max_lines(1)
+                    .truncate(Truncate::End),
+            )
+            .child(input.weight(1.0))
+    };
     let list_card = section(
         "黑白名单",
         vec![
-            row(
+            list_row(
                 "上传白名单",
                 Element::text_input(ui.upload_allow, "留空=全部；例 schemas/**,config.toml"),
             ),
-            row(
+            list_row(
                 "上传黑名单",
                 Element::text_input(ui.upload_deny, "黑名单优先；例 *.tmp"),
             ),
-            row(
+            list_row(
                 "下载白名单",
                 Element::text_input(ui.download_allow, "留空=全部；例 schemas/**"),
             ),
-            row(
+            list_row(
                 "下载黑名单",
                 Element::text_input(ui.download_deny, "黑名单优先；例 config.toml,*.tmp"),
             ),
