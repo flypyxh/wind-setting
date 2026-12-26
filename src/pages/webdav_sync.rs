@@ -23,6 +23,11 @@ use crate::widgets::{section, section_with_attachment, setting_row};
 pub const SECTION: &str = "WebDAV 数据同步";
 pub const ANCHOR: &str = "sync:webdav_sync";
 
+#[cfg(windows)]
+const DIYDATA_PLACEHOLDER: &str = "D:\\IME\\userfiles";
+#[cfg(not(windows))]
+const DIYDATA_PLACEHOLDER: &str = "/path/to/your/folder";
+
 #[derive(Clone)]
 struct WebdavUi {
     app: Rc<RefCell<AppState>>,
@@ -508,6 +513,18 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let ui = WebdavUi::new(app.clone());
     let ud_state = ui.userdata_enabled;
     let dd_state = ui.diydata_enabled;
+    let data_state = signal(true);
+    let dir_row = |label: &str, path: Element, toggle: Element| {
+        setting_row(
+            label,
+            None,
+            Element::row()
+                .cross(Align::Center)
+                .spacing(8)
+                .child(path.weight(1.0))
+                .child(toggle),
+        )
+    };
     register_fields(&ui, app);
     let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
 
@@ -592,43 +609,36 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                             }),
                     ),
             ),
-            setting_row(
+            dir_row(
                 "本地目录",
-                None,
-                Element::label_signal(ui.local_dir).weight(1.0),
-            ),
-            setting_row(
+                Element::label_signal(ui.local_dir),
+                Element::switch(data_state).enabled_when(|| false),
+            )
+            .tooltip("安装目录下的数据目录，默认同步根，始终启用"),
+            dir_row(
                 "userdata 目录",
-                None,
-                Element::row()
-                    .cross(Align::Center)
-                    .spacing(8)
-                    .child(Element::label_signal(ui.userdata_dir).weight(1.0))
-                    .child(Element::switch(ud_state).on_switch_change(move |ctx, on| {
-                        ctx.toast(if on {
-                            "已启用 userdata 同步，点「应用」或「确定」后生效"
-                        } else {
-                            "已停用 userdata 同步，点「应用」或「确定」后生效"
-                        });
-                    })),
+                Element::label_signal(ui.userdata_dir),
+                Element::switch(ud_state).on_switch_change(move |ctx, on| {
+                    ctx.toast(if on {
+                        "已启用 userdata 同步，点「应用」或「确定」后生效"
+                    } else {
+                        "已停用 userdata 同步，点「应用」或「确定」后生效"
+                    });
+                }),
             )
             .tooltip("用户主题、用户词库等；启用后与 data 并列同步，同样受黑白名单限制"),
-            setting_row(
+            dir_row(
                 "自定义目录",
-                None,
-                Element::row()
-                    .cross(Align::Center)
-                    .spacing(8)
-                    .child(Element::text_input(ui.diydata_dir, "D:\\MyData").weight(1.0))
-                    .child(Element::switch(dd_state).on_switch_change(move |ctx, on| {
-                        ctx.toast(if on {
-                            "已启用 diydata 同步，点「应用」或「确定」后生效"
-                        } else {
-                            "已停用 diydata 同步，点「应用」或「确定」后生效"
-                        });
-                    })),
+                Element::text_input(ui.diydata_dir, DIYDATA_PLACEHOLDER),
+                Element::switch(dd_state).on_switch_change(move |ctx, on| {
+                    ctx.toast(if on {
+                        "已启用 diydata 同步，点「应用」或「确定」后生效"
+                    } else {
+                        "已停用 diydata 同步，点「应用」或「确定」后生效"
+                    });
+                }),
             )
-            .tooltip("单个本地绝对路径，内容同步到云端 cloud_dir/diydata/；同样受黑白名单限制"),
+            .tooltip("可修改的本地绝对路径，同步到 cloud_dir/diydata/，受黑白名单限制"),
             server_buttons,
         ],
         {
