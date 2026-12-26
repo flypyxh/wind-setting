@@ -576,7 +576,9 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             row("账号", Element::text_input(ui.username, "注册邮箱")),
             row(
                 "密码",
-                Element::text_input(ui.password, "坚果云应用密码（非登录密码）"),
+                Element::text_input(ui.password, "坚果云应用密码（非登录密码）")
+                    .password()
+                    .reveal_toggle(),
             ),
             setting_row(
                 "已用空间",

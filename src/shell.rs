@@ -880,22 +880,22 @@ fn build_footer(
         })
         .child(dot(
             DOT_OK,
-            "输入法服务就绪，设置可正常保存；点击恢复自动跟随系统明暗",
+            "输入法服务就绪，设置可正常保存；点击跟随系统明暗",
             ConnState::Ready,
         ))
         .child(dot(
             DOT_WARN,
-            "正在读取输入法设置…；点击恢复自动跟随系统明暗",
+            "正在读取输入法设置…；点击跟随系统明暗",
             ConnState::Loading,
         ))
         .child(dot(
             DOT_WARN,
-            "离线预览（示例数据），修改不会保存；点击恢复自动跟随系统明暗",
+            "离线预览（示例数据），修改不会保存；点击跟随系统明暗",
             ConnState::Mock,
         ))
         .child(dot(
             DOT_WARN,
-            "输入法未在运行，设置无法保存；点击恢复自动跟随系统明暗",
+            "输入法未在运行，设置无法保存；点击跟随系统明暗",
             ConnState::Down,
         ));
 
