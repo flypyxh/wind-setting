@@ -1627,7 +1627,8 @@ impl AppState {
     /// 输入法主题显式选了 light / dark 时不干预设置窗自己的明暗选择。
     /// 由 `main` 在配置到达后调用（单测直接调 `apply_loaded` 不受影响）。
     pub fn sync_dark_with_ime_theme(&mut self) {
-        if !crate::appearance_preview::follows_system(self.current_config.get_str("ui.theme.style")) {
+        if !crate::appearance_preview::follows_system(self.current_config.get_str("ui.theme.style"))
+        {
             return;
         }
         let want = crate::theme_def::system_dark();
