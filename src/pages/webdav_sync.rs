@@ -146,7 +146,10 @@ impl WebdavUi {
         ] {
             set_user_config(key, &value).map_err(|e| format!("保存失败（{key}）: {e}"))?;
         }
-        sync_baseline(&self.app, &["server_url", "username", "password", "cloud_dir"]);
+        sync_baseline(
+            &self.app,
+            &["server_url", "username", "password", "cloud_dir"],
+        );
         Ok(())
     }
 
