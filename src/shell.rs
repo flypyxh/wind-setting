@@ -869,9 +869,8 @@ fn build_footer(
     };
     const DOT_OK: u32 = 0x22C55E;
     const DOT_WARN: u32 = 0xF59E0B;
-    // 绿色状态圆点兼作「自动跟随系统明暗」开关：点一下清掉 ui.dark 回到跟随系统，
-    // 圆点颜色仍表示输入法服务运行态；跟随中时加一圈浅绿底作选中反馈。
-    let follow_dot = app.borrow().dark_follows_system;
+    // 状态圆点颜色仍只表示输入法服务运行态（就绪绿 / 其余琥珀），外观不变；
+    // 额外挂点击：点一下清掉 ui.dark 回到「自动跟随系统明暗」，☀/🌙 随之都不高亮。
     let dot_app = app.clone();
     let status_dot = Element::stack()
         .clickable()
@@ -879,16 +878,9 @@ fn build_footer(
             let mut st = dot_app.borrow_mut();
             st.save_dark_follow_system();
         })
-        .child(
-            Element::stack()
-                .size(22, 22)
-                .corner(7.0)
-                .bg(Color::hex(DOT_OK).scale_alpha(0.14))
-                .visible_when(move || follow_dot.get()),
-        )
         .child(dot(
             DOT_OK,
-            "输入法服务就绪；点击恢复自动跟随系统明暗",
+            "输入法服务就绪，设置可正常保存；点击恢复自动跟随系统明暗",
             ConnState::Ready,
         ))
         .child(dot(
@@ -898,12 +890,12 @@ fn build_footer(
         ))
         .child(dot(
             DOT_WARN,
-            "离线预览（示例数据）；点击恢复自动跟随系统明暗",
+            "离线预览（示例数据），修改不会保存；点击恢复自动跟随系统明暗",
             ConnState::Mock,
         ))
         .child(dot(
             DOT_WARN,
-            "输入法未在运行；点击恢复自动跟随系统明暗",
+            "输入法未在运行，设置无法保存；点击恢复自动跟随系统明暗",
             ConnState::Down,
         ));
 
