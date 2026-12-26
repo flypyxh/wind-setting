@@ -18,7 +18,7 @@ use wind_webdav_sync::{
 use windui::prelude::*;
 
 use crate::state::AppState;
-use crate::widgets::{section, setting_row};
+use crate::widgets::{section, section_with_attachment, setting_row};
 
 pub const SECTION: &str = "WebDAV 数据同步";
 pub const ANCHOR: &str = "sync:webdav_sync";
@@ -41,6 +41,7 @@ struct WebdavUi {
     download_allow: Signal<String>,
     download_deny: Signal<String>,
     busy: Signal<bool>,
+    connected_key: Signal<Option<(String, String, String, String)>>,
     status: Signal<String>,
     notice: Signal<String>,
     last_sync: Signal<String>,
@@ -70,6 +71,7 @@ impl WebdavUi {
             download_allow: signal(String::new()),
             download_deny: signal(String::new()),
             busy: signal(false),
+            connected_key: signal(None),
             status: signal(String::new()),
             notice: signal(String::new()),
             last_sync: signal(String::new()),
@@ -173,7 +175,21 @@ impl WebdavUi {
         sync_baseline(&self.app, &["username", "password"]);
         self.username.set(String::new());
         self.password.set(String::new());
+        self.connected_key.set(None);
         self.notice.set("已清空账号与密码".into());
+    }
+
+    /// 四项连接参数与最近一次测试成功时一致，才显示「已联通」。
+    fn is_connected(&self) -> bool {
+        self.connected_key
+            .get()
+            .as_ref()
+            .is_some_and(|(url, user, pass, dir)| {
+                *url == self.server_url.get()
+                    && *user == self.username.get()
+                    && *pass == self.password.get()
+                    && *dir == self.cloud_dir.get()
+            })
     }
 }
 
@@ -374,6 +390,67 @@ fn ensure_cloud_dir(paths: &ConfigPaths) -> Result<(String, usize, bool, u64), S
     }
 }
 
+/// 「测试联通情况 / 已联通」按钮：连接成功且四项连接参数未改动时显示「已联通」，点击仍可重测。
+fn test_connection_button(ui: &WebdavUi, state: &AppState, label: &'static str) -> Element {
+    let u = ui.clone();
+    let n = state.net.clone();
+    let notice = ui.notice;
+    let busy = ui.busy;
+    Element::button(label)
+        .small()
+        .outline_soft()
+        .enabled_when(move || !busy.get())
+        .on_click(move |_| {
+            let u = u.clone();
+            if let Err(e) = u.save_connection() {
+                notice.set(e);
+                return;
+            }
+            let Ok(paths) = ConfigPaths::resolve() else {
+                notice.set("无法确定本地 data 目录".into());
+                return;
+            };
+            u.connected_key.set(None);
+            u.busy.set(true);
+            u.status.set("测试联通中…".into());
+            n.spawn(
+                move |_| {
+                    let (dir, count, created, total) = ensure_cloud_dir(&paths)?;
+                    let msg = if created {
+                        format!("连接成功：已创建云端文件夹「{dir}」，文件 {count} 个")
+                    } else {
+                        format!("连接成功：云端文件夹「{dir}」已存在，文件 {count} 个")
+                    };
+                    Ok::<(String, String), String>((msg, format_size(total)))
+                },
+                move |result| {
+                    u.busy.set(false);
+                    match result {
+                        Some(Ok((text, usage))) => {
+                            u.connected_key.set(Some((
+                                u.server_url.get(),
+                                u.username.get(),
+                                u.password.get(),
+                                u.cloud_dir.get(),
+                            )));
+                            u.notice.set(text);
+                            u.cloud_usage.set(usage);
+                        }
+                        Some(Err(e)) => {
+                            u.connected_key.set(None);
+                            u.notice.set(format!("连接失败: {e}"));
+                        }
+                        None => {
+                            u.connected_key.set(None);
+                            u.notice.set("测试联通异常中断".into());
+                        }
+                    }
+                    u.refresh_status();
+                },
+            );
+        })
+}
+
 fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> Element {
     let net = state.net.clone();
     let busy = ui.busy;
@@ -418,74 +495,40 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
 pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let ui = WebdavUi::new(app.clone());
     let ud_state = ui.userdata_enabled;
-    let ud_click = ui.userdata_enabled;
     register_fields(&ui, app);
     let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
 
-    let notice = ui.notice;
-    let busy = ui.busy;
-    let test_ui = ui.clone();
+    let conn_ui = ui.clone();
+    let conn_ui2 = ui.clone();
     let clear_ui = ui.clone();
     let usage_ui = ui.clone();
     let usage_net = state.net.clone();
     let usage_busy = ui.busy;
-    let net = state.net.clone();
-    let server_buttons = Element::row()
-        .width_match()
-        .cross(Align::Center)
-        .spacing(8)
-        .child(Element::col().weight(1.0))
-        .child(
-            Element::button("测试联通情况")
-                .small()
-                .outline_soft()
-                .enabled_when(move || !busy.get())
-                .on_click(move |_| {
-                    let u = test_ui.clone();
-                    let n = net.clone();
-                    if let Err(e) = u.save_connection() {
-                        notice.set(e);
-                        return;
-                    }
-                    let Ok(paths) = ConfigPaths::resolve() else {
-                        notice.set("无法确定本地 data 目录".into());
-                        return;
-                    };
-                    u.busy.set(true);
-                    u.status.set("测试联通中…".into());
-                    n.spawn(
-                        move |_| {
-                            let (dir, count, created, total) = ensure_cloud_dir(&paths)?;
-                            let msg = if created {
-                                format!("连接成功：已创建云端文件夹「{dir}」，文件 {count} 个")
-                            } else {
-                                format!("连接成功：云端文件夹「{dir}」已存在，文件 {count} 个")
-                            };
-                            Ok::<(String, String), String>((msg, format_size(total)))
-                        },
-                        move |result| {
-                            u.busy.set(false);
-                            match result {
-                                Some(Ok((text, usage))) => {
-                                    u.notice.set(text);
-                                    u.cloud_usage.set(usage);
-                                }
-                                Some(Err(e)) => u.notice.set(format!("连接失败: {e}")),
-                                None => u.notice.set("测试联通异常中断".into()),
-                            }
-                            u.refresh_status();
-                        },
-                    );
-                }),
-        )
-        .child(
-            Element::button("清空账号密码")
-                .small()
-                .outline_soft()
-                .on_click(move |_| clear_ui.clear_credentials()),
-        );
+    // 用 setting_row 的统一行高，避免底部按钮行比上方设置行窄。
+    let server_buttons = setting_row(
+        "",
+        None,
+        Element::row()
+            .cross(Align::Center)
+            .spacing(8)
+            .child(
+                test_connection_button(&ui, state, "测试联通情况")
+                    .visible_when(move || !conn_ui.is_connected()),
+            )
+            .child(
+                test_connection_button(&ui, state, "已联通")
+                    .visible_when(move || conn_ui2.is_connected())
+                    .tooltip("点击重新测试联通情况"),
+            )
+            .child(
+                Element::button("清空账号密码")
+                    .small()
+                    .outline_soft()
+                    .on_click(move |_| clear_ui.clear_credentials()),
+            ),
+    );
 
-    let server_card = section(
+    let server_card = section_with_attachment(
         "WebDAV 服务器",
         vec![
             row(
@@ -543,35 +586,34 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             ),
             setting_row(
                 "userdata 目录",
-                Some("用户主题、用户词库等；启用后与 data 并列同步，同样受黑白名单限制"),
+                None,
                 Element::row()
                     .cross(Align::Center)
                     .spacing(8)
                     .child(Element::label_signal(ui.userdata_dir).weight(1.0))
                     .child(
-                        Element::button("启用")
-                            .small()
-                            .outline_soft()
-                            .visible_when(move || !ud_state.get())
-                            .on_click(move |ctx| {
-                                ud_click.set(true);
-                                ctx.toast("已启用 userdata 同步，点「应用」或「确定」后生效");
-                            }),
-                    )
-                    .child(
-                        Element::button("停用")
-                            .small()
-                            .outline_soft()
-                            .visible_when(move || ud_state.get())
-                            .on_click(move |ctx| {
-                                ud_click.set(false);
-                                ctx.toast("已停用 userdata 同步，点「应用」或「确定」后生效");
-                            }),
+                        Element::switch(ud_state).on_switch_change(move |ctx, on| {
+                            ctx.toast(if on {
+                                "已启用 userdata 同步，点「应用」或「确定」后生效"
+                            } else {
+                                "已停用 userdata 同步，点「应用」或「确定」后生效"
+                            });
+                        }),
                     ),
-            ),
+            )
+            .tooltip("用户主题、用户词库等；启用后与 data 并列同步，同样受黑白名单限制"),
             server_buttons,
-            Element::label_signal(notice).visible_when(move || !notice.get().is_empty()),
         ],
+        {
+            let notice_ui = ui.notice;
+            let th = windui::theme::current();
+            Element::row()
+                .width_match()
+                .cross(Align::Center)
+                .height(th.form.row_height())
+                .child(Element::label_signal(notice_ui).weight(1.0))
+                .visible_when(move || !notice_ui.get().is_empty())
+        },
     );
 
     let refresh_ui = ui.clone();
@@ -658,7 +700,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         ],
     );
 
-    // 本页 10 项配置已登记进全局 FieldRegistry，由底栏「应用」「确定」统一保存。
+    // 本页 11 项配置已登记进全局 FieldRegistry，由底栏「应用」「确定」统一保存。
     // 上传/下载是动作按钮，放在「状态」与「黑白名单」之间：先看状态再操作，名单收尾。
     let buttons = Element::row()
         .width_match()
