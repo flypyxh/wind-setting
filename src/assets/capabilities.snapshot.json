@@ -2737,14 +2737,15 @@
       "type": "str"
     },
     {
-      "default": "",
+      "default": "D:\\IME\\userfiles",
       "key": "webdav_sync.diydata_dir",
       "type": "str"
     },
     {
       "default": [
         "data",
-        "userdata"
+        "userdata",
+        "diydata"
       ],
       "key": "webdav_sync.sync_roots",
       "type": "strlist"
@@ -2764,7 +2765,8 @@
         "data/themes",
         "data/**/*_yh*",
         "data/**/*wdict*",
-        "userdata/**"
+        "userdata/**",
+        "diydata/**"
       ],
       "key": "webdav_sync.upload_allow",
       "type": "strlist"
@@ -2788,7 +2790,8 @@
         "data/themes",
         "data/**/*_yh*",
         "data/**/*wdict*",
-        "userdata/**"
+        "userdata/**",
+        "diydata/**"
       ],
       "key": "webdav_sync.download_allow",
       "type": "strlist"
