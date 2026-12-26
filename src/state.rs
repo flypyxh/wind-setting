@@ -1622,6 +1622,27 @@ impl AppState {
         self.save_ui_state(|ui| ui.dark = Some(dark));
     }
 
+    /// 输入法主题设为「跟随系统」时，设置窗也跟随系统，并清掉此前显式写下的 `ui.dark`：
+    /// 否则 `wind_setting.toml` 里残留的 `dark = false` 会把深色系统下的设置窗锁成浅色。
+    /// 输入法主题显式选了 light / dark 时不干预设置窗自己的明暗选择。
+    /// 由 `main` 在配置到达后调用（单测直接调 `apply_loaded` 不受影响）。
+    pub fn sync_dark_with_ime_theme(&mut self) {
+        if !crate::appearance_preview::follows_system(self.current_config.get_str("ui.theme.style")) {
+            return;
+        }
+        let want = crate::theme_def::system_dark();
+        let changed = self.dark.get() != want;
+        if changed {
+            self.dark.set(want);
+        }
+        if self.setting_config.ui.dark.is_some() {
+            self.save_ui_state(|ui| ui.dark = None);
+        }
+        if changed {
+            self.sync_accent();
+        }
+    }
+
     /// 持久化主题色来源。
     pub fn save_accent_mode(&mut self, mode: crate::accent::AccentMode) {
         self.save_ui_state(|ui| ui.accent = mode.to_config());

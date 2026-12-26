@@ -514,13 +514,17 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let ud_state = ui.userdata_enabled;
     let dd_state = ui.diydata_enabled;
     let data_state = signal(true);
-    let dir_row = |label: &str, path: Element, toggle: Element| {
+    // 三行目录在路径前加定宽前缀，前缀左对齐；左标签列留空，
+    // 让前缀起点与上方输入框左边界一致。
+    const DIR_PREFIX_W: i32 = 84;
+    let dir_row = |prefix: &str, path: Element, toggle: Element| {
         setting_row(
-            label,
+            "",
             None,
             Element::row()
                 .cross(Align::Center)
                 .spacing(8)
+                .child(Element::label(prefix).width(DIR_PREFIX_W))
                 .child(path.weight(1.0))
                 .child(toggle),
         )
@@ -610,13 +614,13 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     ),
             ),
             dir_row(
-                "本地目录",
+                "安装目录：",
                 Element::label_signal(ui.local_dir),
                 Element::switch(data_state).enabled_when(|| false),
             )
             .tooltip("安装目录下的数据目录，默认同步根，始终启用"),
             dir_row(
-                "userdata 目录",
+                "用户目录：",
                 Element::label_signal(ui.userdata_dir),
                 Element::switch(ud_state).on_switch_change(move |ctx, on| {
                     ctx.toast(if on {
@@ -628,7 +632,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             )
             .tooltip("用户主题、用户词库等；启用后与 data 并列同步，同样受黑白名单限制"),
             dir_row(
-                "自定义目录",
+                "自定目录：",
                 Element::text_input(ui.diydata_dir, DIYDATA_PLACEHOLDER),
                 Element::switch(dd_state).on_switch_change(move |ctx, on| {
                     ctx.toast(if on {
