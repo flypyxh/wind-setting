@@ -6,6 +6,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use serde_json::Value;
 use wind_config::Config;
 use wind_webdav_sync::{
     ConfigPaths, SyncMode,
@@ -24,6 +25,7 @@ pub const ANCHOR: &str = "sync:webdav_sync";
 
 #[derive(Clone)]
 struct WebdavUi {
+    app: Rc<RefCell<AppState>>,
     server_url: Signal<String>,
     username: Signal<String>,
     password: Signal<String>,
@@ -48,8 +50,9 @@ fn list_str(v: &[String]) -> String {
 }
 
 impl WebdavUi {
-    fn new() -> Self {
+    fn new(app: Rc<RefCell<AppState>>) -> Self {
         let ui = Self {
+            app,
             server_url: signal(String::new()),
             username: signal(String::new()),
             password: signal(String::new()),
@@ -143,37 +146,8 @@ impl WebdavUi {
         ] {
             set_user_config(key, &value).map_err(|e| format!("保存失败（{key}）: {e}"))?;
         }
+        sync_baseline(&self.app, &["server_url", "username", "password", "cloud_dir"]);
         Ok(())
-    }
-
-    fn save(&self) {
-        let pairs = [
-            ("server_url", self.server_url.get()),
-            ("username", self.username.get()),
-            ("password", self.password.get()),
-            ("cloud_dir", self.cloud_dir.get()),
-            (
-                "auto_enabled",
-                if self.auto_enabled.get() {
-                    "on".into()
-                } else {
-                    "off".into()
-                },
-            ),
-            ("interval_minutes", self.interval_minutes.get()),
-            ("upload_allow", self.upload_allow.get()),
-            ("upload_deny", self.upload_deny.get()),
-            ("download_allow", self.download_allow.get()),
-            ("download_deny", self.download_deny.get()),
-        ];
-        for (key, value) in pairs {
-            if let Err(e) = set_user_config(key, &value) {
-                self.notice.set(format!("保存失败（{key}）: {e}"));
-                return;
-            }
-        }
-        self.refresh_status();
-        self.notice.set("WebDAV 设置已保存，立即生效".into());
     }
 
     /// 只清账号与密码，不动服务器地址、云端目录与黑白名单。
@@ -184,9 +158,139 @@ impl WebdavUi {
                 return;
             }
         }
+        sync_baseline(&self.app, &["username", "password"]);
         self.username.set(String::new());
         self.password.set(String::new());
         self.notice.set("已清空账号与密码".into());
+    }
+}
+
+/// 与 core `webdav set` 共用的取值校验与归一化。非法输入返回 `None`，
+/// 写回器跳过该项，不把非法值送进 `config.setItems`。
+fn field_value(key: &str, raw: &str) -> Option<Value> {
+    wind_config::webdav_sync::parse_set_value(key, raw)
+        .ok()
+        .and_then(|v| serde_json::to_value(v).ok())
+}
+
+/// 即时落盘按钮（测试联通 / 清空账号密码）绕过全局 `AppState::save`，
+/// 写盘后同步 diff 基线，避免状态点误判「未保存」或下次保存重复写这批键。
+fn sync_baseline(app: &Rc<RefCell<AppState>>, keys: &[&str]) {
+    let Ok(cfg) = Config::load(Config::data_dir().as_deref()) else {
+        return;
+    };
+    let Ok(Value::Object(mut root)) = serde_json::to_value(cfg) else {
+        return;
+    };
+    let Some(Value::Object(sec)) = root.remove("webdav_sync") else {
+        return;
+    };
+    let Ok(mut st) = app.try_borrow_mut() else {
+        return;
+    };
+    for key in keys {
+        if let Some(v) = sec.get(*key) {
+            let path = format!("webdav_sync.{key}");
+            st.base_config.set_path(&path, v.clone());
+            st.current_config.set_path(&path, v.clone());
+        }
+    }
+}
+
+/// 把本页 10 项登记进全局 FieldRegistry：writers 交给底栏「应用」「确定」统一落盘，
+/// loaders 供「重载」与数据到达时回填 Signal，与 core `config_schema.rs` 的键一一对应。
+fn register_fields(ui: &WebdavUi, app: &Rc<RefCell<AppState>>) {
+    let fields = app.borrow().fields.clone();
+    let str_pairs: [(&str, Signal<String>); 4] = [
+        ("server_url", ui.server_url),
+        ("username", ui.username),
+        ("password", ui.password),
+        ("cloud_dir", ui.cloud_dir),
+    ];
+    let list_pairs: [(&str, Signal<String>); 4] = [
+        ("upload_allow", ui.upload_allow),
+        ("upload_deny", ui.upload_deny),
+        ("download_allow", ui.download_allow),
+        ("download_deny", ui.download_deny),
+    ];
+    {
+        let mut writers = fields.writers.borrow_mut();
+        for (key, sig) in str_pairs {
+            writers.push(Box::new(move |cfg| {
+                if let Some(v) = field_value(key, &sig.get()) {
+                    cfg.set_path(&format!("webdav_sync.{key}"), v);
+                }
+            }));
+        }
+        for (key, sig) in list_pairs {
+            writers.push(Box::new(move |cfg| {
+                if let Some(v) = field_value(key, &sig.get()) {
+                    cfg.set_path(&format!("webdav_sync.{key}"), v);
+                }
+            }));
+        }
+        let sig = ui.auto_enabled;
+        writers.push(Box::new(move |cfg| {
+            cfg.set_path("webdav_sync.auto_enabled", Value::Bool(sig.get()));
+        }));
+        let sig = ui.interval_minutes;
+        writers.push(Box::new(move |cfg| {
+            if let Some(v) = field_value("interval_minutes", &sig.get()) {
+                cfg.set_path("webdav_sync.interval_minutes", v);
+            }
+        }));
+    }
+    {
+        let mut loaders = fields.loaders.borrow_mut();
+        for (key, sig) in str_pairs {
+            let path = format!("webdav_sync.{key}");
+            loaders.insert(
+                path.clone(),
+                Box::new(move |cfg| {
+                    if let Some(v) = cfg.get_str(&path) {
+                        sig.set(v.to_string());
+                    }
+                }),
+            );
+        }
+        for (key, sig) in list_pairs {
+            let path = format!("webdav_sync.{key}");
+            loaders.insert(
+                path.clone(),
+                Box::new(move |cfg| {
+                    let text = cfg
+                        .get_array(&path)
+                        .map(|a| {
+                            a.iter()
+                                .filter_map(|v| v.as_str())
+                                .collect::<Vec<_>>()
+                                .join(",")
+                        })
+                        .unwrap_or_default();
+                    sig.set(text);
+                }),
+            );
+        }
+        let path = "webdav_sync.auto_enabled".to_string();
+        let sig = ui.auto_enabled;
+        loaders.insert(
+            path.clone(),
+            Box::new(move |cfg| {
+                if let Some(v) = cfg.get_bool(&path) {
+                    sig.set(v);
+                }
+            }),
+        );
+        let path = "webdav_sync.interval_minutes".to_string();
+        let sig = ui.interval_minutes;
+        loaders.insert(
+            path.clone(),
+            Box::new(move |cfg| {
+                if let Some(v) = cfg.get_u64(&path) {
+                    sig.set(v.to_string());
+                }
+            }),
+        );
     }
 }
 
@@ -277,8 +381,8 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
 
 /// 构建同步页的 WebDAV 同步卡片（服务器 / 状态 / 黑白名单三张卡）。
 pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
-    let _ = app;
-    let ui = WebdavUi::new();
+    let ui = WebdavUi::new(app.clone());
+    register_fields(&ui, app);
     let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
 
     let notice = ui.notice;
@@ -414,29 +518,20 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         vec![
             setting_row(
                 "数据同步",
-                Some("定时自动同步；拨动即生效，手动上传/下载始终可用"),
+                Some("定时自动同步；拨动后点「应用/确定」生效，手动上传/下载始终可用"),
                 Element::switch(ae).on_switch_change(move |ctx, on| {
-                    match set_user_config("auto_enabled", if on { "on" } else { "off" }) {
-                        Ok(()) => {
-                            toggle_ui.refresh_status();
-                            if on
-                                && (toggle_ui.username.get().trim().is_empty()
-                                    || toggle_ui.password.get().is_empty())
-                            {
-                                ctx.toast("已开通定时同步功能，填写账号与密码后才会按间隔执行");
-                            } else {
-                                ctx.toast(if on {
-                                    "已开通定时同步功能"
-                                } else {
-                                    "已关闭定时同步功能"
-                                });
-                            }
+                    toggle_ui.refresh_status();
+                    let need_cred = toggle_ui.username.get().trim().is_empty()
+                        || toggle_ui.password.get().is_empty();
+                    ctx.toast(if on {
+                        if need_cred {
+                            "已开通定时同步功能，点「应用」或「确定」后生效；填写账号与密码后才会按间隔执行"
+                        } else {
+                            "已开通定时同步功能，点「应用」或「确定」后生效"
                         }
-                        Err(e) => {
-                            toggle_ui.auto_enabled.set(!on);
-                            ctx.toast_err(format!("保存数据同步开关失败: {e}"));
-                        }
-                    }
+                    } else {
+                        "已关闭定时同步功能，点「应用」或「确定」后生效"
+                    });
                 }),
             ),
             setting_row(
@@ -465,7 +560,7 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
             ),
             setting_row(
                 "同步间隔",
-                None,
+                Some("1–1440 分钟"),
                 Element::row()
                     .cross(Align::Center)
                     .spacing(6)
@@ -498,61 +593,13 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         ],
     );
 
-    // 保存设置落盘本页全部 10 项配置，故按钮行独立成行、右对齐，不混在黑白名单卡里。
-    let save_ui = ui.clone();
-    let save_net = state.net.clone();
-    let save_notice = ui.notice;
-    let save_usage = ui.cloud_usage;
+    // 本页 10 项配置已登记进全局 FieldRegistry，由底栏「应用」「确定」统一保存。
+    // 上传/下载是动作按钮，放在「状态」与「黑白名单」之间：先看状态再操作，名单收尾。
     let buttons = Element::row()
         .width_match()
         .cross(Align::Center)
         .spacing(8)
         .child(Element::col().weight(1.0))
-        .child(Element::button("保存设置").small().on_click(move |_| {
-            save_ui.save();
-            if save_ui.notice.get().starts_with("保存失败") {
-                return;
-            }
-            // 云端可达时顺手确认文件夹：不存在就按设定名建立，不阻塞界面。
-            let n = save_net.clone();
-            let notice = save_notice;
-            let usage = save_usage;
-            n.spawn(
-                move |_| {
-                    let Ok(paths) = ConfigPaths::resolve() else {
-                        return Ok::<Option<(String, String)>, String>(None);
-                    };
-                    let Ok(cfg) = wind_webdav_sync::load_config(&paths) else {
-                        return Ok(None);
-                    };
-                    if cfg.username.trim().is_empty() || cfg.password.is_empty() {
-                        return Ok(None);
-                    }
-                    match ensure_cloud_dir(&paths) {
-                        Ok((dir, count, created, total)) => Ok(Some((
-                            if created {
-                                format!("设置已保存；已创建云端文件夹「{dir}」，文件 {count} 个")
-                            } else {
-                                format!("设置已保存；云端文件夹「{dir}」已存在，文件 {count} 个")
-                            },
-                            format_size(total),
-                        ))),
-                        Err(e) => Ok(Some((
-                            format!("设置已保存；云端文件夹暂未建立：{e}"),
-                            String::new(),
-                        ))),
-                    }
-                },
-                move |result| {
-                    if let Some(Ok(Some((text, used)))) = result {
-                        notice.set(text);
-                        if !used.is_empty() {
-                            usage.set(used);
-                        }
-                    }
-                },
-            );
-        }))
         .child(run_button(&ui, state, "上传", SyncMode::Upload))
         .child(run_button(&ui, state, "下载", SyncMode::Download));
 
@@ -561,6 +608,6 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .spacing(18)
         .child(server_card)
         .child(status_card)
-        .child(list_card)
         .child(buttons)
+        .child(list_card)
 }
