@@ -756,12 +756,13 @@ mod tests {
         //   需要时改配置文件。
         "input.capslock.sentence_second_key",
         "ui.candidate.truncate_keep_tail",
-        // ㉑ WebDAV 数据源同步的 11 个键：由高级页手写的「WebDAV 数据同步」卡片与
+        // ㉑ WebDAV 数据源同步的 12 个键：由高级页手写的「WebDAV 数据同步」卡片与
         //    `wind_input webdav set` 直通承载（含密码、同步根选择与四组名单，清单驱动的控件表达不了）。
         "webdav_sync.server_url",
         "webdav_sync.username",
         "webdav_sync.password",
         "webdav_sync.cloud_dir",
+        "webdav_sync.diydata_dir",
         "webdav_sync.sync_roots",
         "webdav_sync.auto_enabled",
         "webdav_sync.interval_minutes",

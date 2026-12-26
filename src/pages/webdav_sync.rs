@@ -33,6 +33,8 @@ struct WebdavUi {
     local_dir: Signal<String>,
     userdata_dir: Signal<String>,
     userdata_enabled: Signal<bool>,
+    diydata_dir: Signal<String>,
+    diydata_enabled: Signal<bool>,
     cloud_usage: Signal<String>,
     auto_enabled: Signal<bool>,
     interval_minutes: Signal<String>,
@@ -63,6 +65,8 @@ impl WebdavUi {
             local_dir: signal(String::new()),
             userdata_dir: signal(String::new()),
             userdata_enabled: signal(false),
+            diydata_dir: signal(String::new()),
+            diydata_enabled: signal(false),
             cloud_usage: signal("未统计".into()),
             auto_enabled: signal(false),
             interval_minutes: signal(String::new()),
@@ -94,6 +98,9 @@ impl WebdavUi {
         self.cloud_dir.set(c.cloud_dir.clone());
         self.userdata_enabled
             .set(c.sync_roots.iter().any(|r| r == "userdata"));
+        self.diydata_dir.set(c.diydata_dir.clone());
+        self.diydata_enabled
+            .set(c.sync_roots.iter().any(|r| r == "diydata"));
         self.auto_enabled.set(c.auto_enabled);
         self.interval_minutes.set(c.interval_minutes.to_string());
         self.upload_allow.set(list_str(&c.upload_allow));
@@ -229,11 +236,12 @@ fn sync_baseline(app: &Rc<RefCell<AppState>>, keys: &[&str]) {
 /// loaders 供「重载」与数据到达时回填 Signal，与 core `config_schema.rs` 的键一一对应。
 fn register_fields(ui: &WebdavUi, app: &Rc<RefCell<AppState>>) {
     let fields = app.borrow().fields.clone();
-    let str_pairs: [(&str, Signal<String>); 4] = [
+    let str_pairs: [(&str, Signal<String>); 5] = [
         ("server_url", ui.server_url),
         ("username", ui.username),
         ("password", ui.password),
         ("cloud_dir", ui.cloud_dir),
+        ("diydata_dir", ui.diydata_dir),
     ];
     let list_pairs: [(&str, Signal<String>); 4] = [
         ("upload_allow", ui.upload_allow),
@@ -258,10 +266,14 @@ fn register_fields(ui: &WebdavUi, app: &Rc<RefCell<AppState>>) {
             }));
         }
         let ud = ui.userdata_enabled;
+        let dd = ui.diydata_enabled;
         writers.push(Box::new(move |cfg| {
             let mut roots = vec!["data".to_string()];
             if ud.get() {
                 roots.push("userdata".to_string());
+            }
+            if dd.get() {
+                roots.push("diydata".to_string());
             }
             cfg.set_path(
                 "webdav_sync.sync_roots",
@@ -495,6 +507,7 @@ fn run_button(ui: &WebdavUi, state: &AppState, label: &str, mode: SyncMode) -> E
 pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
     let ui = WebdavUi::new(app.clone());
     let ud_state = ui.userdata_enabled;
+    let dd_state = ui.diydata_enabled;
     register_fields(&ui, app);
     let row = |label: &str, input: Element| setting_row(label, None, input.weight(1.0));
 
@@ -591,17 +604,31 @@ pub fn build_section(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     .cross(Align::Center)
                     .spacing(8)
                     .child(Element::label_signal(ui.userdata_dir).weight(1.0))
-                    .child(
-                        Element::switch(ud_state).on_switch_change(move |ctx, on| {
-                            ctx.toast(if on {
-                                "已启用 userdata 同步，点「应用」或「确定」后生效"
-                            } else {
-                                "已停用 userdata 同步，点「应用」或「确定」后生效"
-                            });
-                        }),
-                    ),
+                    .child(Element::switch(ud_state).on_switch_change(move |ctx, on| {
+                        ctx.toast(if on {
+                            "已启用 userdata 同步，点「应用」或「确定」后生效"
+                        } else {
+                            "已停用 userdata 同步，点「应用」或「确定」后生效"
+                        });
+                    })),
             )
             .tooltip("用户主题、用户词库等；启用后与 data 并列同步，同样受黑白名单限制"),
+            setting_row(
+                "自定义目录",
+                None,
+                Element::row()
+                    .cross(Align::Center)
+                    .spacing(8)
+                    .child(Element::text_input(ui.diydata_dir, "D:\\MyData").weight(1.0))
+                    .child(Element::switch(dd_state).on_switch_change(move |ctx, on| {
+                        ctx.toast(if on {
+                            "已启用 diydata 同步，点「应用」或「确定」后生效"
+                        } else {
+                            "已停用 diydata 同步，点「应用」或「确定」后生效"
+                        });
+                    })),
+            )
+            .tooltip("单个本地绝对路径，内容同步到云端 cloud_dir/diydata/；同样受黑白名单限制"),
             server_buttons,
         ],
         {

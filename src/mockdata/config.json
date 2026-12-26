@@ -760,6 +760,7 @@
  "webdav_sync": {
   "auto_enabled": false,
   "cloud_dir": "FlyPY-Data",
+  "diydata_dir": "",
   "download_allow": ["data/themes", "data/**/*_yh*", "data/**/*wdict*", "userdata/**"],
   "download_deny": [],
   "interval_minutes": 30,

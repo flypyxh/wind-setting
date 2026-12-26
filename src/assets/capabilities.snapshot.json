@@ -2737,6 +2737,11 @@
       "type": "str"
     },
     {
+      "default": "",
+      "key": "webdav_sync.diydata_dir",
+      "type": "str"
+    },
+    {
       "default": [
         "data",
         "userdata"
