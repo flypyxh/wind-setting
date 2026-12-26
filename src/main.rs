@@ -256,7 +256,7 @@ pub fn main_reconnect(app: &Rc<RefCell<state::AppState>>) {
     let data = state::LoadedState::fetch();
     let connected = data.connected;
     app.borrow_mut().apply_loaded(data);
-    app.borrow_mut().sync_dark_with_ime_theme();
+    app.borrow_mut().sync_dark_with_system();
     // 启动时 core 没起来的用户，重连成功这一刻才是首启向导该弹的时候。
     wizard::maybe_auto_open(app, connected);
 }
@@ -510,7 +510,7 @@ fn main() {
     let tx = app.channel::<state::LoadedState>(move |_ctx, data| {
         let connected = data.connected;
         app_state_cb.borrow_mut().apply_loaded(data);
-        app_state_cb.borrow_mut().sync_dark_with_ime_theme();
+        app_state_cb.borrow_mut().sync_dark_with_system();
         memstat::mark("[apply_loaded 后]");
         // 首启自动弹设置向导：数据就绪后才能按当前配置预填。
         wizard::maybe_auto_open(&app_state_cb, connected);
@@ -707,12 +707,8 @@ fn main() {
             return;
         };
         st.system_theme_flips.update(|n| *n += 1);
+        st.sync_dark_with_system();
         if appearance_preview::follows_system(st.current_config.get_str("ui.theme.style")) {
-            // 跟随系统模式下，系统明暗变化也同步设置窗（用户手动点过底栏 ☀/🌙 则不覆盖）。
-            if st.setting_config.ui.dark.is_none() {
-                st.dark.set(crate::theme_def::system_dark());
-                st.sync_accent();
-            }
             st.theme_gallery.invalidate();
         }
     });

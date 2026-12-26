@@ -869,28 +869,48 @@ fn build_footer(
     };
     const DOT_OK: u32 = 0x22C55E;
     const DOT_WARN: u32 = 0xF59E0B;
+    // 绿色状态圆点兼作「自动跟随系统明暗」开关：点一下清掉 ui.dark 回到跟随系统，
+    // 圆点颜色仍表示输入法服务运行态；跟随中时加一圈浅绿底作选中反馈。
+    let follow_dot = app.borrow().dark_follows_system;
+    let dot_app = app.clone();
     let status_dot = Element::stack()
+        .clickable()
+        .on_click(move |_| {
+            let mut st = dot_app.borrow_mut();
+            st.save_dark_follow_system();
+        })
+        .child(
+            Element::stack()
+                .size(22, 22)
+                .corner(7.0)
+                .bg(Color::hex(DOT_OK).scale_alpha(0.14))
+                .visible_when(move || follow_dot.get()),
+        )
         .child(dot(
             DOT_OK,
-            "输入法服务就绪，设置可正常保存",
+            "输入法服务就绪；点击恢复自动跟随系统明暗",
             ConnState::Ready,
         ))
-        .child(dot(DOT_WARN, "正在读取输入法设置…", ConnState::Loading))
         .child(dot(
             DOT_WARN,
-            "离线预览（示例数据），修改不会保存",
+            "正在读取输入法设置…；点击恢复自动跟随系统明暗",
+            ConnState::Loading,
+        ))
+        .child(dot(
+            DOT_WARN,
+            "离线预览（示例数据）；点击恢复自动跟随系统明暗",
             ConnState::Mock,
         ))
         .child(dot(
             DOT_WARN,
-            "输入法未在运行，设置无法保存",
+            "输入法未在运行；点击恢复自动跟随系统明暗",
             ConnState::Down,
         ));
 
-    // 明暗切换：两段胶囊（☀ | 🌙），高亮的那一段就是**当前**状态。
-    // 旧版是单个按钮、显示「点了会变成什么」——浅色下写着「深色」，常被读成当前是深色。
-    // 切换即持久化——选择写进 wind_setting.toml 的 ui.dark，下次启动不再跟随系统。
+    // 明暗切换：绿色圆点 = 自动跟随系统，☀ | 🌙 = 固定浅色 / 深色（高亮即当前档）。
+    // 点绿色圆点回到跟随系统（清 ui.dark），点 ☀/🌙 写 Some(false/true) 持久化。
     // 换肤走 `sync_accent`：跟随输入法时，强调色要按新的明暗档重新修正。
+    let follow = app.borrow().dark_follows_system;
     let seg = |glyph: &'static str, tip: &'static str, want_dark: bool| {
         let app_c = app.clone();
         let cell = |fg: Role| {
@@ -907,7 +927,7 @@ fn build_footer(
         };
         let on = cell(Role::Accent)
             .bg_role_alpha(Role::Accent, windui::theme::SELECTED_ALPHA)
-            .visible_when(move || dark.get() == want_dark);
+            .visible_when(move || !follow.get() && dark.get() == want_dark);
         let off = cell(Role::TextMuted)
             .clickable()
             .on_click(move |_| {
@@ -916,7 +936,7 @@ fn build_footer(
                 st.save_dark_mode(want_dark);
                 st.sync_accent();
             })
-            .visible_when(move || dark.get() != want_dark);
+            .visible_when(move || follow.get() || dark.get() != want_dark);
         Element::stack().child(on).child(off)
     };
     let theme_btn = Element::row()

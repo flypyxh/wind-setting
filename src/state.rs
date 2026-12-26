@@ -755,6 +755,8 @@ pub struct AppState {
     pub jump: Signal<Option<crate::search::JumpRequest>>,
     /// 暗色模式（设置窗口自身明暗，运行时切换）。
     pub dark: Signal<bool>,
+    /// 设置窗明暗是否跟随系统（`wind_setting.toml` 的 `ui.dark` 为 `None`）。
+    pub dark_follows_system: Signal<bool>,
     /// 底栏左下角的运行态（驱动状态圆点的颜色与悬停提示）。见 [`ConnState`]。
     pub conn: Signal<ConnState>,
     /// 瞬时反馈（保存成功/没有变更/保存失败/已重新加载/已恢复本页等），走 toast 而非底栏。
@@ -1226,6 +1228,7 @@ impl AppState {
             .ui
             .dark
             .unwrap_or_else(crate::theme_def::system_dark);
+        let initial_dark_follow = setting_load.config.ui.dark.is_none();
         let initial_accent =
             crate::accent::AccentMode::from_config(setting_load.config.ui.accent.as_deref());
         let initial_look = setting_load.config.ui.look.indices();
@@ -1298,6 +1301,7 @@ impl AppState {
             search,
             jump: signal(None),
             dark: signal(initial_dark),
+            dark_follows_system: signal(initial_dark_follow),
             conn: signal(ConnState::Loading),
             feedback: signal(None),
             conflict: signal(String::new()),
@@ -1620,26 +1624,27 @@ impl AppState {
     /// 持久化明暗选择。写 `Some` 即表示用户显式选过，此后不再跟随系统。
     pub fn save_dark_mode(&mut self, dark: bool) {
         self.save_ui_state(|ui| ui.dark = Some(dark));
+        self.dark_follows_system.set(false);
     }
 
-    /// 输入法主题设为「跟随系统」时，设置窗也跟随系统，并清掉此前显式写下的 `ui.dark`：
-    /// 否则 `wind_setting.toml` 里残留的 `dark = false` 会把深色系统下的设置窗锁成浅色。
-    /// 输入法主题显式选了 light / dark 时不干预设置窗自己的明暗选择。
-    /// 由 `main` 在配置到达后调用（单测直接调 `apply_loaded` 不受影响）。
-    pub fn sync_dark_with_ime_theme(&mut self) {
-        if !crate::appearance_preview::follows_system(self.current_config.get_str("ui.theme.style"))
-        {
-            return;
-        }
-        let want = crate::theme_def::system_dark();
-        let changed = self.dark.get() != want;
-        if changed {
-            self.dark.set(want);
-        }
+    /// 底栏绿色圆点「跟随系统」：清掉显式明暗选择（`ui.dark` 回到 `None`），设置窗随系统明暗。
+    pub fn save_dark_follow_system(&mut self) {
         if self.setting_config.ui.dark.is_some() {
             self.save_ui_state(|ui| ui.dark = None);
         }
-        if changed {
+        self.dark_follows_system.set(true);
+        self.dark.set(crate::theme_def::system_dark());
+        self.sync_accent();
+    }
+
+    /// 处于「跟随系统」时，把设置窗明暗同步到当前系统档（启动时与系统切换时调用）。
+    pub fn sync_dark_with_system(&self) {
+        if !self.dark_follows_system.get() {
+            return;
+        }
+        let want = crate::theme_def::system_dark();
+        if self.dark.get() != want {
+            self.dark.set(want);
             self.sync_accent();
         }
     }
