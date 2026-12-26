@@ -760,16 +760,17 @@
  "webdav_sync": {
   "auto_enabled": false,
   "cloud_dir": "FlyPY-Data",
-  "download_allow": [],
+  "download_allow": ["data/themes", "data/**/*_yh*", "data/**/*wdict*", "userdata/**"],
   "download_deny": [],
   "interval_minutes": 30,
   "password": "",
   "server_url": "https://dav.jianguoyun.com/dav/",
-  "upload_allow": [],
-  "upload_deny": [],
+  "upload_allow": ["data/themes", "data/**/*_yh*", "data/**/*wdict*", "userdata/**"],
+  "upload_deny": ["data/themes/小鹤-橙/**", "data/themes/小鹤-简/**", "data/themes/小鹤-红/**", "data/themes/小鹤-绿/**", "data/themes/小鹤-蓝/**", "data/themes/清风-蓝/**", "data/**/*schema*", "**/.backup/**"],
   "username": "",
   "sync_roots": [
-   "data"
+   "data",
+   "userdata"
   ]
  }
 }

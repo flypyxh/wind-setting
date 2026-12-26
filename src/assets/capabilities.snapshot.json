@@ -2738,7 +2738,8 @@
     },
     {
       "default": [
-        "data"
+        "data",
+        "userdata"
       ],
       "key": "webdav_sync.sync_roots",
       "type": "strlist"
@@ -2754,17 +2755,36 @@
       "type": "int"
     },
     {
-      "default": [],
+      "default": [
+        "data/themes",
+        "data/**/*_yh*",
+        "data/**/*wdict*",
+        "userdata/**"
+      ],
       "key": "webdav_sync.upload_allow",
       "type": "strlist"
     },
     {
-      "default": [],
+      "default": [
+        "data/themes/小鹤-橙/**",
+        "data/themes/小鹤-简/**",
+        "data/themes/小鹤-红/**",
+        "data/themes/小鹤-绿/**",
+        "data/themes/小鹤-蓝/**",
+        "data/themes/清风-蓝/**",
+        "data/**/*schema*",
+        "**/.backup/**"
+      ],
       "key": "webdav_sync.upload_deny",
       "type": "strlist"
     },
     {
-      "default": [],
+      "default": [
+        "data/themes",
+        "data/**/*_yh*",
+        "data/**/*wdict*",
+        "userdata/**"
+      ],
       "key": "webdav_sync.download_allow",
       "type": "strlist"
     },
