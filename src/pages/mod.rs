@@ -1435,7 +1435,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                     }
                 })
                 .child(
-                    Element::label("基于清风输入法 (WindInput) 的非官方分支，与原项目及其作者无关；程序源码依照 GPL-3.0 开源\n小鹤音形方案与词库为专有内容，未经许可不得复制、再分发或商用")
+                    Element::label("基于小鹤音形方案 + 清风输入法（WindInput）的非官方分支")
                         .font_size(13.0)
                         .fg_role(Role::TextMuted)
                         .width_match()
@@ -1456,7 +1456,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
 
     // 2×2 链接网格：小鹤入门 / 腾讯频道 / 版本发布 / QQ 交流群。
     let manual = about_link_card(
-        Color::hex(0x6D28D9),
+        Color::hex(0x8B5CF6),
         ICON_MANUAL,
         "小鹤入门",
         "规则与使用",
@@ -1552,6 +1552,23 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .child(sponsor)
         .child(Element::flex_spacer());
 
+    // 免责与许可声明：紧贴版权行上方，居中两行小字；与顶部身份说明分开，避免顶栏拥挤。
+    let notice = Element::stack()
+        .width_match()
+        .height(36)
+        .child(
+            Element::label("本作品与原项目及其作者无关；程序源码依照 GPL-3.0 开源\n小鹤音形方案与词库为专有内容，未经许可不得复制、再分发或商用")
+                .font_size(12.0)
+                .fg_role(Role::TextMuted)
+                .max_lines(2)
+                .align(Align::Center),
+        );
+    let footer_block = Element::col()
+        .width_match()
+        .spacing(10)
+        .child(notice)
+        .child(footer);
+
     // 外层品牌卡：承载全部内容，浮于内容区 SurfaceAlt 之上。
     let panel = crate::widgets::flat_panel()
         .corner(16.0)
@@ -1561,7 +1578,7 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .child(header)
         .child(banner)
         .child(grid)
-        .child(footer);
+        .child(footer_block);
 
     let mut body = Element::col().width_match().spacing(18);
     if crate::widgets::PAGE_HEADER_ENABLED {
