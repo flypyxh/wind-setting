@@ -1553,6 +1553,8 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
         .child(Element::flex_spacer());
 
     // 免责与许可声明：紧贴版权行上方，居中两行小字；与顶部身份说明分开，避免顶栏拥挤。
+    // align 只把 label 元素框在 stack 里居中，文字本身默认 Start（左对齐），两行会左边缘齐平；
+    // text_align 才管文字水平对齐，DWRITE_TEXT_ALIGNMENT_CENTER 对 \n 硬换行的每一行都生效。
     let notice = Element::stack()
         .width_match()
         .height(36)
@@ -1561,7 +1563,8 @@ fn about_page(app: &Rc<RefCell<AppState>>, state: &AppState) -> Element {
                 .font_size(12.0)
                 .fg_role(Role::TextMuted)
                 .max_lines(2)
-                .align(Align::Center),
+                .align(Align::Center)
+                .text_align(Align::Center),
         );
     let footer_block = Element::col()
         .width_match()
