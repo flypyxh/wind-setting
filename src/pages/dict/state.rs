@@ -726,8 +726,8 @@ impl DictManagerState {
             io_auto_at: Rc::new(Cell::new(None)),
             io_scope_note: signal(String::new()),
             io_user_words: signal(true),
-            io_temp_words: signal(true),
-            io_freq: signal(true),
+            io_temp_words: signal(false),
+            io_freq: signal(false),
             io_shadow: signal(true),
             io_dual: signal(true),
             dual_add_visible: signal(false),
@@ -3615,11 +3615,13 @@ impl DictManagerState {
     // ── 方案级「导入/导出」统一对话框（多类型可选；对齐 Go 融合式对话框）──
 
     /// 当前方案域适用的数据类型 (key, 标签, 勾选信号)。短语/无方案域返回空。
+    ///
+    /// 与 `dialogs.rs::io_type_row` 的三项勾选一致：仅用户词库 / 候选调整 / 暗词条。
+    /// 临时词库与词频不再出现在导入导出勾选中，避免隐藏的 true 信号把空段写进导出文件；
+    /// core 侧导入端仍兼容读取这两段。
     pub fn io_section_defs(&self) -> Vec<(&'static str, &'static str, Signal<bool>)> {
         let all = [
             ("userWords", "用户词库", self.io_user_words),
-            ("tempWords", "临时词库", self.io_temp_words),
-            ("freq", "词频", self.io_freq),
             ("shadow", "候选调整", self.io_shadow),
             ("dual", "暗词条", self.io_dual),
         ];
@@ -3804,8 +3806,8 @@ impl DictManagerState {
     /// 勾选重置为全部适用类型。
     fn reset_io_checks(&self) {
         self.io_user_words.set(true);
-        self.io_temp_words.set(true);
-        self.io_freq.set(true);
+        self.io_temp_words.set(false);
+        self.io_freq.set(false);
         self.io_shadow.set(true);
         self.io_dual.set(true);
     }
@@ -4248,8 +4250,8 @@ impl DictManagerState {
                 .unwrap_or(false)
         };
         self.io_user_words.set(present("userWords"));
-        self.io_temp_words.set(present("tempWords"));
-        self.io_freq.set(present("freq"));
+        self.io_temp_words.set(false);
+        self.io_freq.set(false);
         self.io_shadow.set(present("shadow"));
         self.io_dual.set(present("dual"));
     }
