@@ -33,6 +33,7 @@ pub(crate) fn edit_target(cat: WordCategory, schema: Option<&str>) -> Option<Val
     let kind = match cat {
         WordCategory::UserDict => "words",
         WordCategory::Shadow => "shadow",
+        WordCategory::Dual => "dual",
         WordCategory::Temp => "temp",
         WordCategory::Freq => "freq",
         WordCategory::PhraseUser => return Some(json!({ "kind": "phrases" })),
@@ -55,6 +56,10 @@ pub(crate) fn edit_note(file: &str) -> Option<&'static str> {
         Some(
             "这是程序自动学习的数据。编辑期间继续打字，新学到的内容会在完成后合并进来；\
              删掉的词如果期间又用到，会带着新的次数重新出现。",
+        )
+    } else if name == "dual.table.yaml" {
+        Some(
+            "每行格式：前缀#后缀#编码#排序#替换（或 & 联想链）；同前缀 + 编码 + 排序时，这里的规则覆盖系统暗词条。",
         )
     } else if file.starts_with("charsets/") {
         Some("这里只记你对这个分类的改动，默认内容不在文件里。默认分类的范围不能改。")

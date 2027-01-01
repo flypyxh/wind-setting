@@ -346,6 +346,7 @@ fn build_toolbar(mgr: &DictManagerState) -> Element {
             use super::spec::WordCategory as C;
             match m_add.current_category() {
                 C::Shadow => m_add.open_shadow_add(),
+                C::Dual => m_add.open_dual_add(),
                 // 预选类别：取当前列表里第一个类别，用户可在对话框里改。
                 // 不固定成 date——用户搜过/滚到某一类时，那一类才是他要加的。
                 C::QuickFormat => {
@@ -704,27 +705,24 @@ fn col_weights_key(spec: &CategorySpec) -> String {
     format!("{:?}|{}", spec.category, heads.join("|"))
 }
 
-/// 右栏头部的「用户加词 / 删词调频」切换（仅方案域显示；混输域只有删词调频，无需切换）。
+/// 右栏头部的「用户加词 / 删词调频 / 暗词条」切换（仅方案域显示；混输域只有删词调频，无需切换）。
 ///
 /// 显示名按用户定制改过（原「主词库 / 候选调整」），但内核 `sub_tab` 的下标语义不变。
 ///
-/// 定制版把中栏 category_nav 整列移除，原中栏里要保留的两项提到这里。**刻意不用
-/// `Element::segmented`**：它写的是「第几段」的下标（0/1），而内核 `sub_tab` 的下标是
-/// 0=用户词库、3=候选调整（中间还有临时词库、词频），绑上去会把「候选调整」错写成 1
-/// 即临时词库。这里用两枚按钮显式写 3 与 0，内核 `tabs_for_kind` 与 `sub_tab` 语义一行不改，
+/// 定制版把中栏 category_nav 整列移除，原中栏里要保留的项提到这里。**刻意不用
+/// `Element::segmented`**：它写的是「第几段」的下标（0/1/2），而内核 `sub_tab` 的下标是
+/// 0=用户词库、3=候选调整、4=暗词条（中间还有临时词库、词频），绑上去会把「候选调整」错写成 1
+/// 即临时词库。这里用三枚按钮显式写 0 / 3 / 4，内核 `tabs_for_kind` 与 `sub_tab` 语义一行不改，
 /// 避开几十处按下标硬编码的测试与数据逻辑。
 ///
 /// 高亮判据走 `current_tab()`（它把越界下标钳到末项），而非直接读 `sub_tab`——这样从深链
-/// 或临时词库/词频（已无入口，但数据逻辑仍可能在内部置位）落过来时，头部不会两枚都不亮。
+/// 或临时词库/词频（已无入口，但数据逻辑仍可能在内部置位）落过来时，头部不会三枚都不亮。
 fn build_head_switch(mgr: &DictManagerState) -> Element {
     let show = mgr.clone();
 
     // 一枚 tab：选中/未选中两层叠放，靠 visible_when 切换（windui 无响应式样式）。
     // 两层都参与布局占位并各自挂 on_click——若让未选中层直接消失，切换时整行按钮会横移。
-    let one = |label: &'static str, is_shadow: bool| {
-        // 主词库显式写 0、候选调整显式写 3：内核 sub_tab 的中间两位（临时词库/词频）
-        // 虽已无入口，数据逻辑仍在用，不能靠 segmented 的段序号覆盖。
-        let target = if is_shadow { 3 } else { 0 };
+    let one = |label: &'static str, target: usize, tab: LogicalTab| {
         let (m_sel, m_sel_click) = (mgr.clone(), mgr.clone());
         let (m_off, m_off_click) = (mgr.clone(), mgr.clone());
 
@@ -757,11 +755,11 @@ fn build_head_switch(mgr: &DictManagerState) -> Element {
         let selected = row(true)
             .clickable()
             .on_click(move |_| m_sel_click.sub_tab.set(target))
-            .visible_when(move || (m_sel.current_tab() == LogicalTab::Shadow) == is_shadow);
+            .visible_when(move || m_sel.current_tab() == tab);
         let normal = row(false)
             .clickable()
             .on_click(move |_| m_off_click.sub_tab.set(target))
-            .visible_when(move || (m_off.current_tab() == LogicalTab::Shadow) != is_shadow);
+            .visible_when(move || m_off.current_tab() != tab);
 
         Element::stack().child(normal).child(selected)
     };
@@ -769,8 +767,9 @@ fn build_head_switch(mgr: &DictManagerState) -> Element {
     Element::row()
         .cross(Align::Center)
         .spacing(4)
-        .child(one("用户加词", false))
-        .child(one("删词调频", true))
+        .child(one("用户加词", 0, LogicalTab::UserDict))
+        .child(one("删词调频", 3, LogicalTab::Shadow))
+        .child(one("暗词条", 4, LogicalTab::Dual))
         .visible_when(move || {
             let k = show.domain_kind();
             matches!(
@@ -803,7 +802,16 @@ fn activate_row(mgr: &DictManagerState, disp: usize) {
     let Some(row) = mgr.display_row(disp) else {
         return;
     };
-    if spec.ops.remove_rule {
+    if spec.category == WordCategory::Dual {
+        mgr.open_dual_edit(
+            &row.text,
+            &row.dual_prefix,
+            &row.dual_suffix,
+            &row.code,
+            row.position,
+            row.dual_replace,
+        );
+    } else if spec.ops.remove_rule {
         // 传 row.text（规则里的原始文本）而非 display_text()：那是给人看的模板原文，
         // 提交回去会把规则的 word 写成模板串。cand_id 原样带上，别把它擦掉。
         mgr.open_shadow_edit(&row.code, &row.text, &row.kind, row.position, &row.cand_id);
@@ -1134,6 +1142,22 @@ fn row_menu_items(mgr: &DictManagerState, disp: usize) -> Vec<MenuItem> {
                     );
                 }
             }
+        } else if spec.category == super::spec::WordCategory::Dual {
+            let r = row.clone();
+            ops.push(MenuItem::run(
+                "编辑…",
+                move |_ctx| {
+                    m.open_dual_edit(
+                        &r.text,
+                        &r.dual_prefix,
+                        &r.dual_suffix,
+                        &r.code,
+                        r.position,
+                        r.dual_replace,
+                    )
+                },
+                false,
+            ));
         } else if spec.ops.remove_rule {
             // Shadow 类别：`row.text` 是规则原文（列表显示的模板原文不能回填，见 activate_row），
             // `cand_id` 必须带上，否则提交会擦掉短语规则的稳定 id。
@@ -1471,7 +1495,7 @@ fn build_row_actions(mgr: &DictManagerState, disp: usize) -> Element {
         );
     }
 
-    // 编辑（快捷输入走 open_quick_edit，候选调整走 open_shadow_edit，其余走 open_edit）
+    // 编辑（快捷输入走 open_quick_edit，候选调整走 open_shadow_edit，暗词条走 open_dual_edit，其余走 open_edit）
     if rops.edit {
         let m = mgr.clone();
         if spec.category == super::spec::WordCategory::QuickFormat {
@@ -1496,6 +1520,23 @@ fn build_row_actions(mgr: &DictManagerState, disp: usize) -> Element {
                     .small()
                     .outline_soft()
                     .on_click(move |_| m.toggle_common_row(&row_c)),
+            );
+        } else if spec.category == super::spec::WordCategory::Dual {
+            let r = row.clone();
+            r = r.child(
+                Element::button("编辑")
+                    .small()
+                    .outline_soft()
+                    .on_click(move |_| {
+                        m.open_dual_edit(
+                            &r.text,
+                            &r.dual_prefix,
+                            &r.dual_suffix,
+                            &r.code,
+                            r.position,
+                            r.dual_replace,
+                        )
+                    }),
             );
         } else if spec.ops.remove_rule {
             // Shadow 类别：预填现值打开 shadow 对话框。

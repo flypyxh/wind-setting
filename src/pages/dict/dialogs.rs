@@ -40,6 +40,7 @@ pub fn build_dict_dialogs(mgr: &DictManagerState) -> Element {
         .child(build_quick_dialog(mgr))
         .child(build_common_dialog(mgr))
         .child(build_shadow_dialog(mgr))
+        .child(build_dual_dialog(mgr))
         .child(build_view_dialog(mgr))
         .child(build_export_dialog(mgr))
         .child(build_import_dialog(mgr))
@@ -267,6 +268,7 @@ fn io_type_row(mgr: &DictManagerState) -> Element {
         .spacing(18)
         .child(cb("用户词库", mgr.io_user_words, "userWords", mgr.clone()))
         .child(cb("候选调整", mgr.io_shadow, "shadow", mgr.clone()))
+        .child(cb("暗词条", mgr.io_dual, "dual", mgr.clone()))
 }
 
 /// 导出对话框（方案级）：标题含方案说明 + 数据类型勾选 + 导出到文件。
@@ -863,6 +865,91 @@ fn build_shadow_dialog(mgr: &DictManagerState) -> Element {
 
     let frame = dialog_frame(420, dialog_header(mgr.shadow_title), body, Some(footer));
     Element::dialog(mgr.shadow_add_visible, frame)
+}
+
+/// 暗词条手动添加/编辑：前缀 / 后缀 / 编码 / 排序 / 替换，五列与系统暗词表一一对应。
+/// 走 `submit_dual`（与 `submit_word` / `submit_shadow` 各自独立）。
+fn build_dual_dialog(mgr: &DictManagerState) -> Element {
+    let submit = mgr.clone();
+    let cancel = mgr.clone();
+    let sub_prefix = mgr.clone();
+    let sub_suffix = mgr.clone();
+    let sub_code = mgr.clone();
+    let sub_pos = mgr.clone();
+    let toggle_replace = mgr.dual_replace;
+
+    let field = |label: &str, input: Element| {
+        Element::row()
+            .width_match()
+            .cross(Align::Center)
+            .spacing(8)
+            .child(
+                Element::label(label)
+                    .font_size(12.5)
+                    .fg_role(Role::TextMuted)
+                    .width(64),
+            )
+            .child(input)
+    };
+
+    let body = dialog_body()
+        .child(field(
+            "前缀",
+            Element::text_input(mgr.dual_prefix, "已上屏的前缀")
+                .weight(1.0)
+                .on_submit(move |_| sub_prefix.submit_dual()),
+        ))
+        .child(field(
+            "后缀",
+            Element::text_input(mgr.dual_suffix, "双检出的候选")
+                .weight(1.0)
+                .on_submit(move |_| sub_suffix.submit_dual()),
+        ))
+        .child(field(
+            "编码",
+            Element::text_input(mgr.dual_code, "接着敲的编码")
+                .weight(1.0)
+                .on_submit(move |_| sub_code.submit_dual()),
+        ))
+        .child(field(
+            "排序",
+            Element::row()
+                .cross(Align::Center)
+                .spacing(8)
+                .child(
+                    Element::text_input(mgr.dual_pos, "1")
+                        .width(100)
+                        .on_submit(move |_| sub_pos.submit_dual()),
+                )
+                .child(
+                    Element::label("第几位候选，同一前缀+编码+排序覆盖系统暗词条")
+                        .font_size(11.0)
+                        .fg_role(Role::TextMuted),
+                ),
+        ))
+        .child(field(
+            "替换",
+            Element::checkbox("上屏时删掉前缀", mgr.dual_replace)
+                .small()
+                .on_toggle(move |_| toggle_replace.set(!toggle_replace.get())),
+        ));
+
+    let footer = dialog_footer()
+        .child(Element::leaf().weight(1.0))
+        .child(
+            Element::button("取消")
+                .small()
+                .outline_soft()
+                .on_click(move |_| cancel.cancel_dual_add()),
+        )
+        .child(
+            Element::button("确定")
+                .small()
+                .on_click(move |_| submit.submit_dual()),
+        );
+
+    let frame = dialog_frame(460, dialog_header(mgr.dual_title), body, Some(footer));
+    Element::dialog(mgr.dual_add_visible, frame)
 }
 
 /// 系统短语只读查看对话框：编码 / 内容 / 权重 / 次序用 text_input 展示（可选中复制）。

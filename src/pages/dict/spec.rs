@@ -25,6 +25,8 @@ pub enum WordCategory {
     Freq,
     /// 候选调整 / 影子规则（按方案·分页，只读 + 撤销）。
     Shadow,
+    /// 用户暗词条（按方案·分页，双检规则，用户同键覆盖系统暗词条）。
+    Dual,
     /// 快捷输入格式（全局；调序 / 停用 / 恢复，默认条目不可增删）。
     QuickFormat,
     /// 常用字覆盖（全局；只列**用户改过的字**，默认那 8104 字不进列表）。
@@ -73,6 +75,7 @@ pub enum LogicalTab {
     Temp,
     Freq,
     Shadow,
+    Dual,
     QuickFormat,
     CommonChars,
     Charsets,
@@ -90,6 +93,7 @@ impl LogicalTab {
             LogicalTab::Temp => "临时词库",
             LogicalTab::Freq => "词频",
             LogicalTab::Shadow => "候选调整",
+            LogicalTab::Dual => "暗词条",
             LogicalTab::QuickFormat => "快捷输入",
             LogicalTab::CommonChars => "常用字",
             // 域名是「字符集」，tab 叫「字符分类」，两层各有其名。
@@ -107,6 +111,7 @@ impl LogicalTab {
             LogicalTab::Temp => WordCategory::Temp,
             LogicalTab::Freq => WordCategory::Freq,
             LogicalTab::Shadow => WordCategory::Shadow,
+            LogicalTab::Dual => WordCategory::Dual,
             LogicalTab::QuickFormat => WordCategory::QuickFormat,
             LogicalTab::CommonChars => WordCategory::CommonChars,
             LogicalTab::Charsets => WordCategory::Charsets,
@@ -134,6 +139,7 @@ impl LogicalTab {
             LogicalTab::Temp => "temp",
             LogicalTab::Freq => "freq",
             LogicalTab::Shadow => "shadow",
+            LogicalTab::Dual => "dual",
             LogicalTab::QuickFormat => "quick",
             LogicalTab::CommonChars => "common-chars",
             LogicalTab::Charsets => "charsets",
@@ -151,6 +157,7 @@ impl LogicalTab {
         LogicalTab::Temp,
         LogicalTab::Freq,
         LogicalTab::Shadow,
+        LogicalTab::Dual,
         LogicalTab::QuickFormat,
         LogicalTab::CommonChars,
         LogicalTab::Charsets,
@@ -269,6 +276,12 @@ pub struct WordRow {
     pub togglable: bool,
     /// 系统词条：所在表（主表为文件名，`rime_pinyin` 子表为相对名）。
     pub table: String,
+    /// 暗词条专用：前缀（读 `prefix`）。
+    pub dual_prefix: String,
+    /// 暗词条专用：后缀（读 `suffix`）。
+    pub dual_suffix: String,
+    /// 暗词条专用：上屏时是否删掉已匹配前缀（读 `replace`）。
+    pub dual_replace: bool,
 }
 
 impl WordRow {
@@ -325,6 +338,15 @@ impl WordRow {
                 cand_id: s("candId"),
                 position: i("position"),
                 kind: s("type"),
+                ..Default::default()
+            },
+            WordCategory::Dual => WordRow {
+                code: s("code"),
+                text: s("line"),
+                position: i("pos"),
+                dual_prefix: s("prefix"),
+                dual_suffix: s("suffix"),
+                dual_replace: b("replace"),
                 ..Default::default()
             },
             // 快捷输入：`code` 复用为格式 id、`kind` 为格式类别、`position` 为**列表行号**。
@@ -466,6 +488,9 @@ impl WordRow {
             WordField::Enabled => if self.enabled { "是" } else { "否" }.to_string(),
             WordField::Group => self.group.clone(),
             WordField::Table => self.table.clone(),
+            WordField::DualPrefix => self.dual_prefix.clone(),
+            WordField::DualSuffix => self.dual_suffix.clone(),
+            WordField::DualReplace => if self.dual_replace { "是" } else { "否" }.to_string(),
             WordField::Kind if self.is_all_codes() => ALL_CODES_KIND.to_string(),
             WordField::Kind => kind_label(&self.kind).to_string(),
             WordField::LastUsed => self.last_used.clone(),
@@ -644,6 +669,12 @@ pub enum WordField {
     Group,
     /// 系统词条：所在表。
     Table,
+    /// 暗词条：前缀。
+    DualPrefix,
+    /// 暗词条：后缀。
+    DualSuffix,
+    /// 暗词条：替换（是否删前缀）。
+    DualReplace,
 }
 
 impl WordField {
@@ -670,6 +701,9 @@ impl WordField {
             WordField::ClassOverrides => "overrideCount",
             WordField::Group => "group",
             WordField::Table => "table",
+            WordField::DualPrefix => "prefix",
+            WordField::DualSuffix => "suffix",
+            WordField::DualReplace => "replace",
         }
     }
 
@@ -1208,6 +1242,60 @@ const SPEC_QUICK_HISTORY: CategorySpec = CategorySpec {
         list: "quickHistory.listPaged",
         remove: "quickHistory.delete",
         clear: "quickHistory.clear",
+        ..RpcNames::EMPTY
+    },
+};
+
+const COLS_DUAL: &[ColumnSpec] = &[
+    ColumnSpec {
+        header: "前缀",
+        weight: 1.4,
+        field: WordField::DualPrefix,
+    },
+    ColumnSpec {
+        header: "后缀",
+        weight: 1.6,
+        field: WordField::DualSuffix,
+    },
+    ColumnSpec {
+        header: "编码",
+        weight: 1.0,
+        field: WordField::Code,
+    },
+    ColumnSpec {
+        header: "排序",
+        weight: 0.6,
+        field: WordField::Position,
+    },
+    ColumnSpec {
+        header: "替换",
+        weight: 0.6,
+        field: WordField::DualReplace,
+    },
+];
+
+/// 用户暗词条（双检规则）：服务端分页 + 服务端搜索，同 `(prefix, code, pos)` 覆盖系统暗词条。
+const SPEC_DUAL: CategorySpec = CategorySpec {
+    category: WordCategory::Dual,
+    title: "暗词条",
+    scoped_by_schema: true,
+    paged: true,
+    searchable: true,
+    client_search: false,
+    columns: COLS_DUAL,
+    ops: OpFlags {
+        add: true,
+        edit: true,
+        remove: true,
+        clear: true,
+        ..OpFlags::NONE
+    },
+    rpc: RpcNames {
+        list: "dual.listPaged",
+        add: "dual.add",
+        update: "dual.update",
+        remove: "dual.delete",
+        clear: "dual.clear",
         ..RpcNames::EMPTY
     },
 };
@@ -1778,6 +1866,7 @@ pub fn spec_for(cat: WordCategory) -> &'static CategorySpec {
         WordCategory::Temp => &SPEC_TEMP,
         WordCategory::Freq => &SPEC_FREQ,
         WordCategory::Shadow => &SPEC_SHADOW,
+        WordCategory::Dual => &SPEC_DUAL,
         WordCategory::QuickFormat => &SPEC_QUICK,
         WordCategory::CommonChars => &SPEC_COMMON,
         WordCategory::Charsets => &SPEC_CHARSETS,
@@ -1811,6 +1900,7 @@ mod tests {
                 LogicalTab::Temp => 3,
                 LogicalTab::Freq => 4,
                 LogicalTab::Shadow => 5,
+                LogicalTab::Dual => 12,
                 LogicalTab::QuickFormat => 6,
                 LogicalTab::CommonChars => 7,
                 LogicalTab::Charsets => 8,
@@ -1821,12 +1911,12 @@ mod tests {
         }
         assert_eq!(
             LogicalTab::ALL.len(),
-            12,
+            13,
             "加了新的 LogicalTab 变体就要加进 ALL，否则 --type 反查不到它"
         );
         let mut seen: Vec<usize> = LogicalTab::ALL.iter().map(|t| seq(*t)).collect();
         seen.sort_unstable();
-        assert_eq!(seen, (0..12).collect::<Vec<_>>(), "ALL 里有重复或缺项");
+        assert_eq!(seen, (0..13).collect::<Vec<_>>(), "ALL 里有重复或缺项");
 
         // 每个 cli_id 都能反查回自己——大小写不敏感那条也顺带覆盖。
         for t in LogicalTab::ALL {

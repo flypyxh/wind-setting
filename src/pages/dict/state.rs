@@ -279,6 +279,8 @@ pub struct DictManagerState {
     pub io_freq: Signal<bool>,
     /// 候选调整
     pub io_shadow: Signal<bool>,
+    /// 暗词条
+    pub io_dual: Signal<bool>,
     /// 导出对话框可见（导入复用 import_confirm_visible）。
     pub export_visible: Signal<bool>,
     /// 导入/导出对话框标题（含当前方案/类型说明，如「导出 · 五笔86 · 码表」）。
@@ -410,6 +412,17 @@ pub struct DictManagerState {
     pub shadow_mask_warned: Signal<String>,
     /// 候选调整编辑模式的原始键 (code, word)；None = 新增模式。
     shadow_orig: Rc<RefCell<Option<(String, String)>>>,
+
+    // ── 暗词条手动添加/编辑对话框 ──
+    pub dual_add_visible: Signal<bool>,
+    pub dual_title: Signal<String>,
+    pub dual_prefix: Signal<String>,
+    pub dual_suffix: Signal<String>,
+    pub dual_code: Signal<String>,
+    pub dual_pos: Signal<String>,
+    pub dual_replace: Signal<bool>,
+    /// 正在编辑的暗词条原始行；None = 新增模式。
+    dual_orig: Rc<RefCell<Option<String>>>,
     /// 正在编辑的候选调整规则的稳定 id（短语规则才有；新增模式为空）。
     ///
     /// **提交时必须原样回传**：这条路先按 id/word 匹配掉同一条旧规则再插入新规则，不带
@@ -615,12 +628,12 @@ pub fn tabs_for_kind(kind: DomainKind) -> Vec<LogicalTab> {
         // 邮箱模式开关即开始积累，网址历史还要多开一道 history_enabled，快捷输入历史要
         // 用户自己在候选来源里勾上 quick_input.history，默认三者都空。
         DomainKind::Completion => vec![MailSuffix, UrlHistory, QuickHistory],
-        DomainKind::Pinyin => vec![UserDict, Temp, Freq, Shadow],
+        DomainKind::Pinyin => vec![UserDict, Temp, Freq, Shadow, Dual],
         DomainKind::Mixed => vec![Shadow],
-        // 英文自动造词（schema.english.auto_learn）落英文临时词库，故与码表/拼音一样四类。
-        DomainKind::English => vec![UserDict, Temp, Freq, Shadow],
-        // 码表与未知：全四类（未知从宽，不隐藏数据）。
-        DomainKind::Codetable | DomainKind::Other => vec![UserDict, Temp, Freq, Shadow],
+        // 英文自动造词（schema.english.auto_learn）落英文临时词库，故与码表/拼音一样五类。
+        DomainKind::English => vec![UserDict, Temp, Freq, Shadow, Dual],
+        // 码表与未知：全五类（未知从宽，不隐藏数据）。
+        DomainKind::Codetable | DomainKind::Other => vec![UserDict, Temp, Freq, Shadow, Dual],
     }
 }
 
@@ -716,6 +729,15 @@ impl DictManagerState {
             io_temp_words: signal(true),
             io_freq: signal(true),
             io_shadow: signal(true),
+            io_dual: signal(true),
+            dual_add_visible: signal(false),
+            dual_title: signal(String::new()),
+            dual_prefix: signal(String::new()),
+            dual_suffix: signal(String::new()),
+            dual_code: signal(String::new()),
+            dual_pos: signal("1".into()),
+            dual_replace: signal(false),
+            dual_orig: Rc::new(RefCell::new(None)),
             export_visible: signal(false),
             io_title: signal(String::new()),
             import_compatible: signal(true),
@@ -1741,6 +1763,12 @@ impl DictManagerState {
     pub fn delete_call(&self, code: &str, text: &str) -> (&'static str, Value) {
         let spec = self.current_spec();
         let mut p = self.scoped_params();
+        // 暗词条以原始规则行为标识（text 即 from_json 存的 line）；core 按
+        // (prefix, code, pos) 三元组删，故 search 态逐条删与整表 clear 都一致。
+        if spec.category == WordCategory::Dual {
+            p.insert("line".into(), json!(text));
+            return (spec.rpc.remove, Value::Object(p));
+        }
         p.insert("code".into(), json!(code));
         if spec.ops.remove_rule {
             p.insert("word".into(), json!(text));
@@ -3395,6 +3423,87 @@ impl DictManagerState {
         self.shadow_add_visible.set(false);
     }
 
+    // ── 暗词条手动添加 / 编辑 ─────────────────────────────────
+
+    /// 打开暗词条添加对话框（五列与系统暗词表一一对应）。
+    pub fn open_dual_add(&self) {
+        self.dual_title.set("添加暗词条".into());
+        self.dual_prefix.set(String::new());
+        self.dual_suffix.set(String::new());
+        self.dual_code.set(String::new());
+        self.dual_pos.set("1".into());
+        self.dual_replace.set(false);
+        *self.dual_orig.borrow_mut() = None;
+        self.dual_add_visible.set(true);
+    }
+
+    /// 打开暗词条编辑对话框；`line` 是该条系统同构原始行，保存时按它定位旧行。
+    pub fn open_dual_edit(
+        &self,
+        line: &str,
+        prefix: &str,
+        suffix: &str,
+        code: &str,
+        pos: i64,
+        replace: bool,
+    ) {
+        self.dual_title.set("编辑暗词条".into());
+        self.dual_prefix.set(prefix.into());
+        self.dual_suffix.set(suffix.into());
+        self.dual_code.set(code.into());
+        self.dual_pos.set(pos.max(1).to_string());
+        self.dual_replace.set(replace);
+        *self.dual_orig.borrow_mut() = Some(line.into());
+        self.dual_add_visible.set(true);
+    }
+
+    pub fn cancel_dual_add(&self) {
+        self.dual_add_visible.set(false);
+    }
+
+    /// 构造暗词条保存调用（纯函数，便于单测）：新增走 `dual.add`，编辑走 `dual.update` 并带 `oldLine`。
+    pub fn dual_save_calls(&self) -> Result<(Vec<(&'static str, Value)>, &'static str), String> {
+        let prefix = self.dual_prefix.get();
+        let suffix = self.dual_suffix.get();
+        let code = self.dual_code.get();
+        let pos: i64 = self
+            .dual_pos
+            .get()
+            .trim()
+            .parse()
+            .ok()
+            .filter(|n| *n >= 1)
+            .ok_or("排序需为不小于 1 的整数（第几位，从 1 起）")?;
+        if prefix.trim().is_empty() || suffix.trim().is_empty() || code.trim().is_empty() {
+            return Err("前缀、后缀、编码均不能为空".into());
+        }
+        let mut p = self.scoped_params();
+        p.insert("prefix".into(), json!(prefix));
+        p.insert("suffix".into(), json!(suffix));
+        p.insert("code".into(), json!(code));
+        p.insert("pos".into(), json!(pos));
+        p.insert("replace".into(), json!(self.dual_replace.get()));
+        let orig = self.dual_orig.borrow().clone();
+        let msg = match orig {
+            Some(old_line) => {
+                p.insert("oldLine".into(), json!(old_line));
+                ("dual.update", "已更新暗词条")
+            }
+            None => ("dual.add", "已添加暗词条"),
+        };
+        Ok((vec![(msg.0, Value::Object(p))], msg.1))
+    }
+
+    pub fn submit_dual(&self) {
+        match self.dual_save_calls() {
+            Ok((calls, ok)) => {
+                self.dual_add_visible.set(false);
+                self.run_calls(calls, ok);
+            }
+            Err(e) => self.notify_err(&e),
+        }
+    }
+
     /// 导出调用（用户短语）。返回 RPC 方法名（内容由 view 层拿到后写文件）。
     pub fn export_method(&self) -> &'static str {
         "phrase.export"
@@ -3512,6 +3621,7 @@ impl DictManagerState {
             ("tempWords", "临时词库", self.io_temp_words),
             ("freq", "词频", self.io_freq),
             ("shadow", "候选调整", self.io_shadow),
+            ("dual", "暗词条", self.io_dual),
         ];
         all.into_iter()
             .filter(|(k, _, _)| self.io_type_applicable(k))
@@ -3531,11 +3641,11 @@ impl DictManagerState {
     /// 某引擎类型的方案能承载哪些数据类型（与 `tabs_for_domain_at` 的标签集一一对应）。
     ///
     /// ⚠️ 这份清单是**三处同增同减**契约的一环：本函数（导入导出的分段）、
-    /// [`tabs_for_kind`]（设置页子标签）、主仓 `wind-webdata::default_dict_sections`
+    /// [`tabs_for_kind`]（设置页子标签）、主仓 `wind-coordinator::dict_transfer_api::default_dict_sections`
     /// （core 侧的默认导出段）。三处都没有编译期约束，只改其中一两处的症状是
     /// 「设置页看得见、导出文件里没有」——用户直到还原时才发现丢了数据。
     /// 拼音就这么丢过候选调整：它曾因下调位被整体屏蔽而只有三段，置顶放开后
-    /// tabs 与 core 都补了 Shadow，唯独这里漏了。
+    /// tabs 与 core 都补了 Shadow，唯独这里漏了。暗词条同样三处同增。
     fn types_for_kind(kind: DomainKind) -> &'static [&'static str] {
         match kind {
             // 拼音与码表同口径：置顶放开后拼音同样会产生候选调整规则。
@@ -3543,7 +3653,7 @@ impl DictManagerState {
             DomainKind::Pinyin
             | DomainKind::Codetable
             | DomainKind::English
-            | DomainKind::Other => &["userWords", "tempWords", "freq", "shadow"],
+            | DomainKind::Other => &["userWords", "tempWords", "freq", "shadow", "dual"],
             // 混输方案自身只有候选调整——五笔/拼音词条落在它的成员方案里。
             DomainKind::Mixed => &["shadow"],
             // 四个全局域都不参与这套「按方案分段」的导入导出，前三个各有自己的一条流：
@@ -3697,6 +3807,7 @@ impl DictManagerState {
         self.io_temp_words.set(true);
         self.io_freq.set(true);
         self.io_shadow.set(true);
+        self.io_dual.set(true);
     }
 
     /// 打开对话框前的共用准备：目标默认取当前浏览的方案域，刷新选项/说明与勾选。
@@ -3895,6 +4006,7 @@ impl DictManagerState {
         self.io_temp_words.set(false);
         self.io_freq.set(false);
         self.io_shadow.set(false);
+        self.io_dual.set(false);
         self.import_preview_msg.set(self.word_list_summary(&parsed));
         self.import_ready
             .set(!parsed.words.is_empty() && self.io_type_applicable("userWords"));
@@ -4107,6 +4219,7 @@ impl DictManagerState {
             "tempWords" => Some(LogicalTab::Temp),
             "freq" => Some(LogicalTab::Freq),
             "shadow" => Some(LogicalTab::Shadow),
+            "dual" => Some(LogicalTab::Dual),
             _ => None,
         }
     }
@@ -4118,6 +4231,7 @@ impl DictManagerState {
             "tempWords" => "临时词库",
             "freq" => "词频",
             "shadow" => "候选调整",
+            "dual" => "暗词条",
             _ => "数据",
         }
     }
@@ -4137,6 +4251,7 @@ impl DictManagerState {
         self.io_temp_words.set(present("tempWords"));
         self.io_freq.set(present("freq"));
         self.io_shadow.set(present("shadow"));
+        self.io_dual.set(present("dual"));
     }
 
     /// previewImport 的 `format` → 中文名（空串 = 未知，调用方据此不显示）。
@@ -4145,6 +4260,7 @@ impl DictManagerState {
             "rime" => "Rime 词库",
             "tsv" => "TSV 文本",
             "winddict" => "WindDict 词库",
+            "dual" => "暗词表",
             _ => "",
         }
     }
@@ -4738,8 +4854,8 @@ mod tests {
     use super::*;
 
     /// 预览格式化的目标口径（与 `types_for_kind` 同源，测试里直接写出以固定预期）。
-    const CODETABLE_TYPES: &[&str] = &["userWords", "tempWords", "freq", "shadow"];
-    const PINYIN_TYPES: &[&str] = &["userWords", "tempWords", "freq", "shadow"];
+    const CODETABLE_TYPES: &[&str] = &["userWords", "tempWords", "freq", "shadow", "dual"];
+    const PINYIN_TYPES: &[&str] = &["userWords", "tempWords", "freq", "shadow", "dual"];
     const MIXED_TYPES: &[&str] = &["shadow"];
 
     fn schema(id: &str, name: &str, kind: &str) -> SchemaInfo {
@@ -6144,6 +6260,44 @@ mod tests {
     }
 
     #[test]
+    fn delete_call_dual_uses_line_key() {
+        let st = DictManagerState::new();
+        with_schemas(&st, vec![schema("wb", "五笔", "codetable")]);
+        st.domain.set(GLOBAL_DOMAINS);
+        st.sub_tab.set(4); // 暗词条
+        let (method, params) = st.delete_call("hzfw", "无可#厚非#hzfw#1#0");
+        assert_eq!(method, "dual.delete");
+        assert_eq!(params["line"], json!("无可#厚非#hzfw#1#0"));
+        assert_eq!(params["schemaId"], json!("wb"));
+        assert!(params.get("text").is_none());
+    }
+
+    #[test]
+    fn dual_save_calls_add_and_update_carry_all_five_fields() {
+        let st = DictManagerState::new();
+        with_schemas(&st, vec![schema("wb", "五笔", "codetable")]);
+        st.domain.set(GLOBAL_DOMAINS);
+        st.sub_tab.set(4);
+        st.dual_prefix.set("无可".into());
+        st.dual_suffix.set("厚非".into());
+        st.dual_code.set("hzfw".into());
+        st.dual_pos.set("1".into());
+        st.dual_replace.set(true);
+        let (calls, msg) = st.dual_save_calls().unwrap();
+        assert_eq!(msg, "已添加暗词条");
+        assert_eq!(calls[0].0, "dual.add");
+        assert_eq!(calls[0].1["prefix"], json!("无可"));
+        assert_eq!(calls[0].1["replace"], json!(true));
+        assert_eq!(calls[0].1["pos"], json!(1));
+
+        *st.dual_orig.borrow_mut() = Some("无可#厚非#hzfw#1#0".into());
+        let (calls, msg) = st.dual_save_calls().unwrap();
+        assert_eq!(msg, "已更新暗词条");
+        assert_eq!(calls[0].0, "dual.update");
+        assert_eq!(calls[0].1["oldLine"], json!("无可#厚非#hzfw#1#0"));
+    }
+
+    #[test]
     fn delete_call_phrase_has_no_schema() {
         let st = DictManagerState::new(); // domain 0 = 短语
         st.sub_tab.set(1); // 用户短语（有 remove RPC）
@@ -7118,6 +7272,21 @@ mod tests {
         );
     }
 
+    #[test]
+    fn codetable_io_sections_include_dual() {
+        let st = DictManagerState::new();
+        with_schemas(&st, vec![schema("wb", "五笔86", "codetable")]);
+        st.io_target.set(0);
+        assert!(st.io_type_applicable("dual"));
+        assert!(
+            st.io_selected_sections().iter().any(|k| k == "dual"),
+            "默认全选时暗词条须在导出段里，实际: {:?}",
+            st.io_selected_sections()
+        );
+        assert_eq!(st.section_label("dual"), "暗词条");
+        assert_eq!(DictManagerState::tab_for_section("dual"), Some(LogicalTab::Dual));
+    }
+
     /// 目标方案决定勾选可见性与选中集合——不再跟着当前浏览的数据域走。
     #[test]
     fn io_applicable_types_follow_target_not_domain() {
@@ -7766,10 +7935,11 @@ mod tests {
                 LogicalTab::UserDict,
                 LogicalTab::Temp,
                 LogicalTab::Freq,
-                LogicalTab::Shadow
+                LogicalTab::Shadow,
+                LogicalTab::Dual
             ]
         );
-        // 拼音：四类含候选调整。曾是三类——那时拼音下调位被整体屏蔽、规则表恒空；
+        // 拼音：五类含候选调整与暗词条。曾是三类——那时拼音下调位被整体屏蔽、规则表恒空；
         // 置顶放开后规则真的会产生，标签必须给，否则用户看不见也删不掉。
         st.domain.set(GLOBAL_DOMAINS + 1);
         assert_eq!(
@@ -7778,7 +7948,8 @@ mod tests {
                 LogicalTab::UserDict,
                 LogicalTab::Temp,
                 LogicalTab::Freq,
-                LogicalTab::Shadow
+                LogicalTab::Shadow,
+                LogicalTab::Dual
             ]
         );
         // 混输：仅候选调整
