@@ -556,6 +556,19 @@ fn main() {
     });
     app_state.borrow().set_update_tx(update_tx);
 
+    // 备份还原/重置动过配置与 [webdav_sync] 后，从 core 重新加载全部字段与状态。
+    let reload_state = app_state.clone();
+    app_state.borrow().backup_mgr.set_on_changed(move |c| {
+        if matches!(
+            c,
+            pages::backup::Changed::Data
+                | pages::backup::Changed::SyncRestored
+                | pages::backup::Changed::SyncCleared
+        ) {
+            reload_state.borrow_mut().reload();
+        }
+    });
+
     // 后台网络任务通道：HTTP 下载在工作线程跑，续体经此回 UI 线程执行。续体要借
     // `AppState`，所以先把 `NetTasks` 的 Rc 克隆出来、放掉 `AppState` 的借用再调。
     let net = app_state.borrow().net.clone();
@@ -722,6 +735,11 @@ fn main() {
         // 包会停在半配置状态。等装完再关。
         if st.update_phase.get() == update::UpdatePhase::Installing {
             ctx.toast("正在安装更新，请等待完成后再关闭");
+            return false;
+        }
+        // 备份/还原/重置在后台线程写盘：中途退出进程会留下半套数据，等做完再关。
+        if let Some(msg) = st.backup_mgr.refuse_close() {
+            ctx.toast(msg);
             return false;
         }
         // 词库页搬回主窗后，词库编辑（外部改词库文件的会话）随主窗关闭一并结束。

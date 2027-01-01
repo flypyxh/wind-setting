@@ -35,7 +35,9 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         dialog,
         theme_import_dialog,
         theme_import_picker,
+        backup_create_dialog,
         backup_dialog,
+        backup_reset_dialog,
         config_import_dialog,
         stats_confirm_dialog,
         reload_confirm,
@@ -83,7 +85,9 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
             build_schema_manager_dialog(app, &st.schema_mgr),
             build_theme_import_dialog(app),
             build_theme_import_picker(app),
+            pages::backup::build_create_dialog(&st.backup_mgr),
             pages::backup::build_backup_restore_dialog(&st.backup_mgr),
+            pages::backup::build_reset_dialog(&st.backup_mgr),
             pages::config_import::build_config_import_dialog(
                 app,
                 &st.config_import,
@@ -292,7 +296,9 @@ pub fn build(app: &Rc<RefCell<AppState>>) -> Element {
         ))
         .child(theme_import_dialog)
         .child(theme_import_picker)
+        .child(backup_create_dialog)
         .child(backup_dialog)
+        .child(backup_reset_dialog)
         .child(config_import_dialog)
         .child(stats_confirm_dialog)
         .child(build_exit_confirm_dialog(app))

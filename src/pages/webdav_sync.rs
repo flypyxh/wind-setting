@@ -92,6 +92,11 @@ impl WebdavUi {
 
     /// 从 core 四层配置读入当前生效值。
     fn seed(&self) {
+        self.refresh();
+    }
+
+    /// 重读 `[webdav_sync]` 配置并刷新状态。
+    fn refresh(&self) {
         let Ok(cfg) = Config::load(Config::data_dir().as_deref()) else {
             self.status.set("读取配置失败，请确认输入法已安装".into());
             return;

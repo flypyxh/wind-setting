@@ -1321,7 +1321,7 @@ impl AppState {
             accent_note: signal(String::new()),
             applied_theme: Cell::new(None),
             pending_dict_target: Rc::new(RefCell::new(None)),
-            backup_mgr: crate::pages::backup::BackupState::new(),
+            backup_mgr: crate::pages::backup::BackupState::new(net.clone(), |_| {}),
             config_import: crate::pages::config_import::ConfigImportState::new(),
             integration: crate::pages::integration::IntegrationState::new(),
             stats_mgr: crate::pages::stats::StatsState::new(),
