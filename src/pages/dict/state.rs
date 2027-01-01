@@ -7286,7 +7286,10 @@ mod tests {
             st.io_selected_sections()
         );
         assert_eq!(st.section_label("dual"), "暗词条");
-        assert_eq!(DictManagerState::tab_for_section("dual"), Some(LogicalTab::Dual));
+        assert_eq!(
+            DictManagerState::tab_for_section("dual"),
+            Some(LogicalTab::Dual)
+        );
     }
 
     /// 目标方案决定勾选可见性与选中集合——不再跟着当前浏览的数据域走。
