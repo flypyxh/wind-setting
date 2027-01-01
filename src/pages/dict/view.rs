@@ -1522,19 +1522,19 @@ fn build_row_actions(mgr: &DictManagerState, disp: usize) -> Element {
                     .on_click(move |_| m.toggle_common_row(&row_c)),
             );
         } else if spec.category == super::spec::WordCategory::Dual {
-            let r = row.clone();
+            let drow = row.clone();
             r = r.child(
                 Element::button("编辑")
                     .small()
                     .outline_soft()
                     .on_click(move |_| {
                         m.open_dual_edit(
-                            &r.text,
-                            &r.dual_prefix,
-                            &r.dual_suffix,
-                            &r.code,
-                            r.position,
-                            r.dual_replace,
+                            &drow.text,
+                            &drow.dual_prefix,
+                            &drow.dual_suffix,
+                            &drow.code,
+                            drow.position,
+                            drow.dual_replace,
                         )
                     }),
             );
